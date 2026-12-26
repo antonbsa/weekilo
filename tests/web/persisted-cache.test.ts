@@ -109,6 +109,24 @@ describe("persisted cache", () => {
     expect(keys?.sort()).toEqual(["api-tokens", "dashboard", "session-user"])
   })
 
+  it("keeps the last data of a query whose refresh failed", async () => {
+    const client = new QueryClient()
+
+    client.setQueryData(queryKeys.sessionUser, { id: "u1" })
+    await client
+      .fetchQuery({
+        queryFn: () => Promise.reject(new Error("offline")),
+        queryKey: queryKeys.sessionUser,
+      })
+      .catch(() => undefined)
+
+    const persister = await save(client)
+
+    expect(persister.stored()?.clientState.queries[0]?.state.data).toEqual({
+      id: "u1",
+    })
+  })
+
   it("never stores a signed-out session", async () => {
     const client = new QueryClient()
 
