@@ -66,7 +66,26 @@ function loadRecords() {
     })
 }
 
-function validate(records) {
+/** @returns {string[]} one line per record whose number an earlier one already has */
+function findDuplicates(records) {
+  const firstById = new Map()
+  const errors = []
+  for (const { id, file } of records) {
+    const first = firstById.get(id)
+    if (first)
+      errors.push(
+        `${file}: number ${id} is already used by ${first}, renumber one of them`,
+      )
+    else firstById.set(id, file)
+  }
+  return errors
+}
+
+/** @returns {string[]} */
+export function validate(records) {
+  // Relations name an ADR by number, so checking them against a duplicate blames the wrong file.
+  const duplicates = findDuplicates(records)
+  if (duplicates.length) return duplicates
   const byId = new Map(records.map((r) => [r.id, r]))
   const errors = []
   const fail = (r, msg) => errors.push(`${r.file}: ${msg}`)
