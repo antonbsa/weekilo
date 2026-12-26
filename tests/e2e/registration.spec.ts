@@ -1644,6 +1644,32 @@ test("the date can't change while a save runs", async ({ page }) => {
   }
 })
 
+test("a delete that fails after the user left still says so", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [createMeasurement({ date: getToday() })] })
+  await page.route("**/api/measurements/*", async (route) => {
+    if (route.request().method() !== "DELETE") {
+      return route.fallback()
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+
+    return json(route, { message: "Unavailable" }, 503)
+  })
+  await openEntryAmidHistory(page)
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click()
+  await goInHistory(page, "back")
+  await expect(page).toHaveURL("/settings/fields")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+
+  await expect(page.getByRole("alert")).toBeVisible()
+})
+
 test("deleting a record with unsaved changes leaves without asking to discard", async ({
   page,
 }) => {

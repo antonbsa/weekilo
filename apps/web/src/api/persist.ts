@@ -30,7 +30,8 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   buster: PERSIST_FORMAT_VERSION,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
-      query.state.status === "success" &&
+      // Not the status: a failed refresh, as on every open offline, still has the last data.
+      query.state.data !== undefined &&
       isPersistedQueryKey(query.queryKey) &&
       !isPastWaterDay(query.queryKey) &&
       // A signed-out session is never stored, so a cold open offline after sign-out has no user to show.

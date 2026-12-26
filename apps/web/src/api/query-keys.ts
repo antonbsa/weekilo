@@ -33,13 +33,19 @@ export const queryKeys = {
 
 /** Refreshes everything derived from stored measurements after a write. */
 export function invalidateMeasurementData(queryClient: QueryClient) {
+  const hasAskedForHistory =
+    queryClient.getQueryState(queryKeys.trends) !== undefined
+
+  // A request already on its way would answer without this write, and the refresh below would settle for it.
+  queryClient.cancelQueries({ queryKey: queryKeys.trends })
+
   const refreshed = Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.measurements }),
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
   ])
 
   // Entry's waist hint reads the stored history, often with no screen showing it; not awaited, since it is the whole history.
-  if (queryClient.getQueryData(queryKeys.trends) !== undefined) {
+  if (hasAskedForHistory) {
     queryClient.prefetchQuery({
       queryFn: getTrends,
       queryKey: queryKeys.trends,

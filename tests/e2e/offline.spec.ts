@@ -64,6 +64,31 @@ test("opens offline after one online load, still signed in", async ({
   await expect(page.locator("[data-slot=sync-strip]")).toContainText("Offline")
 })
 
+test("opening offline keeps the stored data for the next open", async ({
+  context,
+  page,
+}) => {
+  const net = await mockHome(page)
+
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  // The cache is written to the device a moment after the data arrives.
+  await page.waitForTimeout(1500)
+  await context.setOffline(true)
+  net.offline = true
+  await page.reload()
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  // The refreshes that failed are written too.
+  await page.waitForTimeout(1500)
+  await page.reload()
+
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "This week" }).getByRole("alert"),
+  ).toHaveCount(0)
+})
+
 test("a cold open with nothing stored shows No connection and retries", async ({
   page,
 }) => {
