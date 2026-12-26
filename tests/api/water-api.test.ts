@@ -603,11 +603,13 @@ describe("logs", () => {
   it("refuses an id that is blank or too long", async () => {
     const { ana, putLog } = setup()
 
-    await expectCode(
-      await putLog(ana, "x".repeat(65), { amountMl: 100, loggedAt: NOW }),
-      400,
-      "INVALID_WATER_LOG",
-    )
+    for (const id of ["%20", "x".repeat(65)]) {
+      await expectCode(
+        await putLog(ana, id, { amountMl: 100, loggedAt: NOW }),
+        400,
+        "INVALID_WATER_LOG",
+      )
+    }
   })
 
   it("deletes a log, and answers 404 once it is gone", async () => {

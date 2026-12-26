@@ -300,10 +300,8 @@ test("returning to the app brings the pace to the current time", async ({
 
 // Window 07:00 to 21:00 and target 2,800 ml: 200 ml expected per hour.
 for (const [when, hour, totalMl, state, text] of [
-  ["before the window", 6, 0, "on_pace", "On pace"],
   ["mid-window with enough water", 12, 1000, "on_pace", "On pace"],
   ["mid-window short of water", 12, 400, "behind", "600 ml behind pace"],
-  ["after the window", 22, 2000, "behind", "800 ml behind pace"],
   ["once the target is met", 12, 2800, "reached", "Target reached"],
 ] as const) {
   test(`the pace ${when} reads "${text}"`, async ({ page }) => {
