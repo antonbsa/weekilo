@@ -23,7 +23,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
-- Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first.
+- Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first, even while it is being saved.
+- If a save fails after you left the screen, the app tells you instead of staying silent.
 - Trends no longer shows a change that failed to sync as if it were waiting to sync.
 - The daily reminder arrives in your language instead of always in Portuguese.
 - The legend of the Trends line charts says "Day" in your language instead of always in Portuguese.

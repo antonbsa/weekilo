@@ -7,6 +7,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query"
 import { useLanguage } from "@/hooks/use-language"
+import { useToast } from "@/hooks/use-toast"
 import { useCallback, useEffect, useMemo } from "react"
 
 import { formatApiErrorMessage } from "@/lib/error-text"
@@ -35,6 +36,7 @@ import { lastWaistBefore, type LastWaist } from "@/lib/last-waist"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import { getTrends } from "@/api/trends"
 import {
+  formatDayMonth,
   getMonthRange,
   isPastOrTodayIsoDate,
   parseIsoDate,
@@ -286,23 +288,41 @@ export function useLastWaist(date: string, enabled: boolean): LastWaist | null {
   )
 }
 
-/** Saves the record of a date, or queues it when offline; resolves once Home's data is fresh. */
+/** Saves the record of a date, or queues it when offline; resolves once Home's data is fresh. Says how it ended even after the user left the screen. */
 export function useSaveMeasurement() {
   const queryClient = useQueryClient()
+  const { language, t } = useLanguage()
+  const toast = useToast()
 
   return useMutation({
     mutationFn: ({ date, input }: { date: string; input: MeasurementInput }) =>
       saveMeasurementOfDate(queryClient, date, input),
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: (result, { date }) =>
+      toast.showSuccess(
+        t(result === "queued" ? "entry.savedOffline" : "entry.saved", {
+          date: formatDayMonth(language, date),
+        }),
+      ),
   })
 }
 
-/** Deletes the record of a date, or queues the delete when offline; resolves once Home's data is fresh. */
+/** Deletes the record of a date, or queues the delete when offline; resolves once Home's data is fresh. Says how it ended even after the user left the screen. */
 export function useDeleteMeasurement() {
   const queryClient = useQueryClient()
+  const { language, t } = useLanguage()
+  const toast = useToast()
 
   return useMutation({
     mutationFn: ({ date }: { date: string }) =>
       deleteMeasurementOfDate(queryClient, date),
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: (result, { date }) =>
+      toast.showSuccess(
+        t(result === "queued" ? "entry.deletedOffline" : "entry.deleted", {
+          date: formatDayMonth(language, date),
+        }),
+      ),
   })
 }
 

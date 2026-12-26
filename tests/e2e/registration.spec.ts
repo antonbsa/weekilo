@@ -1497,6 +1497,83 @@ test("going back after a failed save still asks before discarding", async ({
   await expect(page).toHaveURL(/\/entry/)
 })
 
+test("going back while a save runs asks first, and a refused save keeps the values", async ({
+  page,
+}) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+
+  const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not save the measurement.",
+  )
+  await expect(page).toHaveURL(/\/entry/)
+  await expect(field(page, "Weight")).toHaveValue("72.5")
+})
+
+test("a save that fails after the user left still says so", async ({
+  page,
+}) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+  await page
+    .getByRole("alertdialog", { name: "Discard changes?" })
+    .getByRole("button", { name: "Discard" })
+    .click()
+  await expect(page).toHaveURL("/settings/fields")
+
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not save the measurement.",
+  )
+})
+
+test("a save that ends while the discard dialog is open leaves as usual", async ({
+  page,
+}) => {
+  await mockApi(page, { putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+
+  const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL("/")
+  await expect(dialog).toHaveCount(0)
+})
+
+test("the date can't change while a save runs", async ({ page }) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  const dateControls = [
+    page.getByRole("button", { name: "Previous day" }),
+    page.getByRole("button", { name: "Next day" }),
+    page.locator("header [aria-haspopup=dialog]"),
+  ]
+
+  for (const control of dateControls) {
+    await expect(control).toBeDisabled()
+  }
+
+  await expect(page.getByRole("alert")).toBeVisible()
+
+  for (const control of dateControls) {
+    await expect(control).toBeEnabled()
+  }
+})
+
 test("deleting a record with unsaved changes leaves without asking to discard", async ({
   page,
 }) => {
