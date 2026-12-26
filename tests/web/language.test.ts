@@ -152,8 +152,8 @@ describe("translate plurals", () => {
     expect(dates("en", 2)).toBe("2 dates")
   })
 
-  it("follows the CLDR rule of pt-BR: 0 and 1 are singular, 2 is plural", () => {
-    expect(dates("pt-BR", 0)).toBe("0 data")
+  it("reads 0 as plural in pt-BR, unlike CLDR: 1 is singular, 0 and 2 are plural", () => {
+    expect(dates("pt-BR", 0)).toBe("0 datas")
     expect(dates("pt-BR", 1)).toBe("1 data")
     expect(dates("pt-BR", 2)).toBe("2 datas")
   })

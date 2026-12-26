@@ -35,13 +35,15 @@ describe("formatImportResultMessage", () => {
         { created: 1, skippedInvalid: 1, updated: 0 },
         t,
       ),
-    ).toBe("1 medida importada (1 nova, 0 atualizada) · 1 inválida pulada")
+    ).toBe("1 medida importada (1 nova, 0 atualizadas) · 1 inválida pulada")
     expect(
       formatImportResultMessage(
         { created: 0, skippedInvalid: 4, updated: 2 },
         t,
       ),
-    ).toBe("2 medidas importadas (0 nova, 2 atualizadas) · 4 inválidas puladas")
+    ).toBe(
+      "2 medidas importadas (0 novas, 2 atualizadas) · 4 inválidas puladas",
+    )
   })
 })
 
