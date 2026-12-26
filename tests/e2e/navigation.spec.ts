@@ -351,6 +351,38 @@ test("a screen that breaks shows a translated message, and Reload recovers it", 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
 })
 
+test("Reload on a broken screen keeps the stored data without a network", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  await page.route("**/api/history/weeks*", (route) =>
+    route.fulfill({ json: { nextBefore: null, weeks: null } }),
+  )
+  await page.goto("/history")
+
+  const reload = page.getByRole("button", { name: "Reload" })
+
+  await expect(reload).toBeVisible()
+  // The data is written to the device a moment after it arrives.
+  await page.waitForTimeout(1500)
+
+  // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
+  await page.route("**/api/**", (route) => route.abort("internetdisconnected"))
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "onLine", { get: () => false }),
+  )
+
+  const loaded = page.waitForEvent("load")
+
+  await reload.click()
+  await loaded
+  await page.goto("/")
+
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+})
+
 test("a stored theme preference is applied before React mounts", async ({
   page,
 }) => {

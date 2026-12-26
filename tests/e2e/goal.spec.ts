@@ -554,6 +554,34 @@ const ACTIVE_GOAL: Goal = {
   weeklyRateKg: null,
 }
 
+test("ending the goal that fails after the user left still says so", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await page.route("**/api/goal", async (route) => {
+    if (route.request().method() !== "DELETE") {
+      return route.fallback()
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+
+    return route.fulfill({ json: { message: "Unavailable" }, status: 503 })
+  })
+  await page.goto("/settings/fields")
+  await page.getByRole("link", { name: "Back" }).click()
+  await goalRow(page).click()
+  await page.getByRole("button", { name: "End goal" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "End" })
+    .click()
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL("/settings/fields")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+
+  await expect(page.getByRole("alert")).toBeVisible()
+})
+
 test("ending the goal asks for confirmation and returns to Settings", async ({
   page,
 }) => {
