@@ -17,7 +17,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - The first word of the `## Status` prose must match `status`. A partial change to an earlier decision is an amendment: its status stays `Accepted` and the relation is `amends`/`amended-by`. A fully replaced ADR is `Superseded` with `superseded-by`.
 - Every relation is recorded on both files (`supersedes` on one, `superseded-by` on the other).
 - Areas: `product` (scope and product rules), `platform` (stack, API and data shape, configuration), `web` (the PWA: UI, navigation, client state), `delivery` (CI, hosting, deploy), `process` (docs, tasks, workflow).
-- The index below is generated. After adding an ADR or changing its frontmatter, run `npm run docs:index`; `npm run check-docs` (and CI) fails on invalid frontmatter, a missing inverse relation or a stale index.
+- The index below is generated. After adding an ADR or changing its frontmatter, run `npm run docs:index`; `npm run check-docs` (and CI) fails on a number used twice, invalid frontmatter, a missing inverse relation or a stale index.
 
 ## Index
 
