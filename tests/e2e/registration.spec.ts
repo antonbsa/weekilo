@@ -651,6 +651,31 @@ test("a waist saved offline becomes the hint of the next days", async ({
   )
 })
 
+test("a waist saved online is the hint of the next days without a network", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-09")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "8 days ago: 84.0",
+  )
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL("/")
+  // The cache is written to the device a moment after the data arrives.
+  await page.waitForTimeout(1500)
+  net.offline = true
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "1 day ago: 83.0",
+  )
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+})
+
 /** Whether the waist card and its input carry the highlight's fills, and the hint its clock. */
 function waistLook(page: Page) {
   return field(page, "Waist").evaluate((input) => {

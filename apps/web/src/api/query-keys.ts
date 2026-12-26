@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 
+import { getTrends } from "@/api/trends"
+
 // Every measurement query shares the "measurements" prefix so one invalidation covers lists and by-date lookups.
 export const queryKeys = {
   apiTokens: ["api-tokens"] as const,
@@ -31,10 +33,20 @@ export const queryKeys = {
 
 /** Refreshes everything derived from stored measurements after a write. */
 export function invalidateMeasurementData(queryClient: QueryClient) {
-  return Promise.all([
+  const refreshed = Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.measurements }),
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
   ])
+
+  // Entry's waist hint reads the stored history, often with no screen showing it; not awaited, since it is the whole history.
+  if (queryClient.getQueryData(queryKeys.trends) !== undefined) {
+    queryClient.prefetchQuery({
+      queryFn: getTrends,
+      queryKey: queryKeys.trends,
+    })
+  }
+
+  return refreshed
 }
 
 /** Signs the cache out: the session query goes to null and everything else is dropped. */
