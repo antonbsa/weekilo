@@ -919,8 +919,8 @@ test("a change waiting to sync is a hollow point outside the averages", async ({
 test.describe("touch", () => {
   test.use({ hasTouch: true })
 
-  /** Touches the body fat chart for `holdMs`, dragging sideways when held. */
-  async function touchChart(page: Page, holdMs: number) {
+  /** Touches the body fat chart for `holdMs`, dragging sideways when held unless `isStill`. */
+  async function touchChart(page: Page, holdMs: number, isStill = false) {
     const box = await chart(page, "bodyFatPercentage").boundingBox()
     const x = (box?.x ?? 0) + 200
     const y = (box?.y ?? 0) + 30
@@ -932,7 +932,7 @@ test.describe("touch", () => {
     })
     await page.waitForTimeout(holdMs)
 
-    if (holdMs > 0) {
+    if (holdMs > 0 && !isStill) {
       await cdp.send("Input.dispatchTouchEvent", {
         touchPoints: [{ x: x + 60, y: y - 40 }],
         type: "touchMove",
@@ -959,6 +959,21 @@ test.describe("touch", () => {
     expect(
       await page.getByRole("main").evaluate((main) => main.scrollTop),
     ).toBe(0)
+  })
+
+  test("letting go of a chart held still doesn't expand it", async ({
+    page,
+  }) => {
+    await mockHome(page)
+    await openHome(page)
+    await touchChart(page, 400, true)
+    await expect(pointedDay(page)).not.toBeEmpty()
+    // Long enough for the click a browser sends after the touch.
+    await page.waitForTimeout(300)
+    await expect(header(page, "bodyFatPercentage")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
   })
 
   test("a tap on a collapsed chart expands it", async ({ page }) => {

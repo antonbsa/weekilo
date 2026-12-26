@@ -1374,6 +1374,76 @@ test("signing out with a change still queued asks first, then leaves nothing que
   await expect(page.getByText(/will sync after you sign in/)).toHaveCount(0)
 })
 
+/** Everything the page's IndexedDB databases hold, as text. */
+function deviceData(page: Page) {
+  return page.evaluate(async () => {
+    const done = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    const found: unknown[] = []
+
+    for (const { name } of await indexedDB.databases()) {
+      const db = await done(indexedDB.open(name!))
+
+      for (const store of db.objectStoreNames) {
+        found.push(
+          ...(await done(
+            db.transaction(store).objectStore(store).getAll() as IDBRequest<
+              unknown[]
+            >,
+          )),
+        )
+      }
+
+      db.close()
+    }
+
+    return JSON.stringify(found)
+  })
+}
+
+test("deleting the account leaves none of its data on the device", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const net = await simulateNetwork(page)
+
+  await page.route("**/api/me", (route) => json(route, { ok: true }))
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+  await expect
+    .poll(() => deviceData(page))
+    .toContain(signedInSession.user.email)
+  expect(await deviceData(page)).toContain('"weightKg":72.5')
+
+  // Back online, but the server keeps failing, so the change stays queued.
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    json(route, { message: "Unavailable" }, 503),
+  )
+  net.offline = false
+  await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: "Delete account" }).click()
+  await page.getByRole("button", { name: "Delete account" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete account" })
+    .click()
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
+  // The cache is written to the device a moment after it changes.
+  await page.waitForTimeout(1500)
+
+  const left = await deviceData(page)
+
+  expect(left).not.toContain(signedInSession.user.email)
+  expect(left).not.toContain("weightKg")
+})
+
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")

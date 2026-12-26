@@ -100,6 +100,34 @@ describe("weeklySummaryPayload", () => {
     ])
   })
 
+  it.each([
+    ["en", "reached", "Body fat: goal reached"],
+    ["en", "ahead", "Body fat: ahead of plan"],
+    ["en", "on_pace", "Body fat: on pace"],
+    ["en", "in_band", "Body fat: in range"],
+    ["pt-BR", "reached", "Gordura: meta atingida"],
+    ["pt-BR", "ahead", "Gordura: à frente do plano"],
+    ["pt-BR", "on_pace", "Gordura: no ritmo"],
+    ["pt-BR", "in_band", "Gordura: na faixa"],
+    ["es", "reached", "Grasa corporal: meta alcanzada"],
+    ["es", "ahead", "Grasa corporal: por delante del plan"],
+    ["es", "on_pace", "Grasa corporal: en ritmo"],
+    ["es", "in_band", "Grasa corporal: en rango"],
+  ] as const)(
+    "in %s, says a secondary target is %s as %s",
+    (language, status, line) => {
+      const { body } = read({
+        language,
+        progress: {
+          secondary: [row("bodyFat", status)],
+          weight: row("weight", "on_pace"),
+        },
+      })
+
+      expect(body.split("\n")[2]).toBe(line)
+    },
+  )
+
   it.each(LANGUAGES)(
     "never names an unfavorable status, nor calls it good progress, in %s",
     (language) => {
