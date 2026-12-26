@@ -672,6 +672,36 @@ test("body fat switches to a mass and back, in the numbers and the table", async
   await expect(average).toHaveText(/%$/)
 })
 
+test("changing the unit leaves the other metrics' charts alone", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+  await header(page, "bodyFatPercentage").click()
+
+  // A redrawn chart replaces its groups, which fade in again.
+  const marked = (key: string) => chart(page, key).locator("g[data-probe]")
+
+  for (const key of ["weightKg", "bodyFatPercentage"]) {
+    await chart(page, key)
+      .locator("g")
+      .evaluateAll((groups) =>
+        groups.forEach((group) => group.setAttribute("data-probe", "")),
+      )
+  }
+
+  const count = await marked("weightKg").count()
+  const openCount = await marked("bodyFatPercentage").count()
+
+  await track(page, "bodyFatPercentage")
+    .getByRole("button", { name: /^Unit:/ })
+    .click()
+  await expect
+    .poll(() => marked("bodyFatPercentage").count())
+    .toBeLessThan(openCount)
+  expect(await marked("weightKg").count()).toBe(count)
+})
+
 test("changing the period redraws every chart and names it", async ({
   page,
 }) => {
@@ -707,9 +737,9 @@ test("joint pain opens to its joints, each with its days", async ({ page }) => {
     "Left shoulder 1",
     "Right knee 2",
   ])
-  await expect(row).toContainText(/In 90 days2 of \d+ recorded/)
+  await expect(row).toContainText(/Days in the period2 of \d+ recorded/)
   await joints.getByRole("button", { name: "Left shoulder" }).click()
-  await expect(row).toContainText(/In 90 days1 of \d+ recorded/)
+  await expect(row).toContainText(/Days in the period1 of \d+ recorded/)
   await row.getByRole("button", { name: "View as a table" }).click()
   await expect(row.getByRole("row", { name: "Nov 9–15 1 4 2/5" })).toBeVisible()
 

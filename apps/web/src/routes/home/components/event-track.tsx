@@ -11,7 +11,7 @@ import {
   type EventMetric,
 } from "@/lib/event-bars"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
-import { getRecordedJoints, type TrendPeriod } from "@/lib/trend-metrics"
+import { getRecordedJoints } from "@/lib/trend-metrics"
 import { getEventTable } from "@/lib/trend-tables"
 import { cn } from "@/lib/utils"
 import { EventTrackChart } from "@/routes/home/components/event-track-chart"
@@ -22,7 +22,6 @@ import {
   TrackRow,
   trackSwapClass,
 } from "@/routes/home/components/track-row"
-import { getPeriodName } from "@/routes/home/lib/period-change"
 import type { TimeAxis } from "@/routes/home/lib/time-axis"
 import type { TrackMode } from "@/routes/home/lib/track-geometry"
 import {
@@ -46,7 +45,6 @@ export function EventTrack({
   metric,
   mode,
   onToggle,
-  period,
   points,
 }: {
   axis: TimeAxis
@@ -56,7 +54,6 @@ export function EventTrack({
   metric: EventMetric
   mode: TrackMode
   onToggle: () => void
-  period: TrendPeriod
   points: MarkedTrendPoint[]
 }) {
   const { language, t } = useLanguage()
@@ -201,12 +198,8 @@ export function EventTrack({
             <TrackFacts
               facts={[
                 {
-                  label: getPeriodName(
-                    language,
-                    period,
-                    { clipped: axis.clipped, start: axis.windowStart },
-                    axis.today,
-                  ),
+                  // Not the name of the period: the first bar is whole, so the days can start before it.
+                  label: t("trends.events.days"),
                   note: t("trends.events.ofRecorded", {
                     count: data.recordedDays,
                   }),

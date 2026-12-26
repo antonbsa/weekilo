@@ -141,7 +141,7 @@ export function MetricTrack({
                   }
             }
             mode={mode}
-            series={`${metric.key}-${unit}`}
+            series={`${metric.key}-${isMass ? unit : "%"}`}
             trend={trend}
             width={chartWidth}
           />
