@@ -6,6 +6,7 @@ import {
 import { RouterProvider } from "react-router/dom"
 
 import { AuthGate } from "@/components/shell/auth-gate"
+import { CrashScreen } from "@/components/shell/crash-screen"
 import { TabLayout } from "@/components/shell/tab-layout"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { GoalScreen } from "@/routes/goal"
@@ -37,7 +38,7 @@ function TrendsRoute() {
 // A data router, because `BrowserRouter` can't block a navigation.
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route errorElement={<CrashScreen />}>
       <Route element={<AuthGate />}>
         <Route element={<TabLayout />}>
           <Route index element={<HomeScreen />} />
@@ -64,7 +65,7 @@ const router = createBrowserRouter(
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
-    </>,
+    </Route>,
   ),
 )
 
