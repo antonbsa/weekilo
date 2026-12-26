@@ -60,7 +60,7 @@ _Avoid_: goal summary, goal state
 
 **Home**: The first tab, at `/`: the current week's averages and event days, the goal overview and, when Water is on, today's water. On wide screens it takes in **Trends**: each metric's week continues into its chart. Labeled "Início" in pt-BR.
 
-**History**: The tab at `/history` that lists recorded days as week cards, newest first. Labeled "Histórico" in pt-BR.
+**History**: The tab at `/history` that lists recorded days by week, newest first: a card per week, or one table of every week on wide screens. Labeled "Histórico" in pt-BR.
 
 **Trends**: The tab at `/trends` that charts one metric at a time over a period; on wide screens the address opens **Home** with weight expanded. Labeled "Tendências" in pt-BR.
 
@@ -68,7 +68,7 @@ _Avoid_: goal summary, goal state
 
 _Avoid_: registration screen
 
-**Settings**: The tab at `/settings`, an index whose rows open the goal page and the subscreens under `/settings/` (water, reminders, visible fields, preferences, CSV import and export, AI agents), plus logout. Labeled "Ajustes" in pt-BR.
+**Settings**: The tab at `/settings`, an index whose rows open the goal page and the subscreens under `/settings/` (water, reminders, visible fields, preferences, CSV import and export, AI agents, delete account), plus logout. Labeled "Ajustes" in pt-BR.
 
 ## Water
 

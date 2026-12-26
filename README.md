@@ -19,7 +19,7 @@ Weekilo replaces a spreadsheet: log the morning's scale readings in a few taps o
 - One measurement per date per account: weight is the only required field; body fat %, muscle %, resting metabolism, waist, sleep, disposition and notes are optional, and so are energy, alcohol and the off-protocol and sick flags, which start hidden. Picking a date with a record opens it for editing.
 - BMI, body fat kg and muscle kg derived from each reading.
 - The partial current week compared with the previous full week (Monday to Sunday), with neutral up/down/stable variations and percentage metrics in percentage points; no health advice or judgment.
-- History grouped by week, one trend chart at a time, light and dark themes.
+- History grouped by week, one trend chart at a time on a phone and every metric's chart beside its week on a wide screen, light and dark themes.
 - CSV import from the old spreadsheet and CSV export for backup.
 - Installable PWA with GitHub and Google sign-in and a private history per account, served by one Cloudflare Worker with D1.
 
