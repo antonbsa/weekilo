@@ -300,6 +300,33 @@ describe("outbox sync", () => {
     })
   })
 
+  it("asks before writing over values an already answered save had sent", async () => {
+    let release = () => {}
+
+    gateway.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => (release = () => resolve(record("t-sent")))),
+    )
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    const running = sync("u1")
+
+    await vi.waitFor(() => expect(gateway.save).toHaveBeenCalled())
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 81 }, null)
+    release()
+    await running
+
+    gateway.read.mockResolvedValue(record("t-sent"))
+    gateway.save.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    await sync("u1")
+
+    // Another device saves the first save's values again.
+    gateway.read.mockResolvedValue(record("t-other"))
+    await sync("u1")
+
+    expect(entryOf("2026-06-10")).toMatchObject({ failure: "conflict" })
+  })
+
   it("keeps an entry saved again while its older version was rejected in flight pending", async () => {
     let fail: (error: unknown) => void = () => {}
 
