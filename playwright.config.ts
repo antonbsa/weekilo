@@ -30,7 +30,8 @@ export default defineConfig({
     baseURL: webBaseUrl,
     // A worker answers requests before `page.route` sees them, so specs opt in only when they test offline behavior.
     serviceWorkers: "block",
-    trace: "retain-on-failure",
+    // Recording slows a run by about a quarter; pass `--trace on` to get one.
+    trace: process.env.CI ? "retain-on-failure" : "off",
     screenshot: "only-on-failure",
   },
   // One project per layout (ADR 0074): the folder a spec is in decides the width it runs at.

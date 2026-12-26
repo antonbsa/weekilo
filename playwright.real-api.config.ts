@@ -39,7 +39,8 @@ export default defineConfig({
   use: {
     baseURL,
     serviceWorkers: "block",
-    trace: "retain-on-failure",
+    // Recording slows a run by about a quarter; pass `--trace on` to get one.
+    trace: process.env.CI ? "retain-on-failure" : "off",
     screenshot: "only-on-failure",
   },
   projects: [
