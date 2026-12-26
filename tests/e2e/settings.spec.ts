@@ -1395,8 +1395,8 @@ test("coming back from the field screen restores the Settings position", async (
   const position = await openScrolledSettings(page)
 
   await link.click()
-  // Scrolling before the route changes would be recorded as the Settings position.
-  await expect(page).toHaveURL("/settings/fields")
+  // The URL changes before the new screen renders, and a scroll in between would be recorded as the Settings position.
+  await expect(page.getByRole("link", { name: "Voltar" })).toBeVisible()
   await page.getByRole("main").evaluate((element) => element.scrollTo(0, 50))
   await page.getByRole("link", { name: "Voltar" }).click()
   await expect(page).toHaveURL("/settings")
