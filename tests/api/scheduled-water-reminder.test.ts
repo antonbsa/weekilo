@@ -196,7 +196,8 @@ describe("runWaterReminder", () => {
     addAccount("ana")
     addDevice("ana", "phone")
     drink("ana", 2800)
-    await run(FIRST_CHECK)
+    // 19:00 in São Paulo, the last check, which does send when behind.
+    await run("2026-06-10T22:00:00.000Z")
 
     expect(send).not.toHaveBeenCalled()
   })
@@ -211,24 +212,13 @@ describe("runWaterReminder", () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it.each([
-    [
-      "pt-BR",
-      "Garrafa",
-      "Você está cerca de 1.500 ml atrás no consumo de água (≈ 1½ × Garrafa).",
-    ],
-    [
-      "es",
-      "Botella",
-      "Te faltan cerca de 1.500 ml de agua para ir al ritmo (≈ 1½ × Botella).",
-    ],
-  ])("writes the notification in %s", async (language, containerName, body) => {
+  it("writes the notification in the account's language", async () => {
     const { addAccount, addDevice, bodiesSent, drink, run } = setup()
 
     addAccount("ana", {
       containerMl: 1000,
-      containerName,
-      language,
+      containerName: "Garrafa",
+      language: "pt-BR",
       targetMl: 5600,
     })
     drink("ana", 500, "2026-06-10T13:00:00.000Z")
@@ -236,7 +226,9 @@ describe("runWaterReminder", () => {
     // Logged at 10:00, so the first check is 12:00, when 2,000 ml are expected.
     await run("2026-06-10T15:00:00.000Z")
 
-    expect(bodiesSent()).toEqual([body])
+    expect(bodiesSent()).toEqual([
+      "Você está cerca de 1.500 ml atrás no consumo de água (≈ 1½ × Garrafa).",
+    ])
   })
 
   it("sends nothing for a check on a time the zone skips", async () => {

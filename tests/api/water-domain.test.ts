@@ -129,6 +129,13 @@ describe("waterPace", () => {
     ).toMatchObject({ state: "reached", shortfallMl: 0 })
   })
 
+  it("rounds the shortfall up to whole ml", () => {
+    // 1,003.3 ml are expected a minute after 12:00.
+    expect(
+      waterPace({ ...base, totalMl: 0, nowMinutes: hm("12:01") }).shortfallMl,
+    ).toBe(1004)
+  })
+
   it("expects nothing before the window and the whole target after it", () => {
     expect(
       waterPace({ ...base, totalMl: 0, nowMinutes: hm("06:00") }).expectedMl,

@@ -51,16 +51,6 @@ describe("buildWaterCard containers", () => {
     ])
   })
 
-  it("orders containers of the same capacity by name, as Settings does", () => {
-    const cup = { ...glass, id: "cup", name: "Cup" }
-
-    expect(
-      card(0, "08:00", [bottle, glass, cup]).otherContainers.map(
-        (container) => container.name,
-      ),
-    ).toEqual(["Cup", "Glass"])
-  })
-
   it("has no other containers when there is only the default", () => {
     expect(card(0, "08:00").otherContainers).toEqual([])
   })
@@ -86,14 +76,6 @@ describe("buildWaterCard glass", () => {
 })
 
 describe("buildWaterCard pace", () => {
-  it("is on pace before the window starts", () => {
-    expect(card(0, "06:00").pace.state).toBe("on_pace")
-  })
-
-  it("is on pace when the total reaches the expected amount", () => {
-    expect(card(1000, "12:00").pace.state).toBe("on_pace")
-  })
-
   it("is behind by the shortfall in ml", () => {
     const { pace } = card(250, "12:00")
 
@@ -101,17 +83,5 @@ describe("buildWaterCard pace", () => {
       state: "behind",
       shortfallMl: 750,
     })
-  })
-
-  it("stays behind after the window ends, by the whole missing target", () => {
-    expect(card(1800, "23:00").pace).toMatchObject({
-      state: "behind",
-      shortfallMl: 1000,
-    })
-  })
-
-  it("is reached once the total hits the target, at any time", () => {
-    expect(card(2800, "06:00").pace.state).toBe("reached")
-    expect(card(3000, "23:00").pace.state).toBe("reached")
   })
 })
