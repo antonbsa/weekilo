@@ -107,7 +107,7 @@ export async function queueSave(
   queryClient: QueryClient,
   date: string,
   input: MeasurementInput,
-  sent: boolean,
+  maybeSent: boolean,
 ) {
   await outboxLoaded
   await outbox.queueSave(
@@ -115,7 +115,7 @@ export async function queueSave(
     date,
     input,
     cachedBase(queryClient, date),
-    sent,
+    maybeSent,
   )
   syncInBackground(queryClient)
 }
@@ -123,14 +123,14 @@ export async function queueSave(
 export async function queueDelete(
   queryClient: QueryClient,
   date: string,
-  sent: boolean,
+  maybeSent: boolean,
 ) {
   await outboxLoaded
   await outbox.queueDelete(
     sessionUserId(queryClient),
     date,
     cachedBase(queryClient, date),
-    sent,
+    maybeSent,
   )
   syncInBackground(queryClient)
 }

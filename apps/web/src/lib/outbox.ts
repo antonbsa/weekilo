@@ -16,7 +16,7 @@ export type OutboxEntry = {
   /** Error code of a rejection, for the failed state's text. */
   errorCode?: string
   failure?: OutboxFailure
-  /** The server record the change is based on; `put` sends nothing with it, `delete` removes it. */
+  /** The server record the change is based on, when the date had one cached. */
   id?: string
   input?: MeasurementInput
   op: "delete" | "put"
@@ -41,17 +41,22 @@ const EMPTY: readonly OutboxEntry[] = []
 /** The last sync run that ended "done" after sending changes: how many, and when. */
 export type LastSync = { at: number; sent: number }
 
-function withSent(
+const changeOf = (entry: OutboxEntry): SentChange =>
+  entry.op === "delete" ? null : (entry.input ?? null)
+
+function without(
   unanswered: SentChange[] | undefined,
   change: SentChange,
 ): SentChange[] {
   const same = JSON.stringify(change)
 
-  return [
-    ...(unanswered ?? []).filter((sent) => JSON.stringify(sent) !== same),
-    change,
-  ]
+  return (unanswered ?? []).filter((sent) => JSON.stringify(sent) !== same)
 }
+
+const withSent = (
+  unanswered: SentChange[] | undefined,
+  change: SentChange,
+): SentChange[] => [...without(unanswered, change), change]
 
 /** The offline write queue: one entry per date, mirrored to `storage` and observable by the screens. */
 export class Outbox {
@@ -110,14 +115,14 @@ export class Outbox {
 
   /**
    * A save replaces the date's entry; the base stays that of the first offline edit, since the server's record has not been seen to change.
-   * `sent` says a direct request already carried the save and got no answer.
+   * `maybeSent` says a direct request already carried the save and got no answer.
    */
   async queueSave(
     userId: string,
     date: string,
     input: MeasurementInput,
     base: OutboxBase | null,
-    sent = false,
+    maybeSent = false,
   ) {
     const existing = this.ownEntry(userId, date)
     const kept = existing?.status === "pending" ? existing : null
@@ -129,7 +134,7 @@ export class Outbox {
       input,
       op: "put",
       status: "pending",
-      unanswered: sent
+      unanswered: maybeSent
         ? withSent(existing?.unanswered, input)
         : existing?.unanswered,
       userId,
@@ -138,19 +143,19 @@ export class Outbox {
 
   /**
    * A delete of a date that was never sent removes its entry; otherwise it replaces it.
-   * Never sent means no base record and no request left unanswered; `sent` says a direct delete was one (ADR 0063).
+   * Never sent means no base record and no request left unanswered; `maybeSent` says a direct delete was one (ADR 0063).
    */
   async queueDelete(
     userId: string,
     date: string,
     base: OutboxBase | null,
-    sent = false,
+    maybeSent = false,
   ) {
     const existing = this.ownEntry(userId, date)
     const kept = existing?.status === "pending" ? existing : null
     const id = kept ? kept.id : base?.id
     const baseUpdatedAt = kept ? kept.baseUpdatedAt : (base?.updatedAt ?? null)
-    const unanswered = sent
+    const unanswered = maybeSent
       ? withSent(existing?.unanswered, null)
       : existing?.unanswered
 
@@ -173,15 +178,34 @@ export class Outbox {
 
   /** Records, before the request leaves, that the entry's change may reach the server; returns the entry as stored. */
   async markSent(entry: OutboxEntry): Promise<OutboxEntry> {
-    const change = entry.op === "delete" ? null : (entry.input ?? null)
     const marked = {
       ...entry,
-      unanswered: withSent(entry.unanswered, change),
+      unanswered: withSent(entry.unanswered, changeOf(entry)),
     }
 
     await this.put(marked)
 
     return marked
+  }
+
+  /**
+   * Takes back the mark of a request the server refused, since a refusal is an answer; `unsent` is the entry from before `markSent`.
+   * A change an earlier request also carried without an answer stays.
+   */
+  async unmarkRefused(unsent: OutboxEntry) {
+    const entry = this.byDate.get(unsent.date)
+    const change = changeOf(unsent)
+    const wasUnanswered =
+      without(unsent.unanswered, change).length <
+      (unsent.unanswered?.length ?? 0)
+
+    if (!entry || wasUnanswered) {
+      return
+    }
+
+    const rest = without(entry.unanswered, change)
+
+    await this.put({ ...entry, unanswered: rest.length > 0 ? rest : undefined })
   }
 
   async markFailed(date: string, failure: OutboxFailure, errorCode?: string) {

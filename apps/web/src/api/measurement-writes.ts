@@ -36,7 +36,7 @@ async function write(
   queryClient: QueryClient,
   date: string,
   send: (sending: () => void) => Promise<void>,
-  queue: (sent: boolean) => Promise<void>,
+  queue: (maybeSent: boolean) => Promise<void>,
 ): Promise<WriteResult> {
   if (shouldQueueWrite(date)) {
     await queue(false)
@@ -44,11 +44,11 @@ async function write(
     return "queued"
   }
 
-  let sent = false
+  let maybeSent = false
 
   try {
     await send(() => {
-      sent = true
+      maybeSent = true
     })
   } catch (error) {
     // A device that still reported online lost the connection under the request.
@@ -56,7 +56,7 @@ async function write(
       throw error
     }
 
-    await queue(sent)
+    await queue(maybeSent)
 
     return "queued"
   }
@@ -79,7 +79,7 @@ export function saveMeasurementOfDate(
       sending()
       await saveMeasurementByDate(date, input)
     },
-    (sent) => queueSave(queryClient, date, input, sent),
+    (maybeSent) => queueSave(queryClient, date, input, maybeSent),
   )
 }
 
@@ -99,7 +99,7 @@ export function deleteMeasurementOfDate(
         await deleteMeasurement(id)
       }
     },
-    (sent) => queueDelete(queryClient, date, sent),
+    (maybeSent) => queueDelete(queryClient, date, maybeSent),
   )
 }
 

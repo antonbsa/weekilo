@@ -18,13 +18,11 @@ import type {
 const USER = "u1"
 const DATES = ["2026-06-10", "2026-06-11"] as const
 
-/** Whether a request and its answer arrive; `closed-*` closes the app while the request is out. */
-type Network =
-  | "answered"
-  | "closed-after"
-  | "closed-before"
-  | "lost-after"
-  | "lost-before"
+/** Whether a request and its answer arrive. */
+type Network = "answered" | "lost-after" | "lost-before"
+
+/** `closed-*` closes the app while a sync request is out; a direct write closed that way queues nothing, so it has no such case. */
+type SyncNetwork = Network | "closed-after" | "closed-before"
 
 type Write = { date: string; network: Network | "offline" } & (
   | { kind: "delete" }
@@ -32,7 +30,7 @@ type Write = { date: string; network: Network | "offline" } & (
 )
 
 /** One request of a sync run, with a write the user may make while it is out. */
-type Request = { meanwhile?: Write; network: Network }
+type Request = { meanwhile?: Write; network: SyncNetwork }
 
 type Step =
   | Write
@@ -204,7 +202,7 @@ async function createDevice(server: ReturnType<typeof createServer>) {
       return
     }
 
-    if (network.endsWith("after")) {
+    if (network === "lost-after") {
       server.save(date, input)
     }
 
@@ -235,7 +233,7 @@ async function createDevice(server: ReturnType<typeof createServer>) {
       return
     }
 
-    if (network.endsWith("after")) {
+    if (network === "lost-after") {
       server.remove(record!.id)
     }
 
@@ -243,14 +241,9 @@ async function createDevice(server: ReturnType<typeof createServer>) {
   }
 
   async function write(change: Write) {
-    // A direct request has nobody to answer it once the app closes, so only sync requests close it.
-    const network = change.network.startsWith("closed")
-      ? (change.network.replace("closed", "lost") as Network)
-      : change.network
-
     await (change.kind === "save"
-      ? save(change.date, change.weightKg, network)
-      : remove(change.date, network))
+      ? save(change.date, change.weightKg, change.network)
+      : remove(change.date, change.network))
 
     // The app syncs in the background after queueing; during a run this asks it for one more pass.
     if (outbox.isSyncing) {
@@ -351,10 +344,17 @@ describe("outbox after a lost answer", () => {
   })
 })
 
-const date_ = fc.constantFrom(...DATES)
+const anyDate = fc.constantFrom(...DATES)
 // Few weights, so different saves often carry the same values.
 const weightKg = fc.constantFrom(80, 81, 82)
-const network = fc.constantFrom<Network>(
+const writeNetwork = fc.constantFrom<Write["network"]>(
+  "answered",
+  "answered",
+  "lost-before",
+  "lost-after",
+  "offline",
+)
+const syncNetwork = fc.constantFrom<SyncNetwork>(
   "answered",
   "answered",
   "lost-before",
@@ -362,16 +362,15 @@ const network = fc.constantFrom<Network>(
   "closed-before",
   "closed-after",
 )
-const writeNetwork = fc.oneof(network, fc.constant("offline" as const))
 const writeStep: fc.Arbitrary<Write> = fc.oneof(
   fc.record({
-    date: date_,
+    date: anyDate,
     kind: fc.constant("save" as const),
     network: writeNetwork,
     weightKg,
   }),
   fc.record({
-    date: date_,
+    date: anyDate,
     kind: fc.constant("delete" as const),
     network: writeNetwork,
   }),
@@ -383,7 +382,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
       kind: fc.constant("sync" as const),
       requests: fc.array(
         fc.record(
-          { meanwhile: writeStep, network },
+          { meanwhile: writeStep, network: syncNetwork },
           { requiredKeys: ["network"] },
         ),
         { maxLength: 6 },
@@ -394,7 +393,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   { arbitrary: fc.constant({ kind: "reopen" as const }), weight: 1 },
   {
     arbitrary: fc.record({
-      date: date_,
+      date: anyDate,
       kind: fc.constant("refresh" as const),
     }),
     weight: 1,

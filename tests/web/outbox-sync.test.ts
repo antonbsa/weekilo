@@ -383,6 +383,32 @@ describe("outbox sync", () => {
     expect(outbox.getSnapshot()).toEqual([])
   })
 
+  it.each([new UnauthorizedError(), new ValidationError()])(
+    "forgets a save the server refused: $code",
+    async (refusal) => {
+      gateway.save.mockRejectedValue(apiError(refusal))
+      await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+      await sync("u1")
+
+      await outbox.queueDelete("u1", "2026-06-10", null)
+
+      expect(outbox.getSnapshot()).toEqual([])
+    },
+  )
+
+  it("keeps an earlier unanswered save when a later attempt of it is refused", async () => {
+    gateway.save
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(apiError(new UnauthorizedError()))
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+    await sync("u1")
+    await sync("u1")
+
+    await outbox.queueDelete("u1", "2026-06-10", null)
+
+    expect(entryOf("2026-06-10")).toMatchObject({ op: "delete" })
+  })
+
   it("sends changes queued while a run was in flight before it ends", async () => {
     let release = () => {}
 

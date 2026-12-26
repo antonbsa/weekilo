@@ -44,7 +44,7 @@ export function judge(error: unknown): Verdict {
   return { kind: "stop", outcome: "retry-later" }
 }
 
-/** The server wins when its record changed after the offline edit, or exists where the edit knew of none. */
+/** Whether the server's record changed after the offline edit, or exists where the edit knew of none; the server wins unless this device's own request did it. */
 function conflicts(entry: OutboxEntry, current: Measurement | null): boolean {
   return (current?.updatedAt ?? null) !== entry.baseUpdatedAt
 }
@@ -85,11 +85,18 @@ function leftByOwnRequest(
   )
 }
 
+/** A 401 or any other 4xx says the request changed nothing; after a network error or a 5xx it may have. */
+function isRefusal(verdict: Verdict): boolean {
+  return verdict.kind === "failed"
+    ? verdict.failure === "rejected"
+    : verdict.kind === "stop" && verdict.outcome === "unauthorized"
+}
+
+/** Sends one entry; `superseded` when `beforeSend` finds it replaced or dropped, so nothing is written. */
 async function sendOne(
   entry: OutboxEntry,
   gateway: SyncGateway,
-  claim: () => Promise<boolean>,
-  // `superseded`: the entry was replaced or dropped before its request left.
+  beforeSend: () => Promise<boolean>,
 ): Promise<Verdict | { kind: "superseded" }> {
   try {
     const current = await gateway.read(entry.date)
@@ -113,7 +120,7 @@ async function sendOne(
       }
     }
 
-    if (!(await claim())) {
+    if (!(await beforeSend())) {
       return { kind: "superseded" }
     }
 
@@ -170,12 +177,14 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
           }
 
           let entry: OutboxEntry = queued
+          let unsent: OutboxEntry | undefined
 
           const verdict = await sendOne(entry, gateway, async () => {
             if (outbox.get(date) !== entry) {
               return false
             }
 
+            unsent = entry
             entry = await outbox.markSent(entry)
 
             return true
@@ -186,23 +195,22 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
             continue
           }
 
+          // A failure belongs to the values sent; a newer edit made meanwhile still gets its own try.
+          if (verdict.kind === "failed" && outbox.get(date) === entry) {
+            await outbox.markFailed(date, verdict.failure, verdict.errorCode)
+          }
+
+          if (unsent && isRefusal(verdict)) {
+            await outbox.unmarkRefused(unsent)
+          }
+
           if (verdict.kind === "stop") {
             outcome = verdict.outcome
 
             return outcome
           }
 
-          // A failure belongs to the values sent; a newer edit made meanwhile still gets its own try.
-          if (verdict.kind === "failed" && outbox.get(entry.date) !== entry) {
-            continue
-          }
-
           if (verdict.kind === "failed") {
-            await outbox.markFailed(
-              entry.date,
-              verdict.failure,
-              verdict.errorCode,
-            )
             continue
           }
 
