@@ -367,6 +367,22 @@ describe("outbox sync", () => {
     expect(outbox.getSnapshot()).toEqual([])
   })
 
+  it("deletes the record of a save that arrived but was never answered", async () => {
+    gateway.save.mockImplementationOnce(async () => {
+      gateway.read.mockResolvedValue(record("t1"))
+      throw new TypeError("Failed to fetch")
+    })
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    expect(await sync("u1")).toBe("retry-later")
+
+    await outbox.queueDelete("u1", "2026-06-10", null)
+    await sync("u1")
+
+    expect(gateway.remove).toHaveBeenCalledWith("m1")
+    expect(outbox.getSnapshot()).toEqual([])
+  })
+
   it("sends changes queued while a run was in flight before it ends", async () => {
     let release = () => {}
 

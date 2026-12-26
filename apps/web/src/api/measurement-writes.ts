@@ -30,28 +30,33 @@ async function refreshHomeData(queryClient: QueryClient) {
 /**
  * Runs a direct write, or queues it when the device is offline, the date already has a queued change that a direct write would overtake, or the connection drops mid-request.
  * A direct write resolves once Home's data is fresh.
+ * `send` calls `sending` right before the request that writes, so a queued change knows the server may already have it.
  */
 async function write(
   queryClient: QueryClient,
   date: string,
-  send: () => Promise<void>,
-  queue: () => Promise<void>,
+  send: (sending: () => void) => Promise<void>,
+  queue: (sent: boolean) => Promise<void>,
 ): Promise<WriteResult> {
   if (shouldQueueWrite(date)) {
-    await queue()
+    await queue(false)
 
     return "queued"
   }
 
+  let sent = false
+
   try {
-    await send()
+    await send(() => {
+      sent = true
+    })
   } catch (error) {
     // A device that still reported online lost the connection under the request.
     if (!isNetworkError(error)) {
       throw error
     }
 
-    await queue()
+    await queue(sent)
 
     return "queued"
   }
@@ -70,10 +75,11 @@ export function saveMeasurementOfDate(
   return write(
     queryClient,
     date,
-    async () => {
+    async (sending) => {
+      sending()
       await saveMeasurementByDate(date, input)
     },
-    () => queueSave(queryClient, date, input),
+    (sent) => queueSave(queryClient, date, input, sent),
   )
 }
 
@@ -85,14 +91,15 @@ export function deleteMeasurementOfDate(
   return write(
     queryClient,
     date,
-    async () => {
+    async (sending) => {
       const id = await recordIdOf(queryClient, date)
 
       if (id !== undefined) {
+        sending()
         await deleteMeasurement(id)
       }
     },
-    () => queueDelete(queryClient, date),
+    (sent) => queueDelete(queryClient, date, sent),
   )
 }
 

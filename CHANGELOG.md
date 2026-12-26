@@ -25,6 +25,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 - Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first, even while it is being saved.
 - If a save fails after you left the screen, the app tells you instead of staying silent.
+- A day you delete stays deleted when an earlier save of it reached the server but the connection dropped before the app heard back. Saving that day again no longer reports a conflict with your own save.
 - Opening the app without a network more than once in a row no longer loses your last-known data and asks for a connection.
 - A CSV export finishes and downloads the file even if you leave the screen while it runs.
 - Trends no longer shows a change that failed to sync as if it were waiting to sync.
