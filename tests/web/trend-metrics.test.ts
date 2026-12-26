@@ -11,6 +11,7 @@ import {
 import {
   MIN_TREND_POINTS,
   TREND_METRICS,
+  formatPeriodAverage,
   getLastValue,
   getMetricPoints,
   getPeriodAverage,
@@ -321,6 +322,15 @@ describe("weekly averages", () => {
     expect(weekAverage).toBe(70.25)
     expect(getPeriodAverage(rounding)).toBe(70.25)
     expect(formatFixed("pt-BR", weekAverage ?? 0, 1)).toBe("70,3")
+  })
+
+  it("has no average while every value waits to sync", () => {
+    const points: MetricPoint[] = [
+      { date: "2026-11-12", pending: true, value: 70 },
+    ]
+
+    expect(getPeriodAverage(points)).toBeNull()
+    expect(formatPeriodAverage("en", points, 1)).toBe("—")
   })
 
   it("buckets weeks like WeekSummary, across a year boundary", () => {

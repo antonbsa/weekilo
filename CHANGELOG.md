@@ -27,6 +27,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - If a save fails after you left the screen, the app tells you instead of staying silent.
 - A CSV export finishes and downloads the file even if you leave the screen while it runs.
 - Trends no longer shows a change that failed to sync as if it were waiting to sync.
+- The period average in Trends shows "—" instead of 0.0 when every measurement of the period is still waiting to sync.
 - The daily reminder arrives in your language instead of always in Portuguese.
 - The legend of the Trends line charts says "Day" in your language instead of always in Portuguese.
 - The privacy policy lists everything you can record, including height, energy, joint pain, illness, alcohol, goals and water.

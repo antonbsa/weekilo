@@ -11,7 +11,7 @@ import {
 import type { MetricTrend } from "@/lib/metric-trend"
 import { formatFixed } from "@/lib/number-format"
 import {
-  getPeriodAverage,
+  formatPeriodAverage,
   getYAxis,
   type MetricPoint,
 } from "@/lib/trend-metrics"
@@ -370,7 +370,7 @@ export function MetricTrackChart({
       aria-label={t("trends.chart.label", {
         metric: metric.label(t),
         unit: metric.unit,
-        value: format(getPeriodAverage(window.points)),
+        value: formatPeriodAverage(language, window.points, metric.decimals),
       })}
       className="block"
       data-testid="metric-track-chart"
