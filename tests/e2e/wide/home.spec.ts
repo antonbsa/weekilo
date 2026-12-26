@@ -485,6 +485,17 @@ test("rows, joints, the unit and the table button answer to a press", async ({
   await mockHome(page)
   await openHome(page)
 
+  const waitForAnimations = () =>
+    expect
+      .poll(() =>
+        page.evaluate(() =>
+          document
+            .getAnimations()
+            .every(({ playState }) => playState !== "running"),
+        ),
+      )
+      .toBe(true)
+
   /** Presses without releasing over the element, so nothing is clicked. */
   async function expectPressAnswer(target: Locator, answering = target) {
     const look = () =>
@@ -494,16 +505,10 @@ test("rows, joints, the unit and the table button answer to a press", async ({
         return `${backgroundColor} ${opacity}`
       })
 
+    // A row still opening moves the target out from under the pointer.
+    await waitForAnimations()
     await target.hover()
-    await expect
-      .poll(() =>
-        answering.evaluate((element) =>
-          element
-            .getAnimations()
-            .every(({ playState }) => playState !== "running"),
-        ),
-      )
-      .toBe(true)
+    await waitForAnimations()
 
     const resting = await look()
 
