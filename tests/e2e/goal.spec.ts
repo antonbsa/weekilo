@@ -508,6 +508,34 @@ test("going back in browser history asks before discarding typed values", async 
   await expect(page).toHaveURL("/settings/fields")
 })
 
+test("going back while a save runs asks first, and a refused save still says so", async ({
+  page,
+}) => {
+  await mockGoalApi(page)
+  await page.route("**/api/goal", async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.fallback()
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+
+    return route.fulfill({ json: { message: "Unavailable" }, status: 503 })
+  })
+  await page.goto("/settings/fields")
+  await page.getByRole("link", { name: "Back" }).click()
+  await goalRow(page).click()
+  await form(page).getByLabel("Target weight").pressSequentially("720")
+  await save(page).click()
+  await page.evaluate(() => history.back())
+  await page
+    .getByRole("alertdialog", { name: "Discard changes?" })
+    .getByRole("button", { name: "Discard" })
+    .click()
+  await expect(page).toHaveURL("/settings/fields")
+
+  await expect(page.getByRole("alert")).toBeVisible()
+})
+
 const ACTIVE_GOAL: Goal = {
   deadline: null,
   endDate: null,

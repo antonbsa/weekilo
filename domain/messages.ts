@@ -57,7 +57,9 @@ export function createTranslator<K extends string>(catalogs: Catalogs<K>) {
   return (language: Language, key: BaseKey<K>, params?: MessageParams) => {
     const form =
       typeof params?.count === "number"
-        ? pluralRules(language).select(params.count) === "one"
+        ? // Portuguese rules put 0 in the singular, but it is written "0 dias".
+          params.count !== 0 &&
+          pluralRules(language).select(params.count) === "one"
           ? "one"
           : "other"
         : null

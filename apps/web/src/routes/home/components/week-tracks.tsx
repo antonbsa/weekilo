@@ -269,7 +269,6 @@ function WeekTracksCard({
                     metric={metric}
                     mode={modeOf(metric.key)}
                     onToggle={() => toggle(metric.key)}
-                    period={period}
                     points={ready.points}
                   />
                 ) : (

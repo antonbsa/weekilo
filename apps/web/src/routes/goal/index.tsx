@@ -42,7 +42,6 @@ import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLeavePage } from "@/hooks/use-tab-navigate"
-import { useToast } from "@/hooks/use-toast"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import {
@@ -151,7 +150,6 @@ function GoalEditor({
 }) {
   const { language, t } = useLanguage()
   const units = useUnits()
-  const toast = useToast()
   const leavePage = useLeavePage()
   const today = getTodayIsoDate()
   const [initial] = useState<GoalFormState>(() =>
@@ -199,7 +197,7 @@ function GoalEditor({
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
 
-  const discardGuard = useDiscardGuard(isDirty && !isSaving && !isEnding)
+  const discardGuard = useDiscardGuard(isDirty && !isEnding)
   useUnsavedEditsFlag(isDirty)
 
   function leave() {
@@ -224,10 +222,7 @@ function GoalEditor({
     }
 
     saveMutation.mutate(result.value, {
-      onError: (error) =>
-        toast.showError(formatApiErrorMessage(language, error)),
       onSuccess: () => {
-        toast.showSuccess(t("goal.saved"))
         discardGuard.release()
         leave()
       },
@@ -236,12 +231,8 @@ function GoalEditor({
 
   function handleConfirmEnd() {
     endMutation.mutate(undefined, {
-      onError: (error) => {
-        setIsEndOpen(false)
-        toast.showError(formatApiErrorMessage(language, error))
-      },
+      onError: () => setIsEndOpen(false),
       onSuccess: () => {
-        toast.showSuccess(t("settings.goal.ended"))
         discardGuard.release()
         leave()
       },

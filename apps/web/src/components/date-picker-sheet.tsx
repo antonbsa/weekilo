@@ -36,6 +36,7 @@ export type CalendarRange = "past" | "future"
 
 type DatePickerSheetProps = {
   date: string
+  disabled: boolean
   onDateChange: (date: string) => void
   today: string
 }
@@ -43,6 +44,7 @@ type DatePickerSheetProps = {
 /** The date label as a button that opens a calendar marking the days with a record. */
 export function DatePickerSheet({
   date,
+  disabled,
   onDateChange,
   today,
 }: DatePickerSheetProps) {
@@ -59,7 +61,8 @@ export function DatePickerSheet({
           aria-label={t("calendar.openLabel", {
             date: formatDayLabel(language, date),
           })}
-          className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight transition-colors outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight transition-colors outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+          disabled={disabled}
           type="button"
         >
           {formatDayLabel(language, date)}

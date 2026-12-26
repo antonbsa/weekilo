@@ -8,10 +8,10 @@ import { useUnits } from "@/hooks/use-units"
 import { getVariationChip } from "@/lib/dashboard-summary"
 import { getChipTone } from "@/lib/goal-tone"
 import { getMetricTrend } from "@/lib/metric-trend"
-import { formatFixed, formatOneDecimal } from "@/lib/number-format"
+import { formatOneDecimal } from "@/lib/number-format"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import {
-  getPeriodAverage,
+  formatPeriodAverage,
   hasUnitChoice,
   type TrendMetricKey,
   type TrendPeriod,
@@ -141,7 +141,7 @@ export function MetricTrack({
                   }
             }
             mode={mode}
-            series={`${metric.key}-${unit}`}
+            series={`${metric.key}-${isMass ? unit : "%"}`}
             trend={trend}
             width={chartWidth}
           />
@@ -178,11 +178,7 @@ export function MetricTrack({
                 },
                 {
                   label: t("trends.table.average"),
-                  value: `${formatFixed(
-                    language,
-                    getPeriodAverage(window.points),
-                    metric.decimals,
-                  )} ${metric.unit}`,
+                  value: `${formatPeriodAverage(language, window.points, metric.decimals)} ${metric.unit}`,
                 },
               ]}
             />

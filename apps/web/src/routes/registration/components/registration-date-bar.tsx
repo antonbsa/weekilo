@@ -8,12 +8,15 @@ import { IconButton } from "@/components/ui/icon-button"
 
 type RegistrationDateBarProps = {
   date: string
+  /** While a write runs, since a refused one keeps the values of its date. */
+  disabled: boolean
   onDateChange: (date: string) => void
   today: string
 }
 
 export function RegistrationDateBar({
   date,
+  disabled,
   onDateChange,
   today,
 }: RegistrationDateBarProps) {
@@ -23,15 +26,21 @@ export function RegistrationDateBar({
     <div className="flex items-center justify-between">
       <IconButton
         aria-label={t("entry.date.previous")}
+        disabled={disabled}
         onClick={() => onDateChange(addDays(date, -1))}
         variant="outline"
       >
         <CaretLeft aria-hidden="true" weight="bold" />
       </IconButton>
-      <DatePickerSheet date={date} onDateChange={onDateChange} today={today} />
+      <DatePickerSheet
+        date={date}
+        disabled={disabled}
+        onDateChange={onDateChange}
+        today={today}
+      />
       <IconButton
         aria-label={t("entry.date.next")}
-        disabled={date >= today}
+        disabled={disabled || date >= today}
         onClick={() => onDateChange(addDays(date, 1))}
         variant="outline"
       >

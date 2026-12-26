@@ -4,13 +4,12 @@ import { useLanguage } from "@/hooks/use-language"
 import { useUnits } from "@/hooks/use-units"
 import { formatDayMonth, getTodayIsoDate } from "@/lib/date-format"
 import { getMetricTrend } from "@/lib/metric-trend"
-import { formatFixed } from "@/lib/number-format"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import { cn } from "@/lib/utils"
 import { TrendChart } from "@/routes/trends/components/trend-chart"
 import { WeeklyAveragesTable } from "@/routes/trends/components/weekly-averages-table"
 import {
-  getPeriodAverage,
+  formatPeriodAverage,
   getWindowChip,
   type TrendMetricKey,
   type TrendPeriod,
@@ -88,9 +87,9 @@ export function LineTrend({
               </span>
               <span className="text-2xl font-semibold tracking-tight">
                 <span className="tabular-nums">
-                  {formatFixed(
+                  {formatPeriodAverage(
                     language,
-                    getPeriodAverage(window.points),
+                    window.points,
                     metric.decimals,
                   )}
                 </span>

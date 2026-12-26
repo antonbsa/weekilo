@@ -21,6 +21,7 @@ import {
   type ChartMark,
 } from "@/lib/chart-frame"
 import {
+  formatPeriodAverage,
   getYAxis,
   type MetricPoint,
   type TrendMetric,
@@ -106,8 +107,6 @@ export function TrendChart({
     marks.map((mark) => `${plotX(mark.x)},${plotY(mark.y)}`).join(" ")
   const tickDecimals = axis.step < 1 ? 1 : 0
   const long = span > LONG_RANGE_DAYS
-  const average =
-    points.reduce((sum, point) => sum + point.value, 0) / points.length
   // Resolved by date so a refetch never leaves a stale point selected; a new view starts with none.
   const selected =
     selection?.view === view
@@ -172,7 +171,7 @@ export function TrendChart({
           aria-label={t("trends.chart.label", {
             metric: metric.label(t),
             unit,
-            value: formatFixed(language, average, decimals),
+            value: formatPeriodAverage(language, points, decimals),
           })}
           data-testid="trend-chart"
           height={HEIGHT}

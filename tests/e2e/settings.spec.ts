@@ -757,6 +757,38 @@ test("the delete account screen exports the CSV in place and holds the deletion 
   await expect(page).toHaveURL("/settings/delete-account")
 })
 
+test("an export finishes after leaving its screen, and stays busy on the way back", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route("**/api/export/csv", async (route) => {
+    await gate
+    await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
+  })
+  await page.goto("/settings")
+  await page.getByRole("link", { name: "Excluir conta" }).click()
+  await page.getByRole("button", { name: /^Exportar CSV/ }).click()
+  await page.getByRole("link", { name: "Voltar" }).click()
+  await page.getByRole("link", { name: "Excluir conta" }).click()
+  await expect(page.getByRole("button", { name: /^Exportando/ })).toBeDisabled()
+  await page.getByRole("link", { name: "Voltar" }).click()
+  await expect(page).toHaveURL("/settings")
+
+  const downloadPromise = page.waitForEvent("download", { timeout: 5000 })
+
+  release()
+  expect((await downloadPromise).suggestedFilename()).toBe(
+    "weekilo-measurements.csv",
+  )
+  await expect(toast(page)).toHaveText("CSV exportado")
+})
+
 test("the account can't be deleted offline", async ({ context, page }) => {
   await mockApi(page)
   await page.goto("/settings/delete-account")

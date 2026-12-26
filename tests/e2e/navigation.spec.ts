@@ -1,6 +1,7 @@
 import {
   expect,
   type Page,
+  type Route,
   signedInEnglishSession,
   test,
   noEventDays,
@@ -325,6 +326,29 @@ test("unknown paths show the not-found screen without the bar", async ({
     page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible()
   await expect(mainNav(page)).toHaveCount(0)
+})
+
+test("a screen that breaks shows a translated message, and Reload recovers it", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  // A body of the wrong shape breaks Home while it renders.
+  const breakHome = (route: Route) => route.fulfill({ json: { current: {} } })
+
+  await page.route("**/api/dashboard/weekly", breakHome)
+  await page.goto("/")
+
+  await expect(
+    page.getByRole("heading", { name: "Something went wrong" }),
+  ).toBeVisible()
+  await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
+  // The broken data is written to the device a moment after it arrives, and must not break the reload too.
+  await page.waitForTimeout(1500)
+  await page.unroute("**/api/dashboard/weekly", breakHome)
+  await page.getByRole("button", { name: "Reload" }).click()
+
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
 })
 
 test("a stored theme preference is applied before React mounts", async ({

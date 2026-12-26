@@ -248,13 +248,15 @@ export function hasPendingChangeIn(
   )
 }
 
-/** Trends' points with queued saves in place and flagged; the line charts leave flagged points out of their averages. */
+/** Trends' points with pending saves in place and flagged; failed ones never sync by themselves, so they stay out. The line charts leave flagged points out of their averages. */
 export function overlayTrendPoints(
   points: TrendPoint[],
   entries: readonly OutboxEntry[],
   heightCm: number | null,
 ): MarkedTrendPoint[] {
-  const saves = entries.filter((entry) => entry.op === "put")
+  const saves = entries.filter(
+    (entry) => entry.op === "put" && entry.status === "pending",
+  )
 
   if (saves.length === 0) {
     return points

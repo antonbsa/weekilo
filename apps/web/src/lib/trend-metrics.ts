@@ -8,6 +8,7 @@ import { addDays, daysBetween } from "@domain/date"
 import type { EventMetricKey } from "@domain/event-metrics"
 import { calculateDerivedValues } from "@domain/measurement"
 import { average } from "@domain/numeric"
+import { formatFixed } from "@/lib/number-format"
 import { getWeekRange } from "@domain/week-range"
 import type { JointKey } from "@contracts/measurements"
 import type { TrendPoint } from "@contracts/trends"
@@ -245,10 +246,21 @@ export function getWeeklyAverages(
   })
 }
 
-export function getPeriodAverage(points: MetricPoint[]): number {
+/** Mean of the synced points; null while every one waits to sync. */
+export function getPeriodAverage(points: MetricPoint[]): number | null {
   return average(
     points.filter((point) => !point.pending).map((point) => point.value),
-  ) as number
+  )
+}
+
+export function formatPeriodAverage(
+  language: Language,
+  points: MetricPoint[],
+  decimals: number,
+): string {
+  const value = getPeriodAverage(points)
+
+  return value === null ? "—" : formatFixed(language, value, decimals)
 }
 
 /** Last week's average against the first; "No comparison" with fewer than two weeks. */

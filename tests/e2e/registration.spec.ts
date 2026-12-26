@@ -651,6 +651,31 @@ test("a waist saved offline becomes the hint of the next days", async ({
   )
 })
 
+test("a waist saved online is the hint of the next days without a network", async ({
+  page,
+}) => {
+  await mockApi(page, { records: [waistRecord] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-09")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "8 days ago: 84.0",
+  )
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Waist").pressSequentially("830")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL("/")
+  // The cache is written to the device a moment after the data arrives.
+  await page.waitForTimeout(1500)
+  net.offline = true
+
+  await openEntry(page, "2026-06-10")
+  await expect(field(page, "Waist")).toHaveAccessibleDescription(
+    "1 day ago: 83.0",
+  )
+  expect(await waistLook(page)).toEqual(NOT_DUE)
+})
+
 /** Whether the waist card and its input carry the highlight's fills, and the hint its clock. */
 function waistLook(page: Page) {
   return field(page, "Waist").evaluate((input) => {
@@ -1349,6 +1374,76 @@ test("signing out with a change still queued asks first, then leaves nothing que
   await expect(page.getByText(/will sync after you sign in/)).toHaveCount(0)
 })
 
+/** Everything the page's IndexedDB databases hold, as text. */
+function deviceData(page: Page) {
+  return page.evaluate(async () => {
+    const done = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    const found: unknown[] = []
+
+    for (const { name } of await indexedDB.databases()) {
+      const db = await done(indexedDB.open(name!))
+
+      for (const store of db.objectStoreNames) {
+        found.push(
+          ...(await done(
+            db.transaction(store).objectStore(store).getAll() as IDBRequest<
+              unknown[]
+            >,
+          )),
+        )
+      }
+
+      db.close()
+    }
+
+    return JSON.stringify(found)
+  })
+}
+
+test("deleting the account leaves none of its data on the device", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const net = await simulateNetwork(page)
+
+  await page.route("**/api/me", (route) => json(route, { ok: true }))
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+  await expect
+    .poll(() => deviceData(page))
+    .toContain(signedInSession.user.email)
+  expect(await deviceData(page)).toContain('"weightKg":72.5')
+
+  // Back online, but the server keeps failing, so the change stays queued.
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    json(route, { message: "Unavailable" }, 503),
+  )
+  net.offline = false
+  await page.getByRole("link", { name: "Settings" }).click()
+  await page.getByRole("link", { name: "Delete account" }).click()
+  await page.getByRole("button", { name: "Delete account" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete account" })
+    .click()
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
+  // The cache is written to the device a moment after it changes.
+  await page.waitForTimeout(1500)
+
+  const left = await deviceData(page)
+
+  expect(left).not.toContain(signedInSession.user.email)
+  expect(left).not.toContain("weightKg")
+})
+
 test("cancel without changes leaves immediately", async ({ page }) => {
   await mockApi(page)
   await page.goto("/history")
@@ -1470,6 +1565,83 @@ test("going back after a failed save still asks before discarding", async ({
     page.getByRole("alertdialog", { name: "Discard changes?" }),
   ).toBeVisible()
   await expect(page).toHaveURL(/\/entry/)
+})
+
+test("going back while a save runs asks first, and a refused save keeps the values", async ({
+  page,
+}) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+
+  const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not save the measurement.",
+  )
+  await expect(page).toHaveURL(/\/entry/)
+  await expect(field(page, "Weight")).toHaveValue("72.5")
+})
+
+test("a save that fails after the user left still says so", async ({
+  page,
+}) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+  await page
+    .getByRole("alertdialog", { name: "Discard changes?" })
+    .getByRole("button", { name: "Discard" })
+    .click()
+  await expect(page).toHaveURL("/settings/fields")
+
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not save the measurement.",
+  )
+})
+
+test("a save that ends while the discard dialog is open leaves as usual", async ({
+  page,
+}) => {
+  await mockApi(page, { putDelayMs: 1000 })
+  await openEntryAmidHistory(page)
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+  await goInHistory(page, "back")
+
+  const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL("/")
+  await expect(dialog).toHaveCount(0)
+})
+
+test("the date can't change while a save runs", async ({ page }) => {
+  await mockApi(page, { failPut: true, putDelayMs: 1000 })
+  await openEntry(page, "2026-06-10")
+  await field(page, "Weight").pressSequentially("725")
+  await page.getByRole("button", { name: "Save" }).click()
+
+  const dateControls = [
+    page.getByRole("button", { name: "Previous day" }),
+    page.getByRole("button", { name: "Next day" }),
+    page.locator("header [aria-haspopup=dialog]"),
+  ]
+
+  for (const control of dateControls) {
+    await expect(control).toBeDisabled()
+  }
+
+  await expect(page.getByRole("alert")).toBeVisible()
+
+  for (const control of dateControls) {
+    await expect(control).toBeEnabled()
+  }
 })
 
 test("deleting a record with unsaved changes leaves without asking to discard", async ({

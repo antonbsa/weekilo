@@ -104,7 +104,7 @@ Trends and the weekly card on Home count `offProtocol`, `sick`, `jointPain` and 
 - An occurrence is a date with the flag set, a joint with a level, or alcohol from 1 to 3. Alcohol 0 is a recorded day without an occurrence.
 - Over all joints a date counts once, at its highest level; a single joint uses its own level.
 - In Trends, days are counted per Monday-to-Sunday week in a window of up to 182 days, and per calendar month in a longer one. The window starts at the beginning of its first week or month.
-- On Home, the current and the previous week each count their days, per joint for joint pain. The two counts are shown side by side and never compared as a variation. Changes that haven't synced are left out there, while Trends includes them.
+- On Home, the current and the previous week each count their days, per joint for joint pain. The two counts are shown side by side and never compared as a variation. Changes that haven't synced are left out there on narrow screens, which show the server's counts; Trends and Home on wide screens include the ones still waiting to sync. A change that failed to sync counts nowhere until it is applied again.
 
 ## Weekly Comparison Rules
 

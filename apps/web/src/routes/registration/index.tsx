@@ -7,7 +7,6 @@ import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
 
-import { formatApiErrorMessage } from "@/lib/error-text"
 import {
   useDeleteMeasurement,
   useLastWaist,
@@ -20,7 +19,6 @@ import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
 import { useOnlineStatus } from "@/hooks/use-online-status"
-import { useToast } from "@/hooks/use-toast"
 import { readOrigin, useLeavePage } from "@/hooks/use-tab-navigate"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { Card } from "@/components/ui/card"
@@ -128,7 +126,6 @@ export function RegistrationScreen() {
     null,
   )
   const data = writeSnapshot ?? liveData
-  const toast = useToast()
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const form = draft.form
@@ -151,7 +148,8 @@ export function RegistrationScreen() {
   const isDirty = data !== null && isDraftDirty(draft, units)
   const isLoading = data === null && loadError === null
   const isEditing = data?.measurement != null
-  const hasUnsavedEdits = isDirty && !isSubmitting && !isDeleting
+  // A save in flight can still be refused, so its edits count until it ends.
+  const hasUnsavedEdits = isDirty && !isDeleting
   const discardGuard = useDiscardGuard(hasUnsavedEdits)
   useUnsavedEditsFlag(hasUnsavedEdits)
   const isUnchangedEdit = isEditing && !isDirty
@@ -278,20 +276,7 @@ export function RegistrationScreen() {
     setWriteSnapshot(data)
     saveMutation.mutate(
       { date, input: result.input },
-      {
-        onError: (error) => {
-          toast.showError(formatApiErrorMessage(language, error))
-          setWriteSnapshot(null)
-        },
-        onSuccess: (result) => {
-          toast.showSuccess(
-            t(result === "queued" ? "entry.savedOffline" : "entry.saved", {
-              date: formatDayMonth(language, date),
-            }),
-          )
-          finish()
-        },
-      },
+      { onError: () => setWriteSnapshot(null), onSuccess: finish },
     )
   }
 
@@ -304,19 +289,11 @@ export function RegistrationScreen() {
     deleteMutation.mutate(
       { date },
       {
-        onError: (error) => {
-          toast.showError(formatApiErrorMessage(language, error))
+        onError: () => {
           setWriteSnapshot(null)
           setIsDeleteOpen(false)
         },
-        onSuccess: (result) => {
-          toast.showSuccess(
-            t(result === "queued" ? "entry.deletedOffline" : "entry.deleted", {
-              date: formatDayMonth(language, date),
-            }),
-          )
-          finish()
-        },
+        onSuccess: finish,
       },
     )
   }
@@ -368,6 +345,7 @@ export function RegistrationScreen() {
         <div className="-mt-1 px-gutter pb-2">
           <RegistrationDateBar
             date={date}
+            disabled={isSubmitting || isDeleting}
             onDateChange={changeDate}
             today={today}
           />

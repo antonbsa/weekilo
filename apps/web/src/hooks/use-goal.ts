@@ -14,6 +14,9 @@ import {
   saveGoal,
 } from "@/api/goal"
 import { queryKeys } from "@/api/query-keys"
+import { useLanguage } from "@/hooks/use-language"
+import { useToast } from "@/hooks/use-toast"
+import { formatApiErrorMessage } from "@/lib/error-text"
 
 /** The current goal response, shared by every screen that reads it. */
 export function useGoal() {
@@ -35,9 +38,11 @@ export function useGoalHistory() {
   return useQuery({ queryFn: getGoalHistory, queryKey: queryKeys.goalHistory })
 }
 
-/** Saves the goal; stays pending until the goal queries are refreshed. */
+/** Saves the goal; stays pending until the goal queries are refreshed. Says how it ended even after the user left the screen. */
 export function useSaveGoal() {
   const queryClient = useQueryClient()
+  const { language, t } = useLanguage()
+  const toast = useToast()
 
   return useMutation({
     mutationFn: async (input: GoalInput) => {
@@ -47,17 +52,23 @@ export function useSaveGoal() {
 
       return goal
     },
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: () => toast.showSuccess(t("goal.saved")),
   })
 }
 
-/** Ends the active goal; stays pending until the goal queries are refreshed. */
+/** Ends the active goal; stays pending until the goal queries are refreshed. Says how it ended even after the user left the screen. */
 export function useEndGoal() {
   const queryClient = useQueryClient()
+  const { language, t } = useLanguage()
+  const toast = useToast()
 
   return useMutation({
     mutationFn: async () => {
       await endGoal()
       await queryClient.invalidateQueries({ queryKey: queryKeys.goal })
     },
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: () => toast.showSuccess(t("settings.goal.ended")),
   })
 }

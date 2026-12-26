@@ -672,6 +672,36 @@ test("body fat switches to a mass and back, in the numbers and the table", async
   await expect(average).toHaveText(/%$/)
 })
 
+test("changing the unit leaves the other metrics' charts alone", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+  await header(page, "bodyFatPercentage").click()
+
+  // A redrawn chart replaces its groups, which fade in again.
+  const marked = (key: string) => chart(page, key).locator("g[data-probe]")
+
+  for (const key of ["weightKg", "bodyFatPercentage"]) {
+    await chart(page, key)
+      .locator("g")
+      .evaluateAll((groups) =>
+        groups.forEach((group) => group.setAttribute("data-probe", "")),
+      )
+  }
+
+  const count = await marked("weightKg").count()
+  const openCount = await marked("bodyFatPercentage").count()
+
+  await track(page, "bodyFatPercentage")
+    .getByRole("button", { name: /^Unit:/ })
+    .click()
+  await expect
+    .poll(() => marked("bodyFatPercentage").count())
+    .toBeLessThan(openCount)
+  expect(await marked("weightKg").count()).toBe(count)
+})
+
 test("changing the period redraws every chart and names it", async ({
   page,
 }) => {
@@ -707,9 +737,9 @@ test("joint pain opens to its joints, each with its days", async ({ page }) => {
     "Left shoulder 1",
     "Right knee 2",
   ])
-  await expect(row).toContainText(/In 90 days2 of \d+ recorded/)
+  await expect(row).toContainText(/Days in the period2 of \d+ recorded/)
   await joints.getByRole("button", { name: "Left shoulder" }).click()
-  await expect(row).toContainText(/In 90 days1 of \d+ recorded/)
+  await expect(row).toContainText(/Days in the period1 of \d+ recorded/)
   await row.getByRole("button", { name: "View as a table" }).click()
   await expect(row.getByRole("row", { name: "Nov 9–15 1 4 2/5" })).toBeVisible()
 
@@ -889,8 +919,8 @@ test("a change waiting to sync is a hollow point outside the averages", async ({
 test.describe("touch", () => {
   test.use({ hasTouch: true })
 
-  /** Touches the body fat chart for `holdMs`, dragging sideways when held. */
-  async function touchChart(page: Page, holdMs: number) {
+  /** Touches the body fat chart for `holdMs`, dragging sideways when held unless `isStill`. */
+  async function touchChart(page: Page, holdMs: number, isStill = false) {
     const box = await chart(page, "bodyFatPercentage").boundingBox()
     const x = (box?.x ?? 0) + 200
     const y = (box?.y ?? 0) + 30
@@ -902,7 +932,7 @@ test.describe("touch", () => {
     })
     await page.waitForTimeout(holdMs)
 
-    if (holdMs > 0) {
+    if (holdMs > 0 && !isStill) {
       await cdp.send("Input.dispatchTouchEvent", {
         touchPoints: [{ x: x + 60, y: y - 40 }],
         type: "touchMove",
@@ -929,6 +959,21 @@ test.describe("touch", () => {
     expect(
       await page.getByRole("main").evaluate((main) => main.scrollTop),
     ).toBe(0)
+  })
+
+  test("letting go of a chart held still doesn't expand it", async ({
+    page,
+  }) => {
+    await mockHome(page)
+    await openHome(page)
+    await touchChart(page, 400, true)
+    await expect(pointedDay(page)).not.toBeEmpty()
+    // Long enough for the click a browser sends after the touch.
+    await page.waitForTimeout(300)
+    await expect(header(page, "bodyFatPercentage")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
   })
 
   test("a tap on a collapsed chart expands it", async ({ page }) => {

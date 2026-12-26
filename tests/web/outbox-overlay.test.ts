@@ -217,6 +217,18 @@ describe("overlayTrendPoints", () => {
     ])
   })
 
+  it("leaves a failed save out, since it never syncs by itself", () => {
+    const points = [point("2026-06-10", 80)]
+
+    expect(
+      overlayTrendPoints(
+        points,
+        [entry({ date: "2026-06-10", status: "failed" })],
+        180,
+      ),
+    ).toBe(points)
+  })
+
   it("carries a queued save's flags, alcohol and joint pain", () => {
     const [queued] = overlayTrendPoints(
       [],
