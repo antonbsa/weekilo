@@ -1,6 +1,6 @@
 # Run The Checks
 
-Use this page before opening a pull request, to run what CI runs. Each directory under `tests/` is a tier; CI's workflows are described in [Delivery](../architecture/delivery.md).
+Use this page before opening a pull request. CI runs every tier on a pull request into `main` once it is ready for review, so locally run what your change can break. Each directory under `tests/` is a tier; CI's workflows are described in [Delivery](../architecture/delivery.md).
 
 ## Prerequisites
 
@@ -16,10 +16,19 @@ Use this page before opening a pull request, to run what CI runs. Each directory
    npm run test:unit
    ```
 
-2. Run the browser flows against a mocked API (`tests/e2e`) and against the real API (`tests/e2e-api`).
+2. Run the browser flows of the screens you changed (`tests/e2e`, against a mocked API), by path.
 
    ```sh
-   npm run test:e2e
+   npm run test:e2e -- tests/e2e/water.spec.ts
+   ```
+
+   Run the whole tier, with `npm run test:e2e`, when:
+   - the change reaches every screen: shared components, the app shell, design tokens or the Playwright config;
+   - CI won't run on the pull request yet: a draft, or one stacked on another branch.
+
+   In that last case, or when the change touches the API or how the web app calls it, also run the flows against the real API (`tests/e2e-api`).
+
+   ```sh
    npm run test:e2e:api
    ```
 
@@ -30,7 +39,7 @@ Use this page before opening a pull request, to run what CI runs. Each directory
    npm run build
    ```
 
-While iterating, run a single file or test name instead of a whole tier.
+While iterating, run a single file or test name instead of a whole tier. Local runs record no Playwright trace; add `-- --trace on` to get one.
 
 The mocked browser flows are split by layout ([ADR 0074](../decisions/0074-give-wide-screens-their-own-layout.md)), one Playwright project each:
 
@@ -47,8 +56,9 @@ Every command exits 0.
 
 ## When It Fails
 
-| Symptom                                    | Cause                                             | Fix                                                                                          |
-| ------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `EBADENGINE` on any `npm` command          | Wrong Node version                                | `nvm use`.                                                                                   |
-| An E2E run cannot bind its port            | Another process holds the E2E port (5174 or 8788) | Stop your own leftover process; leave one that another session owns running and retry later. |
-| `npm run check-docs` reports a broken link | A page moved or a heading changed                 | Fix the link it names, or run `npm run docs:index` for the ADR index.                        |
+| Symptom                                     | Cause                                                         | Fix                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `EBADENGINE` on any `npm` command           | Wrong Node version                                            | `nvm use`.                                                                                   |
+| An E2E run cannot bind its port             | Another process holds the E2E port (5174 or 8788)             | Stop your own leftover process; leave one that another session owns running and retry later. |
+| A filtered E2E run executes the whole suite | The filter is a bare word that is also in the checkout's path | Filter by path, such as `tests/e2e/water.spec.ts`.                                           |
+| `npm run check-docs` reports a broken link  | A page moved or a heading changed                             | Fix the link it names, or run `npm run docs:index` for the ADR index.                        |

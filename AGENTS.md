@@ -7,6 +7,9 @@ Weekilo is a personal, mobile-first tracker for daily bioimpedance records and w
 - `.env.local` and `.env.production` hold real values that exist nowhere else: never delete, move or overwrite them.
 - A worktree created with `git worktree add` skips Orca's setup script, so `npm run dev` fails with `no such table: sessions` while tests that mock the API still pass. Run `npm ci` and `CI=1 npm run db:setup` in it before handing it over.
 - Every behavior change ships with tests under root `tests/`.
+- CI runs every suite on the pull request, so check locally only what the change can break: typecheck, lint, `npm run test:unit` and the E2E specs of the screens it touches. The cases that need the whole E2E suite are in [Run the checks](docs/guides/run-the-checks.md); run it once, after the last review fix, and after a failure rerun only what failed. This replaces the "full test suite" step of any skill.
+- Filter E2E by path: `npm run test:e2e -- tests/e2e/<name>.spec.ts`. Playwright matches a bare word such as `water` against the absolute path, so in a worktree with that word in its name the whole suite runs and passes as if filtered. Adding `--list` shows how many tests a filter selects.
+- After opening or updating a pull request, reply with its link right away and watch its checks in a background command, reporting the result when it ends.
 - A user-visible change adds its entry, written as a user outcome, under `Unreleased` in `CHANGELOG.md` in the same pull request.
 
 ## Documentation

@@ -8,6 +8,9 @@ import {
 } from "node:fs"
 import { basename, join } from "node:path"
 import { tmpdir } from "node:os"
+import { fileURLToPath } from "node:url"
+// @ts-expect-error ESLint 8 ships no types.
+import { FlatESLint } from "eslint/use-at-your-own-risk"
 import { describe, expect, it } from "vitest"
 import { parse } from "yaml"
 
@@ -161,17 +164,15 @@ describe("test files", () => {
   })
 })
 
-describe("eslint", () => {
-  // Flat config ignores are root-anchored and skip .gitignore, so the main checkout would lint every worktree.
-  it("ignores agent worktrees", () => {
-    const result = spawnSync(
-      "npx",
-      ["eslint", "--print-config", ".agents/worktrees/x/a.ts"],
-      { cwd: new URL(".", root).pathname, encoding: "utf8" },
-    )
+// Loading the config and its plugins takes seconds on a busy machine, over the default 5s.
+describe("eslint", { timeout: 30_000 }, () => {
+  // One instance for every case, since each new one reloads the config and its plugins.
+  const eslint = new FlatESLint({ cwd: fileURLToPath(root) })
 
-    expect(result.stdout.trim()).toBe("undefined")
-  }, 30_000)
+  // Flat config ignores are root-anchored and skip .gitignore, so the main checkout would lint every worktree.
+  it("ignores agent worktrees", async () => {
+    expect(await eslint.isPathIgnored(".agents/worktrees/x/a.ts")).toBe(true)
+  })
 
   // Flat config replaces rule options, so each lib/ entry must still carry the restrictions its path already had.
   it.each([
@@ -179,14 +180,9 @@ describe("eslint", () => {
     ["apps/web/src/lib/x.ts", false],
   ])(
     "bans React in %s and keeps the restrictions it had",
-    (filename, isRoute) => {
-      const result = spawnSync("npx", ["eslint", "--print-config", filename], {
-        cwd: new URL(".", root).pathname,
-        encoding: "utf8",
-      })
-      const [, options] = JSON.parse(result.stdout).rules[
-        "@typescript-eslint/no-restricted-imports"
-      ]
+    async (filename, isRoute) => {
+      const { rules } = await eslint.calculateConfigForFile(filename)
+      const [, options] = rules["@typescript-eslint/no-restricted-imports"]
       const groups = options.patterns.flatMap(
         (pattern: { group: string[] }) => pattern.group,
       )
@@ -201,55 +197,47 @@ describe("eslint", () => {
         ),
       ).toBe(isRoute)
     },
-    30_000,
   )
 
-  it("rejects React imports in a route lib/ and allows them in components/", () => {
+  it("rejects React imports in a route lib/ and allows them in components/", async () => {
     const code =
       'import { useState } from "react"\n\nexport const x = useState\n'
 
-    expect(lintedRules("apps/web/src/routes/home/lib/x.ts", code)).toContain(
-      "@typescript-eslint/no-restricted-imports",
-    )
     expect(
-      lintedRules("apps/web/src/routes/home/components/x.tsx", code),
+      await lintedRules("apps/web/src/routes/home/lib/x.ts", code),
+    ).toContain("@typescript-eslint/no-restricted-imports")
+    expect(
+      await lintedRules("apps/web/src/routes/home/components/x.tsx", code),
     ).not.toContain("@typescript-eslint/no-restricted-imports")
-  }, 30_000)
+  })
 
   /** Lints `code` as if it lived at `filename` and returns the ids of the rules it breaks. */
-  function lintedRules(filename: string, code: string): string[] {
-    const result = spawnSync(
-      "npx",
-      ["eslint", "--stdin", "--stdin-filename", filename, "--format", "json"],
-      { cwd: new URL(".", root).pathname, encoding: "utf8", input: code },
-    )
+  async function lintedRules(
+    filename: string,
+    code: string,
+  ): Promise<string[]> {
+    const [result] = await eslint.lintText(code, { filePath: filename })
 
-    return JSON.parse(result.stdout)[0].messages.map(
-      (message: { ruleId: string }) => message.ruleId,
-    )
+    return result.messages.map((message: { ruleId: string }) => message.ruleId)
   }
 
   // zod must stay out of the web bundle, so web may only erase its contracts imports.
   it.each([
     ["apps/web/src/api/x.ts", "@contracts/goals"],
     ["apps/web/src/lib/x.ts", "@contracts/goals"],
-  ])(
-    "forbids a value import from contracts in %s",
-    (filename, path) => {
-      const rules = lintedRules(
-        filename,
-        `import { Goal } from "${path}"\n\nexport const x = Goal\n`,
-      )
+  ])("forbids a value import from contracts in %s", async (filename, path) => {
+    const rules = await lintedRules(
+      filename,
+      `import { Goal } from "${path}"\n\nexport const x = Goal\n`,
+    )
 
-      expect(rules).toContain("@typescript-eslint/no-restricted-imports")
-    },
-    30_000,
-  )
+    expect(rules).toContain("@typescript-eslint/no-restricted-imports")
+  })
 
   it.each(["apps/web/src/api/x.ts", "apps/web/src/lib/x.ts"])(
     "allows type imports from contracts in %s",
-    (filename) => {
-      const rules = lintedRules(
+    async (filename) => {
+      const rules = await lintedRules(
         filename,
         [
           'import type { Goal } from "@contracts/goals"',
@@ -262,11 +250,10 @@ describe("eslint", () => {
 
       expect(rules).not.toContain("@typescript-eslint/no-restricted-imports")
     },
-    30_000,
   )
 
-  it("keeps the other web import restrictions", () => {
-    const rules = lintedRules(
+  it("keeps the other web import restrictions", async () => {
+    const rules = await lintedRules(
       "apps/web/src/x.ts",
       'import { Plus } from "@phosphor-icons/react"\nimport { app } from "../../api/src/app"\n\nexport const x = [Plus, app]\n',
     )
@@ -276,46 +263,49 @@ describe("eslint", () => {
         (rule) => rule === "@typescript-eslint/no-restricted-imports",
       ),
     ).toHaveLength(3)
-  }, 30_000)
+  })
 
-  it("rejects crypto.randomUUID in web source", () => {
+  it("rejects crypto.randomUUID in web source", async () => {
     expect(
-      lintedRules(
+      await lintedRules(
         "apps/web/src/hooks/x.ts",
         "export const id = crypto.randomUUID()\n",
       ),
     ).toContain("no-restricted-syntax")
-  }, 30_000)
+  })
 
-  it("rejects a raw <button> in a route and allows it in components/", () => {
+  it("rejects a raw <button> in a route and allows it in components/", async () => {
     const code = 'export const x = <button type="button" />\n'
 
-    expect(lintedRules("apps/web/src/routes/home/x.tsx", code)).toContain(
+    expect(await lintedRules("apps/web/src/routes/home/x.tsx", code)).toContain(
       "no-restricted-syntax",
     )
-    expect(lintedRules("apps/web/src/components/x.tsx", code)).not.toContain(
-      "no-restricted-syntax",
-    )
-  }, 30_000)
-
-  it("keeps the web syntax restrictions in routes", () => {
     expect(
-      lintedRules(
+      await lintedRules("apps/web/src/components/x.tsx", code),
+    ).not.toContain("no-restricted-syntax")
+  })
+
+  it("keeps the web syntax restrictions in routes", async () => {
+    expect(
+      await lintedRules(
         "apps/web/src/routes/home/x.ts",
         "export const id = crypto.randomUUID()\n",
       ),
     ).toContain("no-restricted-syntax")
-  }, 30_000)
+  })
 
   // The web app reaches its own source and the shared root code only through aliases.
-  /** How many of `specifiers`, imported together at `filename`, the import rule rejects; one ESLint run, since each blocks the test worker for seconds. */
-  const rejectedImports = (filename: string, specifiers: string[]) =>
-    lintedRules(
+  /** How many of `specifiers`, imported together at `filename`, the import rule rejects. */
+  async function rejectedImports(filename: string, specifiers: string[]) {
+    const rules = await lintedRules(
       filename,
       specifiers.map((specifier) => `import "${specifier}"\n`).join(""),
-    ).filter((rule) => rule.endsWith("no-restricted-imports")).length
+    )
 
-  it("rejects relative imports in web source", () => {
+    return rules.filter((rule) => rule.endsWith("no-restricted-imports")).length
+  }
+
+  it("rejects relative imports in web source", async () => {
     const relative = [
       "./number-format",
       "../api/client",
@@ -326,19 +316,22 @@ describe("eslint", () => {
       "../",
     ]
 
-    expect(rejectedImports("apps/web/src/lib/sample.ts", relative)).toBe(
+    expect(await rejectedImports("apps/web/src/lib/sample.ts", relative)).toBe(
       relative.length,
     )
     expect(
-      lintedRules("apps/web/src/routes/home/sample.tsx", 'import "../x"\n'),
+      await lintedRules(
+        "apps/web/src/routes/home/sample.tsx",
+        'import "../x"\n',
+      ),
     ).toContain("@typescript-eslint/no-restricted-imports")
     expect(
-      lintedRules(
+      await lintedRules(
         "apps/web/src/lib/sample.ts",
         'import "@/lib/number-format"\n',
       ),
     ).not.toContain("@typescript-eslint/no-restricted-imports")
-  }, 60_000)
+  })
 
   // The db folder has its own rule options, which could drop the ban.
   it.each([
@@ -346,7 +339,7 @@ describe("eslint", () => {
     "apps/api/src/db/repositories/sample.ts",
   ])(
     "makes %s import root shared code through the aliases",
-    (filename) => {
+    async (filename) => {
       const relative = [
         "../../../../../domain/goal",
         "../../../../../contracts/goals",
@@ -354,10 +347,9 @@ describe("eslint", () => {
       ]
       const allowed = ["@domain/goal", "@contracts/goals", "@errors", "../x"]
 
-      expect(rejectedImports(filename, relative)).toBe(relative.length)
-      expect(rejectedImports(filename, allowed)).toBe(0)
+      expect(await rejectedImports(filename, relative)).toBe(relative.length)
+      expect(await rejectedImports(filename, allowed)).toBe(0)
     },
-    30_000,
   )
 })
 
