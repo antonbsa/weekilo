@@ -354,13 +354,29 @@ export function useImportMeasurementsCsv() {
 
 const EXPORT_CSV_KEY = ["export-measurements-csv"]
 
+/** Downloads every measurement as a CSV file, even after the user left the screen. */
 export function useExportMeasurementsCsv() {
+  const { language, t } = useLanguage()
+  const toast = useToast()
+
   return useMutation({
     mutationFn: exportMeasurementsCsv,
     mutationKey: EXPORT_CSV_KEY,
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: (csvBlob) => {
+      const url = URL.createObjectURL(csvBlob)
+      const link = document.createElement("a")
+
+      link.href = url
+      link.download = "weekilo-measurements.csv"
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.showSuccess(t("settings.data.exported"))
+    },
   })
 }
 
+/** Whether an export runs, started from any screen. */
 export function useIsExportingMeasurementsCsv() {
   return useIsMutating({ mutationKey: EXPORT_CSV_KEY }) > 0
 }
