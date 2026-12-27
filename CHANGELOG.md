@@ -27,6 +27,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- The calendar names the weekdays as History does, with the accent in "sáb".
 - Trends remembers the metric and period you picked, and Home on a computer remembers the period.
 - In the CSV import preview on a phone, the counts no longer spill out of their boxes and long rows have room around the text.
 - Errors, buttons that delete or end something, and the current item of the computer sidebar are easier to read, with more contrast.

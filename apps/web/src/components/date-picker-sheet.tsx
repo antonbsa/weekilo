@@ -24,6 +24,7 @@ import { useRecordedDays } from "@/hooks/use-measurements"
 import { getCalendarWeekStart } from "@/lib/calendar-week-start"
 import {
   formatDayLabel,
+  formatWeekday,
   getMonthRange,
   parseIsoDate,
   toIsoDate,
@@ -212,6 +213,10 @@ function Calendar({
       }
       endMonth={isPast ? todayDate : undefined}
       startMonth={isPast ? (minDay ?? undefined) : todayDate}
+      formatters={{
+        // The library's pt-BR names drop the accent of "sáb".
+        formatWeekdayName: (day) => formatWeekday(language, toIsoDate(day)),
+      }}
       labels={{
         // The default label prefixes English "Today, " and "selected" that the locale does not translate.
         labelDayButton: (day, modifiers, options, dateLib) =>
