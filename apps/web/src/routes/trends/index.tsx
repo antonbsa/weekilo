@@ -30,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
@@ -95,29 +94,33 @@ export function TrendsScreen() {
   function renderBody() {
     switch (state) {
       case "loading":
+        return (
+          <section
+            aria-busy
+            aria-label={t("trends.card.trend")}
+            className="flex min-h-trend flex-col gap-3"
+          >
+            <Card className="py-4">
+              <Skeleton className="mb-1 h-4 w-1/3" />
+              <Skeleton className="h-8 w-1/2" />
+            </Card>
+            <Card className="flex flex-1 flex-col py-4">
+              <Skeleton className="min-h-chart flex-1" />
+            </Card>
+          </section>
+        )
       case "error":
         return (
           <Card
-            aria-busy={!query.isError}
             aria-label={t("trends.card.trend")}
             asChild
-            className={cn(
-              "min-h-trend py-4",
-              !query.isError && "flex flex-col",
-            )}
+            className="min-h-trend py-4"
           >
             <section>
-              {state === "error" ? (
-                <LoadError
-                  message={formatLoadErrorMessage(language, query.error)}
-                  onRetry={() => query.refetch()}
-                />
-              ) : (
-                <>
-                  <Skeleton className="mb-4 h-8" />
-                  <Skeleton className="min-h-chart flex-1" />
-                </>
-              )}
+              <LoadError
+                message={formatLoadErrorMessage(language, query.error)}
+                onRetry={() => query.refetch()}
+              />
             </section>
           </Card>
         )

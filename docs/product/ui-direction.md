@@ -188,7 +188,7 @@ This screen only exists on narrow screens; on wide ones, `/trends` opens [Home](
   - Changes waiting to sync count, with the note "Inclui mudanças que aguardam sincronização." below the chart.
   - "Ver ocorrências como tabela" lists each bar's range, days, recorded days and, for Dor articular and Álcool, highest level.
   - Without an occurrence in the period the chart is empty and the total is 0; without any at all, one card says "Nenhuma ocorrência registrada."
-- While the first load is pending, the summary and the chart are skeleton blocks in the space they will take; a failed load shows the message and "Tentar de novo" in that space.
+- While the first load is pending, the summary and the chart are two cards with skeleton blocks in the space they will take; a failed load shows the message and "Tentar de novo" in that space.
 
 ### Settings
 
