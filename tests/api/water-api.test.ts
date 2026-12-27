@@ -596,6 +596,37 @@ describe("logs", () => {
     }
   })
 
+  it("answers the stored log to a replay that arrives after the 7 days", async () => {
+    const { ana, bia, putLog, sqlite } = setup()
+
+    for (const amountMl of [500, -200]) {
+      const id = `drink${amountMl}`
+      const body = { amountMl, loggedAt: NOW }
+
+      vi.setSystemTime(new Date(NOW))
+      await putLog(ana, id, body)
+      vi.setSystemTime(new Date("2026-06-18T12:00:00.000Z"))
+
+      const { log } = await readBody(
+        await putLog(ana, id, body),
+        "PUT /api/water/logs/:id",
+        200,
+      )
+
+      expect(log).toEqual({ ...body, date: TODAY, id })
+      // Another account's id is no replay.
+      await expectCode(
+        await putLog(bia, id, body),
+        400,
+        "WATER_LOG_TIME_OUT_OF_RANGE",
+      )
+    }
+
+    expect(
+      sqlite.prepare("SELECT count(*) AS n FROM water_logs").get(),
+    ).toEqual({ n: 2 })
+  })
+
   it("enforces the amount and body shape", async () => {
     const { ana, putLog, today } = setup()
 

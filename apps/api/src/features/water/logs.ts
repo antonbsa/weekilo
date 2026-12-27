@@ -37,6 +37,13 @@ export async function putWaterLog(
   }
 
   const input = parseInput(WaterLogInput, body, "INVALID_WATER_LOG")
+  // Before every other check: refusing a log already stored would tell the device it was never saved.
+  const existing = await repository.find(id)
+
+  if (existing) {
+    return existing
+  }
+
   const loggedAt = new Date(input.loggedAt)
   const offset = loggedAt.getTime() - now.getTime()
 
@@ -49,17 +56,11 @@ export async function putWaterLog(
 
   const date = getCurrentDateOnly(resolveTimeZone(user.timeZone), loggedAt)
 
-  if (input.amountMl < 0) {
-    // A replay returns the stored log before the total is checked, so a synced retry never fails.
-    const existing = await repository.find(id)
-
-    if (existing) {
-      return existing
-    }
-
-    if ((await repository.totalByDate(date)) + input.amountMl < 0) {
-      throw createValidationError("WATER_TOTAL_BELOW_ZERO")
-    }
+  if (
+    input.amountMl < 0 &&
+    (await repository.totalByDate(date)) + input.amountMl < 0
+  ) {
+    throw createValidationError("WATER_TOTAL_BELOW_ZERO")
   }
 
   return repository.putOnce({
