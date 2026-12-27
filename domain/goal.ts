@@ -472,7 +472,8 @@ export function effectiveDeadline(goal: Goal): string | null {
     const weeks =
       Math.abs(goal.targetWeightKg - goal.startWeightKg) / goal.weeklyRateKg
 
-    return addDays(goal.startDate, Math.ceil(weeks * 7))
+    // Without the margin, float noise (1379.0000000000002) adds a day to a pace that ends on a whole one.
+    return addDays(goal.startDate, Math.ceil(weeks * 7 - 1e-9))
   }
 
   return null

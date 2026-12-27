@@ -1,3 +1,4 @@
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 import { addDays, daysBetween } from "../../domain/date"
@@ -529,6 +530,32 @@ describe("expected line", () => {
     expect(effectiveDeadline(g)).toBe("2026-03-12")
     expect(expectedValue(g, "bodyFat", "2026-03-12")).toBe(18)
     expect(expectedValue(g, "bodyFat", "2026-01-01")).toBe(20)
+  })
+
+  it("implies the first whole day the rate reaches the target, exactly", async () => {
+    // Weights in tenths and rates in hundredths of a kg, as the form stores them, so whole numbers give the exact day.
+    await fc.assert(
+      fc.property(
+        fc.integer({ min: 200, max: 3000 }),
+        fc.integer({ min: 1, max: 1000 }),
+        fc.integer({ min: 1, max: 300 }),
+        (targetTenths, distanceTenths, rateHundredths) => {
+          const g = goal({
+            startWeightKg: (targetTenths + distanceTenths) / 10,
+            targetWeightKg: targetTenths / 10,
+            weeklyRateKg: rateHundredths / 100,
+          })
+          const numerator = BigInt(distanceTenths * 10 * 7)
+          const rate = BigInt(rateHundredths)
+          const exactDays = Number((numerator + rate - 1n) / rate)
+
+          expect(daysBetween(g.startDate, effectiveDeadline(g) ?? "")).toBe(
+            exactDays,
+          )
+        },
+      ),
+      { examples: [[503, 197, 10]], numRuns: 1000 },
+    )
   })
 
   it("is null with no pace, for Manter and for a metric without a target", () => {
