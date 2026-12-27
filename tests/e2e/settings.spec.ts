@@ -1920,7 +1920,10 @@ test("the height sheet takes feet and inches for an account in inches", async ({
     page.getByRole("textbox", { name: "Height, inches" }),
   ).toHaveValue("9")
 
-  await page.getByRole("textbox", { name: "Height, inches" }).press("Backspace")
+  const inches = page.getByRole("textbox", { name: "Height, inches" })
+
+  await inches.press("End")
+  await inches.press("Backspace")
   await page.getByRole("button", { name: "Save" }).click()
 
   await expect.poll(() => patches).toEqual([{ heightCm: 152 }])

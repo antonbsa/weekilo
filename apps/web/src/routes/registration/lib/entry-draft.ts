@@ -76,12 +76,13 @@ export function syncDraft(
     : fresh(record, units)
 }
 
-/** Applies typed digits; `focus` is the next field, moved to inside the input event so the iOS keyboard stays open. */
+/** Applies typed digits; `focus` is the next field, moved to inside the input event so the iOS keyboard stays open. A correction never moves it. */
 export function editDigits(
   draft: EntryDraft,
   key: NumericFieldKey,
   digits: string,
   isShown?: (field: NumericFieldKey) => boolean,
+  isCorrection = false,
 ): { draft: EntryDraft; focus: NumericFieldKey | null } {
   return {
     draft: {
@@ -89,13 +90,15 @@ export function editDigits(
       changed: { ...draft.changed, [key]: true },
       form: { ...draft.form, digits: { ...draft.form.digits, [key]: digits } },
     },
-    focus: nextFieldToFocus(
-      key,
-      draft.form.digits[key],
-      digits,
-      !draft.touched[key],
-      isShown,
-    ),
+    focus: isCorrection
+      ? null
+      : nextFieldToFocus(
+          key,
+          draft.form.digits[key],
+          digits,
+          !draft.touched[key],
+          isShown,
+        ),
   }
 }
 

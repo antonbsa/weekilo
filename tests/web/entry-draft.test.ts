@@ -127,6 +127,12 @@ describe("typing", () => {
     )
   })
 
+  it("does not advance on a correction that leaves the field full", () => {
+    expect(
+      editDigits(empty, "weightKg", "8000", undefined, true).focus,
+    ).toBeNull()
+  })
+
   it("does not advance after the field was touched", () => {
     const touched = blurField(typed(empty, "1"), "weightKg")
 

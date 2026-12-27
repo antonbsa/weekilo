@@ -30,7 +30,7 @@ type NumberFieldProps = {
   inputRef: Ref<HTMLInputElement>
   metric?: MetricIconKey
   onBlur: () => void
-  onDigitsChange: (digits: string) => void
+  onDigitsChange: (digits: string, isCorrection?: boolean) => void
   onStep?: (direction: 1 | -1) => void
 }
 

@@ -38,7 +38,7 @@ export function numberToMaskedDigits(
   return value === null ? "" : String(Math.round(value * 10 ** decimals))
 }
 
-/** A typed digit appends wherever the caret is, or replaces the value over a selection; other characters and digits past the cap are ignored. */
+/** On a touch screen a typed digit appends wherever the caret is, or replaces the value over a selection; other characters and digits past the cap are ignored. */
 export function appendDigit(
   digits: string,
   character: string,
@@ -57,9 +57,77 @@ export function appendDigit(
   return next.length > maxDigits ? digits : next
 }
 
-/** Delete removes the last digit; over a selection it clears the field. */
+/** On a touch screen delete removes the last digit; over a selection it clears the field. */
 export function deleteDigit(digits: string, hasSelection: boolean): string {
   return hasSelection ? "" : digits.slice(0, -1)
+}
+
+/**
+ * Edits at a selection of the formatted value, returning the new digits and where the caret goes.
+ * Null when nothing is to change: not a digit, past the cap, or nothing on that side to delete.
+ */
+export function editMaskedSelection(
+  digits: string,
+  selection: { end: number; start: number },
+  /** A typed digit, or the side of the caret to delete. */
+  change: string,
+  {
+    decimalSeparator,
+    decimals,
+    maxDigits,
+  }: { decimalSeparator: string; decimals: number; maxDigits: number },
+): { caret: number; digits: string } | null {
+  const isDelete = change === "backward" || change === "forward"
+
+  if (!isDelete && !/^\d$/.test(change)) {
+    return null
+  }
+
+  const value = formatMaskedDigits(digits, decimals, decimalSeparator)
+  const separatorAt = decimals > 0 ? value.indexOf(decimalSeparator) : -1
+  const toShownIndex = (position: number) =>
+    separatorAt >= 0 && position > separatorAt ? position - 1 : position
+  // The digits on screen, including the zeros that pad a small value ("07" for "0.7").
+  const shown = value.replace(decimalSeparator, "")
+  let start = toShownIndex(selection.start)
+  let end = toShownIndex(selection.end)
+
+  if (isDelete && start === end) {
+    if (change === "backward") {
+      start = Math.max(0, start - 1)
+    } else {
+      end = Math.min(shown.length, end + 1)
+    }
+
+    if (start === end) {
+      return null
+    }
+  }
+
+  const edited = `${shown.slice(0, start)}${isDelete ? "" : change}${shown.slice(end)}`
+  const deletesEveryDigit =
+    isDelete && start <= shown.length - digits.length && end === shown.length
+  const next = deletesEveryDigit ? "" : edited.replace(LEADING_ZEROS, "")
+
+  if (next.length > maxDigits) {
+    return null
+  }
+
+  // Counted from the right, which padding and dropped leading zeros don't shift.
+  let after = shown.length - end
+
+  // A deleted padding zero comes back, so the caret steps over it.
+  if (isDelete && next === digits && change === "backward") {
+    after = shown.length - start
+  }
+
+  const nextValue = formatMaskedDigits(next, decimals, decimalSeparator)
+  const skipsSeparator = decimals > 0 && after >= decimals
+
+  return {
+    caret: Math.max(0, nextValue.length - after - (skipsSeparator ? 1 : 0)),
+    digits: next,
+  }
 }
 
 /**

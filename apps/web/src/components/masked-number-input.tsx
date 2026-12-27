@@ -11,6 +11,7 @@ import {
   deleteDigit,
   digitsFromFieldValue,
   digitsFromPastedText,
+  editMaskedSelection,
   formatMaskedDigits,
 } from "@/lib/numeric-mask"
 import { getDecimalSeparator } from "@/lib/number-format"
@@ -30,12 +31,14 @@ type MaskedNumberInputProps = {
   inputRef?: Ref<HTMLInputElement>
   maxDigits: number
   onBlur?: () => void
-  onDigitsChange: (digits: string) => void
+  /** `isCorrection` marks an edit that neither typed at the end nor replaced the whole value. */
+  onDigitsChange: (digits: string, isCorrection?: boolean) => void
 }
 
 /**
- * Controlled right-to-left numeric input: typing appends digits and the caret stays at the end.
- * On a touch screen, focus highlights a filled value for typing to replace, drawn by the app because iOS covers a native selection with drag handles.
+ * Controlled right-to-left numeric input: the separator places itself as digits are typed.
+ * With a mouse, typing and deleting act at the caret or selection.
+ * On a touch screen, typing appends at the end, and focus highlights a filled value for typing to replace, drawn by the app because iOS covers a native selection with drag handles.
  */
 export function MaskedNumberInput({
   className,
@@ -64,12 +67,19 @@ export function MaskedNumberInput({
   const isHighlighted = highlightedDigits === digits
   const value = formatMaskedDigits(digits, decimals, decimalSeparator)
   const inputClassName = cn(className, "text-right tabular-nums")
-  const latest = useRef({ digits, isHighlighted, maxDigits, onDigitsChange })
+  const props = {
+    decimalSeparator,
+    decimals,
+    digits,
+    isHighlighted,
+    maxDigits,
+    onDigitsChange,
+  }
+  const latest = useRef(props)
 
-  latest.current = { digits, isHighlighted, maxDigits, onDigitsChange }
+  latest.current = props
 
-  // Typing and deleting are handled before the browser edits the value, so
-  // the caret position never changes which digit is affected.
+  // Typing and deleting are handled before the browser edits the value, which knows nothing of the mask.
   useEffect(() => {
     const element = elementRef.current
 
@@ -77,7 +87,49 @@ export function MaskedNumberInput({
       return
     }
 
+    function editAtSelection(event: InputEvent) {
+      const isDelete = event.inputType.startsWith("delete")
+
+      if (!isDelete && !(event.inputType === "insertText" && event.data)) {
+        return
+      }
+
+      event.preventDefault()
+
+      const current = latest.current
+      const start = element!.selectionStart ?? 0
+      const end = element!.selectionEnd ?? 0
+      const forward = event.inputType.endsWith("Forward")
+      const edit = editMaskedSelection(
+        current.digits,
+        { end, start },
+        isDelete ? (forward ? "forward" : "backward") : event.data!,
+        current,
+      )
+
+      if (!edit) {
+        return
+      }
+
+      const isCorrection =
+        end < element!.value.length || (start !== end && start > 0)
+
+      // Written here so React finds the value already shown and leaves the caret alone.
+      element!.value = formatMaskedDigits(
+        edit.digits,
+        current.decimals,
+        current.decimalSeparator,
+      )
+      element!.setSelectionRange(edit.caret, edit.caret)
+      current.onDigitsChange(edit.digits, isCorrection)
+    }
+
     function handleBeforeInput(event: InputEvent) {
+      if (!isTouchScreen()) {
+        editAtSelection(event)
+        return
+      }
+
       const current = latest.current
       const replaces =
         current.isHighlighted ||
@@ -119,14 +171,14 @@ export function MaskedNumberInput({
     const element = elementRef.current
 
     // Typing can advance focus to the next field, and Safari focuses an input whose selection is set.
-    if (element && document.activeElement === element) {
+    if (element && document.activeElement === element && isTouchScreen()) {
       const end = element.value.length
 
       element.setSelectionRange(end, end)
     }
   }
 
-  // Keep the caret at the end after every render of a focused field.
+  // On a touch screen, keep the caret at the end after every render of a focused field.
   useEffect(() => {
     moveCaretToEnd()
   }, [digits])
