@@ -22,7 +22,7 @@ Logging a day takes one screen and one required value, and Home shows this week'
 
 ## Core Flows
 
-The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or three behind a sidebar on wide screens, where Home takes in Trends, and a full-screen Entry route ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
+The signed-in app has four screens (Home, History, Trends, Settings) behind a bottom tab bar, or three behind a sidebar on wide screens, where Home takes in Trends, and an Entry route that fills the screen on a phone and sits beside the sidebar in two columns on a wide one ([ADR 0033](decisions/0033-use-bottom-navigation.md), [ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md), [ADR 0079](decisions/0079-lay-out-entry-in-two-columns-on-wide-screens.md)).
 
 ### Sign In
 

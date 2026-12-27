@@ -64,7 +64,7 @@ _Avoid_: goal summary, goal state
 
 **Trends**: The tab at `/trends` that charts one metric at a time over a period; on wide screens the address opens **Home** with weight expanded. Labeled "Tendências" in pt-BR.
 
-**Entry**: The full-screen route at `/entry?date=YYYY-MM-DD`, outside the tab layout, where a Measurement is created or edited. Labeled "Registro" in pt-BR.
+**Entry**: The route at `/entry?date=YYYY-MM-DD`, outside the tab layout, where a Measurement is created or edited: full-screen on narrow screens, beside the sidebar on wide ones. Labeled "Registro" in pt-BR.
 
 _Avoid_: registration screen
 

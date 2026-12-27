@@ -215,7 +215,7 @@ for (const { hasToday, name } of [
   { hasToday: false, name: "Log today" },
   { hasToday: true, name: "Edit today" },
 ]) {
-  test(`the sidebar button reads "${name}" and opens Entry without the sidebar`, async ({
+  test(`the sidebar button reads "${name}" and opens Entry beside the sidebar`, async ({
     page,
   }) => {
     await mockApi(page, { hasToday })
@@ -224,7 +224,10 @@ for (const { hasToday, name } of [
 
     await expect(page).toHaveURL(`/entry?date=${TODAY}`)
     await expectEntryLoaded(page)
-    await expect(sidebar(page)).toHaveCount(0)
+    await expect(sidebar(page).getByRole("link", { name })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
   })
 }
 
@@ -411,7 +414,7 @@ test("crossing the limit keeps the screen and an open form", async ({
   await expect(page).toHaveURL("/settings/preferences")
 })
 
-test("toasts clear the sidebar and the Entry footer", async ({ page }) => {
+test("a toast after leaving Entry clears the sidebar", async ({ page }) => {
   await mockApi(page)
   await openDayFromHistory(page)
   await LEAVE_ENTRY.saving(page)
@@ -425,7 +428,7 @@ test("toasts clear the sidebar and the Entry footer", async ({ page }) => {
   )
 })
 
-test("a failed save shows its toast above the Entry footer", async ({
+test("a failed save shows its toast near the bottom of Entry", async ({
   page,
 }) => {
   await mockApi(page, { failPut: true })
@@ -433,9 +436,11 @@ test("a failed save shows its toast above the Entry footer", async ({
   await LEAVE_ENTRY.saving(page)
 
   const toast = await page.getByRole("alert").boundingBox()
-  const footer = await page.locator("footer").boundingBox()
+  const sidebarBox = await sidebar(page).boundingBox()
 
-  expect((toast?.y ?? 0) + (toast?.height ?? 0)).toBeLessThan(footer?.y ?? 0)
+  // No footer on wide screens: the toast sits at the bottom, clear of the sidebar.
+  expect((toast?.y ?? 0) + (toast?.height ?? 0)).toBeGreaterThan(640)
+  expect(toast?.x).toBeGreaterThan(sidebarBox?.width ?? Infinity)
   await expect(page).toHaveURL(`/entry?date=${EDITED_DATE}`)
 })
 

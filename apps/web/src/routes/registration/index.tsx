@@ -1,5 +1,5 @@
 import type { Language, OptionalMeasurementField } from "@contracts/auth"
-import { useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
 import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/card"
 import { ScreenFooter } from "@/components/screen-footer"
 import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
+import { EntryHeader } from "@/routes/registration/components/entry-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
@@ -43,6 +44,7 @@ import {
   formatDayMonth,
   getTodayIsoDate,
   isPastOrTodayIsoDate,
+  resolveEntryDate,
 } from "@/lib/date-format"
 import { formErrorMessage, type NumericFieldKey } from "@/lib/measurement-form"
 import {
@@ -118,19 +120,26 @@ export function RegistrationScreen() {
   const isWide = useIsWideScreen()
   const today = getTodayIsoDate()
   const requestedDate = searchParams.get("date")
-  const date = isPastOrTodayIsoDate(requestedDate) ? requestedDate : today
+  const date = resolveEntryDate(requestedDate)
 
   const { data: liveData, error: loadError, reload } = useRegistrationData(date)
   // Frozen during a save/delete so the post-write refetch doesn't redraw Entry before it leaves.
   const [writeSnapshot, setWriteSnapshot] = useState<RegistrationData | null>(
     null,
   )
+  // The sidebar can leave for today while a save runs, and the screen then stops following that save.
+  if (writeSnapshot && writeSnapshot.date !== date) {
+    setWriteSnapshot(null)
+  }
   const data = writeSnapshot ?? liveData
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const form = draft.form
   const saveMutation = useSaveMeasurement()
   const deleteMutation = useDeleteMeasurement()
+  const { reset: resetSave } = saveMutation
+  // Run on leaving a date: it drops the pending state and the `mutate` callbacks, while the toasts still show.
+  useEffect(() => resetSave, [date, resetSave])
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -321,43 +330,324 @@ export function RegistrationScreen() {
     </span>
   )
 
-  return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
-      <ScreenHeader
-        action={
-          <>
-            {online ? null : (
-              <span className={badgeClass(true)} role="status">
-                <CloudSlash aria-hidden="true" size={14} weight="bold" />
-              </span>
-            )}
-            {badge}
-          </>
-        }
-        cancel={
-          <Button
-            disabled={isSubmitting || isDeleting}
-            onClick={leave}
-            type="button"
-            variant="plain"
-          >
-            {t("common.cancel")}
-          </Button>
-        }
-        sticky
-        title={<h1 className="sr-only">{t("entry.title")}</h1>}
-      >
-        <div className="-mt-1 px-gutter pb-2">
-          <RegistrationDateBar
-            date={date}
-            disabled={isSubmitting || isDeleting}
-            onDateChange={changeDate}
-            today={today}
-          />
-        </div>
-      </ScreenHeader>
+  const scaleSection = (
+    <>
+      <SectionTitle>{t("settings.fields.group.scale")}</SectionTitle>
+      <Card>
+        <NumberField {...fieldProps("weightKg")} />
+        {BALANCE_OPTIONAL_FIELDS.filter(isShown).map((key) => (
+          <NumberField key={key} {...fieldProps(key)} />
+        ))}
+      </Card>
+    </>
+  )
 
-      <main className={cn("px-gutter pb-clear-footer", screenEnterClass)}>
+  const calculatedSection = showDerived ? (
+    <>
+      <SectionTitle>{t("entry.section.calculated")}</SectionTitle>
+      <Card>
+        <div
+          aria-label={t("entry.derived.label")}
+          className="grid grid-cols-3 gap-2 py-3"
+          role="group"
+        >
+          <div>
+            <span className="block text-xs text-muted-foreground">
+              {t("entry.derived.bmi")}
+            </span>
+            <DerivedValue value={derived?.bmi ?? null} />
+          </div>
+          {showBodyFat ? (
+            <div>
+              <span className="block text-xs text-muted-foreground">
+                {t("settings.fields.field.bodyFatPercentage")}
+              </span>
+              <DerivedValue
+                unit={units.weight}
+                value={toDisplayValueOrNull(
+                  "bodyFatKg",
+                  derived?.bodyFatKg,
+                  units,
+                )}
+              />
+            </div>
+          ) : null}
+          {showMuscle ? (
+            <div>
+              <span className="block text-xs text-muted-foreground">
+                {t("settings.fields.field.musclePercentage")}
+              </span>
+              <DerivedValue
+                unit={units.weight}
+                value={toDisplayValueOrNull(
+                  "muscleKg",
+                  derived?.muscleKg,
+                  units,
+                )}
+              />
+            </div>
+          ) : null}
+        </div>
+      </Card>
+    </>
+  ) : null
+
+  const measuresSection = showWaist ? (
+    <>
+      <SectionTitle>{t("entry.section.measures")}</SectionTitle>
+      <Card
+        className={cn(waistDue && "bg-due ring-1 ring-due-border ring-inset")}
+      >
+        <NumberField {...waistProps()} />
+      </Card>
+    </>
+  ) : null
+
+  const stateSection =
+    showSleep ||
+    showDisposition ||
+    showEnergy ||
+    showAlcohol ||
+    showJointPain ? (
+      <>
+        <SectionTitle>{t("settings.fields.group.state")}</SectionTitle>
+        <Card>
+          {showSleep ? (
+            <NumberField
+              {...fieldProps("sleepHours")}
+              caption={t("entry.caption.sleep")}
+              onStep={(direction) => {
+                setDraft(
+                  stepSleep(draft, direction, previous?.sleepHours ?? null),
+                )
+              }}
+            />
+          ) : null}
+          {showDisposition ? (
+            <ScaleField
+              caption={t("entry.caption.disposition")}
+              endLabels={{
+                high: t("entry.disposition.high"),
+                low: t("entry.disposition.low"),
+              }}
+              hint={
+                previous?.disposition != null
+                  ? t("entry.previous", { value: previous.disposition })
+                  : ""
+              }
+              id="disposition"
+              label={t("settings.fields.field.disposition")}
+              metric="disposition"
+              onChange={(disposition) =>
+                setDraft((current) => setFields(current, { disposition }))
+              }
+              options={DISPOSITION_OPTIONS}
+              value={form.disposition}
+            />
+          ) : null}
+          {showEnergy ? (
+            <ScaleField
+              caption={t("entry.caption.energy")}
+              endLabels={{
+                high: t("entry.energy.high"),
+                low: t("entry.energy.low"),
+              }}
+              hint={
+                previous?.energy != null
+                  ? t("entry.previous", { value: previous.energy })
+                  : ""
+              }
+              id="energy"
+              label={t("settings.fields.field.energy")}
+              metric="energy"
+              onChange={(energy) =>
+                setDraft((current) => setFields(current, { energy }))
+              }
+              options={ENERGY_OPTIONS}
+              value={form.energy}
+            />
+          ) : null}
+          {showAlcohol ? (
+            <ScaleField
+              caption={t("entry.caption.alcohol")}
+              hint={
+                previous?.alcohol != null
+                  ? t("entry.previous", {
+                      value:
+                        alcoholChoices.find(
+                          (option) => option.value === previous.alcohol,
+                        )?.label ?? previous.alcohol,
+                    })
+                  : ""
+              }
+              id="alcohol"
+              label={t("settings.fields.field.alcohol")}
+              metric="alcohol"
+              onChange={(alcohol) =>
+                setDraft((current) => setFields(current, { alcohol }))
+              }
+              options={alcoholChoices}
+              value={form.alcohol}
+            />
+          ) : null}
+          {showJointPain ? (
+            <JointPainField
+              onChange={(jointPain) =>
+                setDraft((current) => setFields(current, { jointPain }))
+              }
+              previous={previous?.jointPain}
+              value={form.jointPain}
+            />
+          ) : null}
+        </Card>
+      </>
+    ) : null
+
+  const contextSection =
+    showOffProtocol || showSick ? (
+      <>
+        <SectionTitle>{t("settings.fields.group.context")}</SectionTitle>
+        <Card>
+          {showOffProtocol ? (
+            <FlagField
+              caption={t("entry.caption.offProtocol")}
+              id="field-off-protocol"
+              label={t("settings.fields.field.offProtocol")}
+              metric="offProtocol"
+              onChange={(offProtocol) =>
+                setDraft((current) => setFields(current, { offProtocol }))
+              }
+              value={form.offProtocol}
+            />
+          ) : null}
+          {showSick ? (
+            <FlagField
+              id="field-sick"
+              label={t("settings.fields.field.sick")}
+              metric="sick"
+              onChange={(sick) =>
+                setDraft((current) => setFields(current, { sick }))
+              }
+              value={form.sick}
+            />
+          ) : null}
+        </Card>
+      </>
+    ) : null
+
+  const notesSection = showNotes ? (
+    <>
+      <SectionTitle>
+        <label htmlFor="field-notes">{t("settings.fields.field.notes")}</label>
+      </SectionTitle>
+      <Card>
+        <Textarea
+          className="my-3 resize-none border-transparent bg-muted px-3"
+          id="field-notes"
+          onChange={(event) =>
+            setDraft((current) =>
+              setFields(current, { notes: event.target.value }),
+            )
+          }
+          placeholder={t("entry.notesPlaceholder")}
+          rows={3}
+          value={form.notes}
+        />
+      </Card>
+    </>
+  ) : null
+
+  const deleteButton = isEditing ? (
+    <div
+      className={cn("mt-4 flex", isWide ? "justify-start" : "justify-center")}
+    >
+      <Button
+        className={cn(isWide && "-ml-1")}
+        onClick={() => setIsDeleteOpen(true)}
+        type="button"
+        variant="plain-danger"
+      >
+        <Trash aria-hidden="true" size={20} />
+        {t("entry.delete.button")}
+      </Button>
+    </div>
+  ) : null
+
+  const statusBadges = (
+    <>
+      {online ? null : (
+        <span className={badgeClass(true)} role="status">
+          <CloudSlash aria-hidden="true" size={14} weight="bold" />
+        </span>
+      )}
+      {badge}
+    </>
+  )
+  const cancelButton = (
+    <Button
+      disabled={isSubmitting || isDeleting}
+      onClick={leave}
+      type="button"
+      variant="plain"
+    >
+      {t("common.cancel")}
+    </Button>
+  )
+  const busyLabels = {
+    other: isEditing ? t("common.saving") : t("entry.updating"),
+    own: isEditing ? t("entry.updating") : t("common.saving"),
+  }
+  const submitButton = (
+    <Button
+      busy={isSubmitting}
+      busyLabel={busyLabels.own}
+      className={isWide ? "min-w-submit" : "w-full"}
+      disabled={isBusy || data === null || isUnchangedEdit}
+      form="registration-form"
+      // Loading shows Save before Update, which must not move Cancel.
+      reserveLabel={isWide ? busyLabels.other : undefined}
+      type="submit"
+    >
+      {isEditing ? t("entry.update") : t("common.save")}
+    </Button>
+  )
+  const dateBar = (
+    <RegistrationDateBar
+      asTitle={isWide}
+      date={date}
+      disabled={isSubmitting || isDeleting}
+      onDateChange={changeDate}
+      today={today}
+    />
+  )
+
+  return (
+    <>
+      {isWide ? (
+        <EntryHeader
+          badges={statusBadges}
+          cancel={cancelButton}
+          dateBar={dateBar}
+          submit={submitButton}
+        />
+      ) : (
+        <ScreenHeader
+          action={statusBadges}
+          cancel={cancelButton}
+          sticky
+          title={<h1 className="sr-only">{t("entry.title")}</h1>}
+        >
+          <div className="-mt-1 px-gutter pb-2">{dateBar}</div>
+        </ScreenHeader>
+      )}
+
+      <main
+        className={cn(
+          "px-gutter",
+          isWide ? "pb-6" : "pb-clear-footer",
+          screenEnterClass,
+        )}
+      >
         <form id="registration-form" noValidate onSubmit={handleSubmit}>
           <fieldset className="min-w-0" disabled={isBusy}>
             {loadError ? (
@@ -378,269 +668,37 @@ export function RegistrationScreen() {
               </p>
             ) : null}
 
-            <SectionTitle>{t("settings.fields.group.scale")}</SectionTitle>
-            <Card>
-              <NumberField {...fieldProps("weightKg")} />
-              {BALANCE_OPTIONAL_FIELDS.filter(isShown).map((key) => (
-                <NumberField key={key} {...fieldProps(key)} />
-              ))}
-            </Card>
-
-            {showDerived ? (
-              <>
-                <SectionTitle>{t("entry.section.calculated")}</SectionTitle>
-                <Card>
-                  <div
-                    aria-label={t("entry.derived.label")}
-                    className="grid grid-cols-3 gap-2 py-3"
-                    role="group"
-                  >
-                    <div>
-                      <span className="block text-xs text-muted-foreground">
-                        {t("entry.derived.bmi")}
-                      </span>
-                      <DerivedValue value={derived?.bmi ?? null} />
-                    </div>
-                    {showBodyFat ? (
-                      <div>
-                        <span className="block text-xs text-muted-foreground">
-                          {t("settings.fields.field.bodyFatPercentage")}
-                        </span>
-                        <DerivedValue
-                          unit={units.weight}
-                          value={toDisplayValueOrNull(
-                            "bodyFatKg",
-                            derived?.bodyFatKg,
-                            units,
-                          )}
-                        />
-                      </div>
-                    ) : null}
-                    {showMuscle ? (
-                      <div>
-                        <span className="block text-xs text-muted-foreground">
-                          {t("settings.fields.field.musclePercentage")}
-                        </span>
-                        <DerivedValue
-                          unit={units.weight}
-                          value={toDisplayValueOrNull(
-                            "muscleKg",
-                            derived?.muscleKg,
-                            units,
-                          )}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                </Card>
-              </>
-            ) : null}
-
-            {showWaist ? (
-              <>
-                <SectionTitle>{t("entry.section.measures")}</SectionTitle>
-                <Card
-                  className={cn(
-                    waistDue && "bg-due ring-1 ring-due-border ring-inset",
-                  )}
-                >
-                  <NumberField {...waistProps()} />
-                </Card>
-              </>
-            ) : null}
-
-            {showSleep ||
-            showDisposition ||
-            showEnergy ||
-            showAlcohol ||
-            showJointPain ? (
-              <>
-                <SectionTitle>{t("settings.fields.group.state")}</SectionTitle>
-                <Card>
-                  {showSleep ? (
-                    <NumberField
-                      {...fieldProps("sleepHours")}
-                      caption={t("entry.caption.sleep")}
-                      onStep={(direction) => {
-                        setDraft(
-                          stepSleep(
-                            draft,
-                            direction,
-                            previous?.sleepHours ?? null,
-                          ),
-                        )
-                      }}
-                    />
-                  ) : null}
-                  {showDisposition ? (
-                    <ScaleField
-                      caption={t("entry.caption.disposition")}
-                      endLabels={{
-                        high: t("entry.disposition.high"),
-                        low: t("entry.disposition.low"),
-                      }}
-                      hint={
-                        previous?.disposition != null
-                          ? t("entry.previous", { value: previous.disposition })
-                          : ""
-                      }
-                      id="disposition"
-                      label={t("settings.fields.field.disposition")}
-                      metric="disposition"
-                      onChange={(disposition) =>
-                        setDraft((current) =>
-                          setFields(current, { disposition }),
-                        )
-                      }
-                      options={DISPOSITION_OPTIONS}
-                      value={form.disposition}
-                    />
-                  ) : null}
-                  {showEnergy ? (
-                    <ScaleField
-                      caption={t("entry.caption.energy")}
-                      endLabels={{
-                        high: t("entry.energy.high"),
-                        low: t("entry.energy.low"),
-                      }}
-                      hint={
-                        previous?.energy != null
-                          ? t("entry.previous", { value: previous.energy })
-                          : ""
-                      }
-                      id="energy"
-                      label={t("settings.fields.field.energy")}
-                      metric="energy"
-                      onChange={(energy) =>
-                        setDraft((current) => setFields(current, { energy }))
-                      }
-                      options={ENERGY_OPTIONS}
-                      value={form.energy}
-                    />
-                  ) : null}
-                  {showAlcohol ? (
-                    <ScaleField
-                      caption={t("entry.caption.alcohol")}
-                      hint={
-                        previous?.alcohol != null
-                          ? t("entry.previous", {
-                              value:
-                                alcoholChoices.find(
-                                  (option) => option.value === previous.alcohol,
-                                )?.label ?? previous.alcohol,
-                            })
-                          : ""
-                      }
-                      id="alcohol"
-                      label={t("settings.fields.field.alcohol")}
-                      metric="alcohol"
-                      onChange={(alcohol) =>
-                        setDraft((current) => setFields(current, { alcohol }))
-                      }
-                      options={alcoholChoices}
-                      value={form.alcohol}
-                    />
-                  ) : null}
-                  {showJointPain ? (
-                    <JointPainField
-                      onChange={(jointPain) =>
-                        setDraft((current) => setFields(current, { jointPain }))
-                      }
-                      previous={previous?.jointPain}
-                      value={form.jointPain}
-                    />
-                  ) : null}
-                </Card>
-              </>
-            ) : null}
-
-            {showOffProtocol || showSick ? (
-              <>
-                <SectionTitle>
-                  {t("settings.fields.group.context")}
-                </SectionTitle>
-                <Card>
-                  {showOffProtocol ? (
-                    <FlagField
-                      caption={t("entry.caption.offProtocol")}
-                      id="field-off-protocol"
-                      label={t("settings.fields.field.offProtocol")}
-                      metric="offProtocol"
-                      onChange={(offProtocol) =>
-                        setDraft((current) =>
-                          setFields(current, { offProtocol }),
-                        )
-                      }
-                      value={form.offProtocol}
-                    />
-                  ) : null}
-                  {showSick ? (
-                    <FlagField
-                      id="field-sick"
-                      label={t("settings.fields.field.sick")}
-                      metric="sick"
-                      onChange={(sick) =>
-                        setDraft((current) => setFields(current, { sick }))
-                      }
-                      value={form.sick}
-                    />
-                  ) : null}
-                </Card>
-              </>
-            ) : null}
-
-            {showNotes ? (
-              <>
-                <SectionTitle>
-                  <label htmlFor="field-notes">
-                    {t("settings.fields.field.notes")}
-                  </label>
-                </SectionTitle>
-                <Card>
-                  <Textarea
-                    className="my-3 resize-none border-transparent bg-muted px-3"
-                    id="field-notes"
-                    onChange={(event) =>
-                      setDraft((current) =>
-                        setFields(current, { notes: event.target.value }),
-                      )
-                    }
-                    placeholder={t("entry.notesPlaceholder")}
-                    rows={3}
-                    value={form.notes}
-                  />
-                </Card>
-              </>
-            ) : null}
-
-            {isEditing ? (
-              <div className="mt-4 flex justify-center">
-                <Button
-                  onClick={() => setIsDeleteOpen(true)}
-                  type="button"
-                  variant="plain-danger"
-                >
-                  <Trash aria-hidden="true" size={20} />
-                  {t("entry.delete.button")}
-                </Button>
+            {/* Each column is its own subtree, so Tab goes down the left one, then the right one. */}
+            {isWide ? (
+              <div className="grid grid-cols-2 items-start gap-x-4">
+                <div className="*:first:mt-1">
+                  {scaleSection}
+                  {calculatedSection}
+                  {measuresSection}
+                  {contextSection}
+                  {deleteButton}
+                </div>
+                <div className="*:first:mt-1">
+                  {stateSection}
+                  {notesSection}
+                </div>
               </div>
-            ) : null}
+            ) : (
+              <>
+                {scaleSection}
+                {calculatedSection}
+                {measuresSection}
+                {stateSection}
+                {contextSection}
+                {notesSection}
+                {deleteButton}
+              </>
+            )}
           </fieldset>
         </form>
       </main>
 
-      <ScreenFooter>
-        <Button
-          busy={isSubmitting}
-          busyLabel={isEditing ? t("entry.updating") : t("common.saving")}
-          disabled={isBusy || data === null || isUnchangedEdit}
-          form="registration-form"
-          className="w-full"
-          type="submit"
-        >
-          {isEditing ? t("entry.update") : t("common.save")}
-        </Button>
-      </ScreenFooter>
+      {isWide ? null : <ScreenFooter>{submitButton}</ScreenFooter>}
 
       <ConfirmationDialog
         cancelLabel={t("common.keepEditing")}
@@ -665,7 +723,7 @@ export function RegistrationScreen() {
           date: formatDayMonth(language, date),
         })}
       />
-    </div>
+    </>
   )
 }
 

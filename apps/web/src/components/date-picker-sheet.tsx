@@ -36,6 +36,8 @@ const DAY_PICKER_LOCALES = { en: enUS, "pt-BR": ptBR, es }
 export type CalendarRange = "past" | "future"
 
 type DatePickerSheetProps = {
+  /** Sets the label at the size of a screen's title. */
+  asTitle?: boolean
   date: string
   disabled: boolean
   onDateChange: (date: string) => void
@@ -44,6 +46,7 @@ type DatePickerSheetProps = {
 
 /** The date label as a button that opens a calendar marking the days with a record. */
 export function DatePickerSheet({
+  asTitle = false,
   date,
   disabled,
   onDateChange,
@@ -62,7 +65,10 @@ export function DatePickerSheet({
           aria-label={t("calendar.openLabel", {
             date: formatDayLabel(language, date),
           })}
-          className="inline-flex min-h-tap items-center justify-center gap-2 rounded-lg px-4 text-xl font-semibold tracking-tight transition-colors outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+          className={cn(
+            "inline-flex min-h-tap items-center justify-center gap-2 rounded-lg tracking-tight transition-colors outline-none active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+            asTitle ? "px-2 text-3xl font-bold" : "px-4 text-xl font-semibold",
+          )}
           disabled={disabled}
           type="button"
         >

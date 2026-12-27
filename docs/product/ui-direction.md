@@ -4,7 +4,7 @@
 
 Current-state description of the mobile UI. The approved interactive prototype is the visual reference: `docs/product/prototype/mobile-redesign.html` (open it in a browser; it has a "Protótipo" panel to jump between screens and states and to switch theme). This document records what the prototype does and the rules behind it; it does not repeat every pixel value. The reasoning behind the decisions lives in the ADRs linked below, and the history of the redesign in `docs/history.md`.
 
-Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), which this document describes instead of a prototype: the [sidebar](#wide-screens), [Home](#home-on-wide-screens), which takes in Trends, and [History](#history). Registration is the product: it must be fast, practical and accessible above everything else.
+Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), which this document describes instead of a prototype: the [sidebar](#wide-screens), [Home](#home-on-wide-screens), which takes in Trends, [History](#history) and [Entry](#entry-on-wide-screens). Registration is the product: it must be fast, practical and accessible above everything else.
 
 Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
 
@@ -36,10 +36,10 @@ Bottom tab bar: Home, History, a central add button, Trends, Settings (`0033-use
 
 From 1024px of viewport width, by width alone, so a tablet in landscape gets this layout too. Crossing the limit keeps the current screen, open forms and unsaved edits.
 
-- A 208px sidebar on the left replaces the tab bar: the logo's mark in the accent color, without its tile, and the name, which together link to Home (and scroll it to the top when it is already shown), a 48px button that logs or edits today ("Registrar hoje" in the accent color, or a neutral "Editar hoje" once today has a record), then Home, History and Settings as 44px rows with an icon. Trends is part of Home, so `/trends` marks Home. The current one has the card fill, the accent color and `aria-current="page"`; clicking it scrolls the screen to the top.
+- A 208px sidebar on the left replaces the tab bar: the logo's mark in the accent color, without its tile, and the name, which together link to Home (and scroll it to the top when it is already shown), a 48px button that logs or edits today ("Registrar hoje" in the accent color, or a neutral "Editar hoje" once today has a record), then Home, History and Settings as 44px rows with an icon. Trends is part of Home, so `/trends` marks Home. The current one has the card fill, the accent color and `aria-current="page"`; clicking it scrolls the screen to the top. While Entry shows today, the button that logs or edits it is the current one, with the muted fill, the accent color and `aria-current="page"`; clicking it scrolls to the top, and from another date in Entry it goes to today.
 - The sync status sits at the foot of the sidebar with the words of the sync strip, only when there is something to say.
-- The content is aligned to the left, beside the sidebar. Home and History take up to 1120px; Settings keeps the phone's 520px column.
-- Entry and Goal stay full pages in the phone's centered column, without the sidebar.
+- The content is aligned to the left, beside the sidebar. Home, History and [Entry](#entry-on-wide-screens) take up to 1120px; Settings keeps the phone's 520px column.
+- Goal stays a full page in the phone's centered column, without the sidebar.
 - Screens push history entries, so Back returns to the previous screen where it was scrolled to. Cancelar, saving and deleting in Entry or Goal go back to the screen the page was opened from; opened by its address, Entry leaves for Home and Goal for Settings. Changing the date in Entry replaces the entry, so Back leaves Entry instead of walking the dates.
 - The calendar, the container list and the single-choice sheets open in a popover on their button, and the joint picker and the lists of the import preview in a centered dialog. Escape or a click outside closes them, and focus returns to the button. The metric picker in Trends only exists on narrow screens.
 
@@ -112,7 +112,7 @@ On [wide screens](#wide-screens) all weeks share one table instead, without the 
 
 ### Entry
 
-Full-screen route (for example `/entry?date=YYYY-MM-DD`), outside the tab layout. The page scrolls with the document: the header (Cancelar and date bar) is sticky at the top and the footer is fixed at the bottom. The scrollbar is hidden, since the document scrollbar would run under both and a page cannot inset it.
+Full-screen route (for example `/entry?date=YYYY-MM-DD`), outside the tab layout. The page scrolls with the document: the header (Cancelar and date bar) is sticky at the top and the footer is fixed at the bottom. The scrollbar is hidden, since the document scrollbar would run under both and a page cannot inset it. [Wide screens](#entry-on-wide-screens) lay it out differently; the fields, their behavior and the dialogs below are the same.
 
 - Header: "Cancelar" (a text button, no fill) on the left and the mode badge on the right, then the date bar with a previous-day arrow, the date label ("qui, 12 nov") with a small caret that hints it opens a calendar, and a next-day arrow. The arrows are 44px circles; next is disabled on today, and the arrows and the date label are disabled while a save or delete runs. Tapping the date label or its caret (one button, read aloud as "Data da medida, qui, 12 nov, abrir calendário") opens a bottom-sheet calendar (react-day-picker, ADR 0038) styled after the iOS calendar: month title with previous/next buttons, weeks starting on Monday, the selected day as a filled accent circle, today in the accent color and a small dot under each day that already has a measurement (read aloud as ", com medida"). Future days are disabled and the calendar cannot go past the current month. The sheet slides up on open and down on close, with no motion under reduced motion. Choosing a day closes the sheet and goes to that date through the same discard check as the arrows; choosing the current day just closes it.
 - The badge states the mode: "Nova medida" with a plus icon on the accent tint, or "Editando" with a pencil icon in the neutral tone (card fill, no border), like a card on the page. While the day loads it reads "Carregando" in the neutral tone without an icon; if the load fails the badge spot stays empty and the message with "Tentar novamente" shows at the top of the form. The header height never changes between these states. Selecting a date with a record loads it for editing; a date without one shows an empty form.
@@ -129,6 +129,16 @@ Full-screen route (for example `/entry?date=YYYY-MM-DD`), outside the tab layout
 - "Excluir medida" appears at the end only in edit mode (see states below).
 - Footer: a full-width submit button fixed at the bottom: "Salvar" when creating and "Atualizar" when editing an existing record ("Salvando" and "Atualizando" while submitting). "Salvar" stays enabled, so an empty form shows the required-weight error; "Atualizar" follows the update-button rule in Principles.
 - While the iOS keyboard is open the footer is hidden (the keyboard is detected when the visual viewport is more than 100px shorter than the layout viewport); the user closes the keyboard with "OK" to reach Salvar/Atualizar. iOS PWAs cannot pin elements to the visible area while the keyboard is open without an inner-scroll container, which breaks native focus scrolling and keyboard field navigation, so for the same reason the sticky header can also scroll out of view while the keyboard is open. The page keeps bottom padding equal to the footer height, and iOS scrolls the focused field into view natively; the app adds no scroll of its own on focus.
+
+#### Entry on wide screens
+
+(`0079-lay-out-entry-in-two-columns-on-wide-screens.md`)
+
+- The page sits beside the [sidebar](#wide-screens), up to 1120px, and keeps the browser's scrollbar, with its room reserved so the header doesn't shift when the page starts to scroll.
+- One header row stays in view: the previous and next day arrows, the date as the screen's title at the page title size (it opens the calendar, in a popover), the mode badge and the Offline badge, then "Cancelar" and "Salvar" or "Atualizar" on the right, one width for both. There is no footer. Enter in a number field saves. A line appears under the header once the page is scrolled.
+- Two equal columns. Left: Balança, Calculados, Medidas and Contexto, then "Excluir medida" when editing, aligned to the left. Right: Como você está and Notas. A section with no visible field is not drawn, and an empty right column leaves the left one at its width. Tab goes down the left column, then the right one.
+- In the 1 to 5 scales and álcool, joint pain scales included, the previous value sits at the right end of the label's line.
+- A new record with every field on fits a 1440 × 900 window without scrolling.
 
 #### Input patterns
 
@@ -156,7 +166,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 ### Meta
 
-Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in Settings. It follows Entry's frame: a sticky header with "Cancelar" and the title ("Definir meta" or "Editar meta", which takes focus on navigation), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
+Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in Settings. It follows the frame of Entry on narrow screens, at every width: a sticky header with "Cancelar" and the title ("Definir meta" or "Editar meta", which takes focus on navigation), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
 
 - A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); the left label reads "Em dd/mm" instead of "Atual" when the start is not today; it updates as the form changes and keeps its height while empty.
 - Objetivo: segmented Perder, Ganhar, Manter, each with an icon above the word (trend down, trend up, equals), since the two don't fit side by side at 320px. Choosing Manter fills the target with the current weight.
@@ -252,7 +262,7 @@ The dev server and the preview build are marked so neither is mistaken for produ
 
 A pill above the tab bar (on wide screens, near the bottom of the content, clear of the sidebar), inverted colors (foreground on background), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback. A toast with an action, such as "Undo" after a water log, stays about 5 seconds and closes when the action is tapped.
 
-Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Entry, which has no tab bar, the toast sits above the bottom action area; a failed save or delete stays on Entry, and still shows its toast on the screen the user went to if they left while it ran. A new toast replaces the current one.
+Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Entry, which has no tab bar, the toast sits above the bottom action area, or near the bottom of the content on wide screens; a failed save or delete stays on Entry, and still shows its toast on the screen the user went to if they left while it ran. A new toast replaces the current one.
 
 Inside a dialog or form sheet, feedback is an inline `role="status"` line instead of a toast, because a modal hides everything outside it, the toast region included, from screen readers. A failed save in a form is a `role="alert"` line by the field, and the form stays open: a form sheet also covers the toast. If the user left the screen before an adjustment to today's water failed, the error is a toast.
 

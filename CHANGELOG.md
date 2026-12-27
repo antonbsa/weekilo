@@ -9,6 +9,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - With a mouse, you can correct a number in the middle: click, double-click or drag to select any part of it and type, and Backspace and Delete work where the cursor is.
 - On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
 - On a computer or a tablet in landscape, the charts of weight, body fat, muscle, waist, sleep, mood and energy on Home are taller, so you can see how they change without opening each one.
+- On a computer or a tablet in landscape, logging a day keeps the sidebar and shows the form in two columns, with Cancel and Save at the top beside the date, so a whole day fits in the window with little or no scrolling.
 
 ### Fixed
 

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react"
 import { useLocation, useNavigationType } from "react-router"
 
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
+import { scrollToTopOf } from "@/lib/scroll"
 
 const SETTINGS_PATH = "/settings"
 
@@ -51,11 +52,7 @@ export function useTabScroll() {
   }
 
   function scrollToTop() {
-    const isReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches
-
-    ref.current?.scrollTo({ behavior: isReduced ? "auto" : "smooth", top: 0 })
+    scrollToTopOf(ref.current)
   }
 
   return { scrollProps: { onScroll, ref }, scrollToTop }

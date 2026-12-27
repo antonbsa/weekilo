@@ -1,6 +1,7 @@
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
-import { Link, useLocation } from "react-router"
+import type { MouseEvent } from "react"
+import { Link, useLocation, useSearchParams } from "react-router"
 
 import { BrandMark } from "@/components/brand-mark"
 import { DESTINATIONS, useTodayEntry } from "@/components/shell/destinations"
@@ -8,6 +9,8 @@ import { SyncStatus } from "@/components/shell/sync-strip"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/hooks/use-language"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
+import { getTodayIsoDate, resolveEntryDate } from "@/lib/date-format"
+import { cn } from "@/lib/utils"
 
 /** Home absorbs Trends on wide screens, where `/trends` opens it. */
 const WIDE_DESTINATIONS = DESTINATIONS.filter(({ to }) => to !== "/trends")
@@ -27,8 +30,18 @@ export function Sidebar({
 }) {
   const { t } = useLanguage()
   const { originState, replace } = useTabNavigate()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const [searchParams] = useSearchParams()
   const { hasRecord, to } = useTodayEntry()
+  const isEntry = pathname === "/entry"
+  const isTodayOpen =
+    isEntry && resolveEntryDate(searchParams.get("date")) === getTodayIsoDate()
+
+  // Navigating to the screen already shown would ask to discard its own unsaved edits.
+  function scrollToday(event: MouseEvent) {
+    event.preventDefault()
+    onActiveItemClick()
+  }
 
   return (
     <div
@@ -44,8 +57,19 @@ export function Sidebar({
         <BrandMark className="size-6 shrink-0 text-primary" />
         Weekilo
       </Link>
-      <Button asChild variant={hasRecord ? "secondary" : "primary"}>
-        <Link replace={replace} state={originState} to={to}>
+      <Button
+        asChild
+        className={cn(isTodayOpen && "font-semibold text-primary")}
+        variant={isTodayOpen || hasRecord ? "secondary" : "primary"}
+      >
+        <Link
+          aria-current={isTodayOpen ? "page" : undefined}
+          onClick={isTodayOpen ? scrollToday : undefined}
+          // From another date of Entry this changes the date, which replaces the entry and keeps its way back.
+          replace={replace || isEntry}
+          state={isEntry ? state : originState}
+          to={to}
+        >
           {hasRecord ? (
             <PencilSimple aria-hidden="true" size={18} weight="bold" />
           ) : (
