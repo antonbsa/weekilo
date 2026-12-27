@@ -20,7 +20,7 @@ Which component to use for each case and which gap goes between which blocks. Re
 | A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse   |
 | A long form                               | A page, as Entry and Goal                                       |
 | A header with Cancel                      | `ScreenHeader`                                                  |
-| The submit button of a full-screen page   | `ScreenFooter`                                                  |
+| The submit button of a full-screen page   | `ScreenFooter`; Entry's header on wide screens                  |
 | The way back from a Settings subscreen    | `BackLink`                                                      |
 | Confirming an action                      | `ConfirmationDialog`                                            |
 | Reading something, such as instructions   | `Dialog`                                                        |
@@ -69,11 +69,13 @@ Motion confirms a tap or shows where something came from; it never makes the use
 
 ## Headers
 
-Entry, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
+Entry on narrow screens, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
+
+From 1024px of width Entry has its own header instead: one row with the day arrows, the date as the title (`3xl`, bold), the status badges, then Cancel and the submit button, at least 128px wide (`--container-submit`). It has no border until the page is scrolled.
 
 ## Footers
 
-Entry and Goal share `ScreenFooter`: a bar fixed at the bottom with a border above and the full-width submit button on the 16px inset, 12px from the bar's edges plus the safe area below. It is hidden while the iOS keyboard is open, and the page leaves room for its height.
+Goal, and Entry on narrow screens, share `ScreenFooter`: a bar fixed at the bottom with a border above and the full-width submit button on the 16px inset, 12px from the bar's edges plus the safe area below. It is hidden while the iOS keyboard is open, and the page leaves room for its height.
 
 ## Gaps
 

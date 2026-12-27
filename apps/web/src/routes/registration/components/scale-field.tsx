@@ -6,6 +6,7 @@ import {
   FieldRow,
 } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -53,21 +54,36 @@ export function ScaleField({
   value,
 }: ScaleFieldProps) {
   const labelId = `${id}-label`
+  const isWide = useIsWideScreen()
   const isChosen = (index: number) =>
     value !== null && options[index]?.value === value
+  const labelLine = (
+    <FieldLabel className="flex items-baseline gap-2" id={labelId}>
+      {metric ? <MetricIcon metric={metric} /> : null}
+      {label}
+    </FieldLabel>
+  )
+  const hintLine = hint ? (
+    <FieldDescription className="min-h-4">{hint}</FieldDescription>
+  ) : null
 
   return (
     <FieldRow className={className}>
-      <div className="flex min-h-control items-center">
-        <FieldHeading>
-          <FieldLabel className="flex items-baseline gap-2" id={labelId}>
-            {metric ? <MetricIcon metric={metric} /> : null}
-            {label}
-          </FieldLabel>
+      <div
+        className={cn("flex items-center", isWide ? "pb-1" : "min-h-control")}
+      >
+        <FieldHeading className="flex-1">
+          {/* Wide screens put the hint on the label's line, so the form fits the window. */}
+          {isWide ? (
+            <div className="flex items-baseline justify-between gap-2">
+              {labelLine}
+              {hintLine}
+            </div>
+          ) : (
+            labelLine
+          )}
           {caption ? <FieldDescription>{caption}</FieldDescription> : null}
-          {hint ? (
-            <FieldDescription className="min-h-4">{hint}</FieldDescription>
-          ) : null}
+          {isWide ? null : hintLine}
         </FieldHeading>
       </div>
       <SegmentedControl

@@ -3,6 +3,7 @@ status: Accepted
 area: web
 supersedes: ["0003"]
 amends: ["0030", "0033"]
+amended-by: ["0079"]
 ---
 
 # 0074 — Give Wide Screens Their Own Layout

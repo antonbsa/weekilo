@@ -91,10 +91,11 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
 - [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066
 - [0066 — Compose Forms with One Inset and Gap Scale](0066-compose-forms-with-one-inset-and-gap-scale.md) · Accepted · amends 0051, 0065
-- [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033
+- [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033 · amended by 0079
 - [0075 — Highlight the Waist Card When a Week Passes](0075-highlight-the-waist-card-when-a-week-passes.md) · Accepted · amends 0051
 - [0076 — Hold Every Queueable Write Until the Session Is Confirmed](0076-hold-every-queueable-write-until-the-session-is-confirmed.md) · Accepted · amends 0063
 - [0077 — Let a Write with a Queue Own Its Cache Updates](0077-let-a-write-with-a-queue-own-its-cache-updates.md) · Accepted · amends 0059
+- [0079 — Lay Out Entry in Two Columns on Wide Screens](0079-lay-out-entry-in-two-columns-on-wide-screens.md) · Accepted · amends 0074
 
 ### Delivery
 

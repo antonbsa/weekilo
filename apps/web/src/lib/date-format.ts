@@ -241,3 +241,8 @@ export function isPastOrTodayIsoDate(value: string | null): value is string {
     value <= getTodayIsoDate()
   )
 }
+
+/** The date Entry shows for the address's `date`: today when it is missing, invalid or in the future. */
+export function resolveEntryDate(requested: string | null): string {
+  return isPastOrTodayIsoDate(requested) ? requested : getTodayIsoDate()
+}
