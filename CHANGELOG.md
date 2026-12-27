@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Fixed
+
+- On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.
+
 ## [0.11.0] - 2026-12-27
 
 ### Added

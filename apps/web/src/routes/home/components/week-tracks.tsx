@@ -297,7 +297,8 @@ function WeekTracksCard({
       aria-busy={loading}
       aria-labelledby="week-title"
       asChild
-      className={cn("px-0 pb-2", loadedFade)}
+      // Without `min-w-0` the fixed-width charts hold the card open and the rail never shrinks to be measured.
+      className={cn("min-w-0 px-0 pb-2", loadedFade)}
     >
       <section ref={cardRef} {...cursor.cardProps}>
         <div className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-card pb-1">
