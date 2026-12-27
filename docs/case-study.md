@@ -26,7 +26,7 @@ Daily scale readings lived in a spreadsheet that was slow to fill on a phone and
 
 ```mermaid
 flowchart LR
-    user([User on a phone]) -->|loads the app, session cookie| worker[One Cloudflare Worker: web app, API, MCP, reminder job]
+    user([User on a phone]) -->|loads the app, session cookie| worker[One Cloudflare Worker: web app, API, MCP, scheduled notifications]
     worker --> d1[(D1 database)]
     agent([AI agent]) -->|personal token| worker
     worker -->|Web Push| user
@@ -34,18 +34,19 @@ flowchart LR
     ci -->|daily encrypted export| b2[(Off-site backup)]
 ```
 
-The phone loads the app and talks to the API on the same origin, signed in through GitHub or Google. The API stores one row per account and date in D1, and the weekly comparison is computed from those rows when Home is opened. An agent reads the same data through a personal token, a scheduled job sends the daily reminder, and a daily encrypted export leaves the provider. The full map is the [architecture overview](architecture/overview.md#paths-through-the-system).
+The phone loads the app and talks to the API on the same origin, signed in through GitHub or Google. The API stores one row per account and date in D1, and the weekly comparison is computed from those rows when Home is opened. An agent reads the same data through a personal token, a scheduled job sends the daily and water reminders and the weekly goal summary, and a daily encrypted export leaves the provider. The full map is the [architecture overview](architecture/overview.md#paths-through-the-system).
 
 ## Key Decisions
 
 - **One Worker serves the API and the web app.** One origin means no CORS and a first-party session cookie, at the cost of one deployment unit for everything ([ADR 0040](decisions/0040-serve-the-web-app-from-the-api-worker.md)).
 - **OAuth only, with sessions in D1.** No passwords to keep and a logout that really ends a session, at the cost of one read per request and no sign-in without a GitHub or Google account ([ADR 0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).
-- **Weekly numbers are computed, never stored, and never judged.** The partial current week is compared with the previous full week, with neutral variations, at the cost of recomputing them on every read ([ADR 0011](decisions/0011-compare-partial-current-week-to-previous-full-week.md), [ADR 0012](decisions/0012-use-neutral-variation-interpretation.md)).
+- **Weekly numbers are computed, never stored, and never judged.** The partial current week is compared with the previous full week, with variations neutral in color unless an active goal targets the metric, at the cost of recomputing them on every read ([ADR 0011](decisions/0011-compare-partial-current-week-to-previous-full-week.md), [ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - **Releases gate production, with a preview environment.** A merge never changes production by itself, at the cost of a second set of secrets and OAuth apps ([ADR 0041](decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)).
 - **A daily encrypted export to another provider.** A copy survives the loss of the Cloudflare account, at most a day old ([ADR 0042](decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
 - **Read-only doors for agents, behind personal tokens.** Chat clients speak MCP and scripts speak JSON; tokens have no scopes or expiry ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - **SQL stays in one layer.** The database is expected to move from D1 to Postgres, so queries live only in per-account repositories, at the cost of no database-specific shortcuts outside them ([ADR 0017](decisions/0017-plan-serverless-postgres-migration-v2.md), [ADR 0060](decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
-- **Web Push from a cron trigger for the reminder.** A browser cannot schedule a notification itself, and the sender is hand-written, so the project owns the encryption and signing code ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
+- **Offline-first logging with a persisted cache and an outbox.** The installed app opens without a network and queues changes, which sync only while it is open, because iOS lacks Background Sync ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)).
+- **Web Push from a cron trigger for the notifications.** A browser cannot schedule a notification itself, and the sender is hand-written, so the project owns the encryption and signing code ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
 
 ## What Was Hard
 
@@ -61,7 +62,7 @@ As of 2026-12:
 | ------------- | ------------------------------------------------------ | --------------------------------------------------------- |
 | Users         | The owner only; usage figures are not recorded         | [Success metrics](product.md#success-metrics)             |
 | Monthly cost  | $0, inside the free allowances                         | [Cost to run](product.md#cost-to-run)                     |
-| Delivery pace | Work began 2026-05-24; releases from v0.1.0 to v0.5.0  | [Changelog](../CHANGELOG.md), [history](history.md)       |
+| Delivery pace | Work began 2026-05-24; releases from v0.1.0 to v0.11.0 | [Changelog](../CHANGELOG.md), [history](history.md)       |
 | Reliability   | Not measured; no uptime or delivery-rate figures exist | [Scaling limits](architecture/overview.md#scaling-limits) |
 
 ## How The Project Is Run
@@ -70,7 +71,7 @@ Every change has an issue and a pull request, the same checks gate every merge, 
 
 ## Limits
 
-- Logging needs the network; offline logging is pending ([#157](https://github.com/antonbsa/weekilo/issues/157)).
+- Changes made offline sync only while the app is open, and sign-in, goal editing, CSV and API tokens need a connection ([interface rules](product.md#interface)).
 - Agent tokens have no scopes or expiry, and sign-up has no rate limit ([trade-offs](architecture/overview.md#trade-offs), [scaling limits](architecture/overview.md#scaling-limits)).
 - A person without a GitHub or Google account cannot sign in ([data and privacy](product.md#data-and-privacy)).
 - It is a body-log tool, not a health advisor ([non-goals](product.md#non-goals)).

@@ -38,7 +38,7 @@ Original files: [`specs/v1` at v0.5.0](https://github.com/antonbsa/weekilo/tree/
 
 **Notable decisions.** Offline-first logging was planned for this stage ([0029](decisions/0029-include-offline-first-logging-v2.md)); the serverless Postgres move stayed a plan ([0017](decisions/0017-plan-serverless-postgres-migration-v2.md)).
 
-**What changed afterwards.** Three planned tasks were overtaken by the mobile redesign: the design-system pass, the form polish and the toasts. Offline-first logging was never built and is now tracked in [#157](https://github.com/antonbsa/weekilo/issues/157), which keeps the task's scope.
+**What changed afterwards.** Three planned tasks were overtaken by the mobile redesign: the design-system pass, the form polish and the toasts. Offline-first logging was not built in this stage; it shipped later, in 0.7.0 ([#157](https://github.com/antonbsa/weekilo/issues/157), [0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)).
 
 Original files: [`specs/v2` at v0.5.0](https://github.com/antonbsa/weekilo/tree/v0.5.0/specs/v2).
 
@@ -154,7 +154,7 @@ Original files: none; the work is tracked in [#160](https://github.com/antonbsa/
 
 ## Units and Languages
 
-**Goal.** Make the app usable in the user's language and measurement units. In progress and unreleased as of 2026-12.
+**Goal.** Make the app usable in the user's language and measurement units. Released as 0.6.0 on 2026-12-14.
 
 **What was built.**
 
@@ -170,7 +170,7 @@ Original files: none; the work is tracked in [#131](https://github.com/antonbsa/
 
 ## Documentation Standard
 
-**Goal.** Bring the human docs to the shape of the documentation standard and drop plans that no longer match the code. In progress as of 2026-12; tracked in [#224](https://github.com/antonbsa/weekilo/issues/224).
+**Goal.** Bring the human docs to the shape of the documentation standard and drop plans that no longer match the code. Finished on 2026-12-14; tracked in [#224](https://github.com/antonbsa/weekilo/issues/224).
 
 **What was built.**
 
