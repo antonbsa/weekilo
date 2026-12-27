@@ -499,6 +499,24 @@ sleep() { :; }
   })
 })
 
+describe("pre-commit hook", () => {
+  /** Runs `.husky/pre-commit` in a new repository on `branch`, with a stand-in for `npx`, and returns its exit status. */
+  function commitOn(branch: string) {
+    const dir = mkdtempSync(join(tmpdir(), "pre-commit-"))
+    spawnSync("git", ["init", "-q", "-b", branch, dir])
+    writeFileSync(join(dir, "npx"), "#!/bin/sh\nexit 0\n", { mode: 0o755 })
+    return spawnSync("sh", [new URL(".husky/pre-commit", root).pathname], {
+      cwd: dir,
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+    }).status
+  }
+
+  it("refuses a commit on main and lets a branch through", () => {
+    expect(commitOn("main")).toBe(1)
+    expect(commitOn("fix/a")).toBe(0)
+  })
+})
+
 describe("commit-msg hook", () => {
   /** Runs `.husky/commit-msg` on `message` and returns its exit status. */
   function check(message: string) {

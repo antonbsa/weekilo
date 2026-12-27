@@ -8,6 +8,8 @@ Use this page when the pipeline can't deploy (GitHub Actions is down, say) or to
 - The environment's Worker secrets exist ([Set an environment's secrets](set-secrets.md)).
 - Pending migrations applied ([Apply a migration](apply-a-migration.md)): a deploy never applies them.
 
+Coding agents are blocked from the deploy commands below, so run them yourself.
+
 ## Steps
 
 1. Check the configuration without deploying. The dry run lists the static assets and the `DB` binding.
