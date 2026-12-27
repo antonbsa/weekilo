@@ -1,1 +1,7 @@
+# `main` only moves through pull requests; a commit here would block the next pull.
+if [ "$(git branch --show-current)" = main ]; then
+  echo "pre-commit: commit on a branch in its own worktree, not on main." >&2
+  exit 1
+fi
+
 npx lint-staged

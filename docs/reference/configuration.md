@@ -42,15 +42,17 @@ The six secrets are required in preview and production: each deploy runs `npm ru
 
 ## GitHub Actions
 
-| Name                    | Kind     | Used by                     | Holds                                                                                      | Set by                                                        |
-| ----------------------- | -------- | --------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | secret   | deploy and backup workflows | The Cloudflare account id                                                                  | [Set up preview](../operations/set-up-preview.md)             |
-| `CLOUDFLARE_API_TOKEN`  | secret   | deploy and backup workflows | A token with **Workers Scripts: Edit** and **D1: Edit** on the account                     | as above                                                      |
-| `B2_KEY_ID`             | secret   | `backup-d1.yaml`            | The Backblaze application key id, limited to the backup bucket                             | [Set up the off-site backup](../operations/set-up-backups.md) |
-| `B2_APPLICATION_KEY`    | secret   | `backup-d1.yaml`            | That application key's secret                                                              | as above                                                      |
-| `B2_BUCKET`             | variable | `backup-d1.yaml`            | The backup bucket's name                                                                   | as above                                                      |
-| `B2_ENDPOINT`           | variable | `backup-d1.yaml`            | The bucket's S3 endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com` | as above                                                      |
-| `B2_REGION`             | variable | `backup-d1.yaml`            | The region part of the endpoint, such as `us-west-004`                                     | as above                                                      |
+Each secret belongs to a GitHub environment rather than to the repository, so only a job on a ref that environment allows can read it: `production` allows the tags `v*`, `preview` and `backup` allow `main`. Creating them is step 4 of [Set up preview](../operations/set-up-preview.md).
+
+| Name                    | Kind                              | Used by                     | Holds                                                                                      | Set by                                                        |
+| ----------------------- | --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | secret, in all three environments | deploy and backup workflows | The Cloudflare account id                                                                  | [Set up preview](../operations/set-up-preview.md)             |
+| `CLOUDFLARE_API_TOKEN`  | secret, in all three environments | deploy and backup workflows | A token with **Workers Scripts: Edit** and **D1: Edit** on the account                     | as above                                                      |
+| `B2_KEY_ID`             | secret, in `backup`               | `backup-d1.yaml`            | The Backblaze application key id, limited to the backup bucket                             | [Set up the off-site backup](../operations/set-up-backups.md) |
+| `B2_APPLICATION_KEY`    | secret, in `backup`               | `backup-d1.yaml`            | That application key's secret                                                              | as above                                                      |
+| `B2_BUCKET`             | variable                          | `backup-d1.yaml`            | The backup bucket's name                                                                   | as above                                                      |
+| `B2_ENDPOINT`           | variable                          | `backup-d1.yaml`            | The bucket's S3 endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com` | as above                                                      |
+| `B2_REGION`             | variable                          | `backup-d1.yaml`            | The region part of the endpoint, such as `us-west-004`                                     | as above                                                      |
 
 The backup's `age` private key is not a GitHub or Cloudflare secret: it lives only in the owner's password manager, and only its public key is committed, in `infra/backups/age-recipient.txt`. Losing the private key makes every dump unreadable. To rotate it, commit the new public key; dumps made before the change still need the old private key until the bucket's 30-day retention drops them.
 

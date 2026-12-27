@@ -12,6 +12,7 @@ jobs:
   # Doesn't wait for Main checks, which run alongside: preview may break, and production deploys only a commit they passed.
   deploy:
     name: Deploy to Cloudflare (preview)
+    environment: preview
     # Deploys queue instead of overlapping, and one is never cancelled mid-migration.
     concurrency:
       group: deploy-preview
