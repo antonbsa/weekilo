@@ -3,6 +3,9 @@ import { useLayoutEffect, useRef, useState } from "react"
 /** How long marks take to reach new data. */
 export const DATA_DURATION_MS = 400
 
+/** The most a move advances in one frame, so a slow frame delays it instead of skipping to the end. */
+const MAX_STEP_MS = 50
+
 /** The same curve as `--ease-chart` in tokens.css, so a chart and the row around it grow together. */
 const easeInOut = (progress: number) =>
   progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2
@@ -39,19 +42,19 @@ export function useChartMotion<Frame>(
 
     const from = shownRef.current
     const durationMs = getDurationMs(from, target)
-    let startedAt: number | undefined
+    let elapsedMs = 0
+    let previousAt: number | undefined
     let request = requestAnimationFrame(function step(now) {
-      startedAt ??= now
+      elapsedMs += Math.min(now - (previousAt ?? now), MAX_STEP_MS)
+      previousAt = now
 
-      const elapsed = (now - startedAt) / durationMs
-
-      if (elapsed >= 1) {
+      if (elapsedMs >= durationMs) {
         setMotion(null)
 
         return
       }
 
-      setMotion({ from, progress: easeInOut(elapsed) })
+      setMotion({ from, progress: easeInOut(elapsedMs / durationMs) })
       request = requestAnimationFrame(step)
     })
 

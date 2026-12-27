@@ -5,7 +5,9 @@ import { List } from "@phosphor-icons/react/dist/csr/List"
 import { useQuery } from "@tanstack/react-query"
 
 import { lookupQuery } from "@/hooks/use-measurements"
+import { useOutboxEntry } from "@/hooks/use-outbox"
 import { getTodayIsoDate } from "@/lib/date-format"
+import { overlayLookup } from "@/lib/outbox-overlay"
 
 /** The screens of the tab bar and the sidebar, in order. */
 export const DESTINATIONS = [
@@ -15,12 +17,13 @@ export const DESTINATIONS = [
   { icon: GearSix, label: "nav.settings", to: "/settings" },
 ] as const
 
-/** Where the button that logs or edits today goes; a pending or failed lookup counts as no record. */
+/** Where the button that logs or edits today goes; an offline save or delete counts, and a pending or failed lookup counts as no record. */
 export function useTodayEntry() {
   const today = getTodayIsoDate()
+  const lookup = useQuery(lookupQuery(today)).data ?? null
 
   return {
-    hasRecord: Boolean(useQuery(lookupQuery(today)).data?.item),
+    hasRecord: overlayLookup(useOutboxEntry(today), lookup, null) !== null,
     to: `/entry?date=${today}`,
   }
 }

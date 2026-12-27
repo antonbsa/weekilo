@@ -200,6 +200,28 @@ describe("measurement api", () => {
     })
   })
 
+  it.each([
+    ["null", { weightKg: null }],
+    ["missing", {}],
+  ])("rejects a record whose weight is %s", async (_, weight) => {
+    const response = await app.request(
+      "/api/measurements/by-date/2026-06-10",
+      {
+        body: JSON.stringify({ bodyFatPercentage: 14.4, ...weight }),
+        headers: {
+          "content-type": "application/json",
+          cookie: await createSessionCookieHeader(),
+        },
+        method: "PUT",
+      },
+      createEnv(),
+    )
+
+    expect(
+      await readBody(response, "PUT /api/measurements/by-date/:date", 400),
+    ).toMatchObject({ code: "INVALID_MEASUREMENT_INPUT" })
+  })
+
   it("lists measurements by date descending with derived values and pagination", async () => {
     const env = createEnv([
       createMeasurementRow({

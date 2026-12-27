@@ -72,7 +72,7 @@ import { toDisplayValueOrNull, type Units } from "@/lib/units"
 import { useUnits } from "@/hooks/use-units"
 import { isWaistDue } from "@/lib/last-waist"
 import { numericField } from "@/lib/numeric-field"
-import type { ListedMeasurement } from "@contracts/measurements"
+import type { PreviousRecord } from "@/lib/outbox-overlay"
 import { SectionTitle } from "@/components/section-title"
 
 function badgeClass(neutral: boolean) {
@@ -104,7 +104,7 @@ const BALANCE_OPTIONAL_FIELDS = [
 function formatPreviousValue(
   language: Language,
   t: Translate,
-  previous: ListedMeasurement | null,
+  previous: PreviousRecord | null,
   key: NumericFieldKey,
   units: Units,
 ): string {

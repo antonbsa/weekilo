@@ -1329,6 +1329,81 @@ test("a record that changed on the server is not overwritten by a queued save", 
   await expect(page.locator("[data-slot=failed-change]")).toHaveCount(0)
 })
 
+test("Apply mine sends the user's values over a record that changed on the server", async ({
+  page,
+}) => {
+  const records = [existingMeasurement]
+  const state = await mockApi(page, { records })
+  const net = await simulateNetwork(page)
+  const failed = page.locator("[data-slot=failed-change]")
+
+  await openEntry(page, EXISTING_DATE)
+  net.offline = true
+  await clearField(page, "Weight")
+  await field(page, "Weight").pressSequentially("700")
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  records[0] = {
+    ...records[0],
+    updatedAt: "2026-06-11T09:00:00.000Z",
+    weightKg: 75,
+  }
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+  await expect(failed).toContainText("the record changed elsewhere")
+  expect(state.puts).toEqual([])
+
+  await page.getByRole("button", { name: "Apply mine" }).click()
+
+  await expect.poll(() => state.puts.length).toBe(1)
+  expect(state.puts[0]).toMatchObject({
+    body: { weightKg: 70 },
+    date: EXISTING_DATE,
+  })
+  await expect(failed).toHaveCount(0)
+})
+
+test("Edit on a save the server refused opens Entry with its values", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    route.request().method() === "PUT"
+      ? json(
+          route,
+          {
+            action: "",
+            code: "INVALID_MEASUREMENT_INPUT",
+            message: "",
+            name: "ValidationError",
+            statusCode: 400,
+          },
+          400,
+        )
+      : route.fallback(),
+  )
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, "2026-06-10")
+  net.offline = true
+  await field(page, "Weight").pressSequentially("725")
+  await field(page, "Sleep").pressSequentially("75")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+
+  net.offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+  await page
+    .locator("[data-slot=failed-change]")
+    .getByRole("button", { name: "Edit" })
+    .click()
+
+  await expect(page).toHaveURL("/entry?date=2026-06-10")
+  await expect(field(page, "Weight")).toHaveValue("72.5")
+  await expect(field(page, "Sleep")).toHaveValue("7.5")
+})
+
 test("deleting offline queues the delete and sends it on reconnect", async ({
   page,
 }) => {
@@ -1347,6 +1422,77 @@ test("deleting offline queues the delete and sends it on reconnect", async ({
   await page.evaluate(() => window.dispatchEvent(new Event("online")))
 
   await expect.poll(() => state.deletedIds).toEqual([existingMeasurement.id])
+})
+
+test("offline changes show in the central button, the hints and the calendar", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  await mockApi(page, { records: [previousMeasurement, existingMeasurement] })
+  const net = await simulateNetwork(page)
+  const strip = page.locator("[data-slot=sync-strip]")
+  const day = (name: string) =>
+    page.getByRole("button", { name: new RegExp(`June ${name}, 2026`) })
+
+  // Moves inside the app, since a reload can come before the cache is stored.
+  await openEntry(page, "2026-06-12")
+  await expect(page.getByText("previous: 72.0")).toBeVisible()
+  await openDateSheet(page)
+  await day("10th").click()
+  await expect(field(page, "Weight")).toHaveValue("72.0")
+
+  net.offline = true
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+  await expect(strip).toContainText("1 change")
+  await centralButton(page).click()
+  await expect(page.getByText("previous: 72.6")).toBeVisible()
+  await openDateSheet(page)
+  await expect(day("9th")).toHaveAccessibleName(/has a measurement$/)
+  await expect(day("10th")).not.toHaveAccessibleName(/has a measurement/)
+
+  await day("11th").click()
+  await expect(page).toHaveURL("/entry?date=2026-06-11")
+  await expectEntryLoaded(page)
+  await field(page, "Weight").pressSequentially("900")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(strip).toContainText("2 changes")
+  await centralButton(page).click()
+  await expect(page.getByText("previous: 90.0")).toBeVisible()
+  await openDateSheet(page)
+  await expect(day("11th")).toHaveAccessibleName(/has a measurement$/)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Choose a date" })).toHaveCount(
+    0,
+  )
+
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL("/")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Edit today's measurement",
+  )
+})
+
+test("today's record deleted offline turns the central button back to logging", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 10, 12))
+  await mockApi(page, { records: [existingMeasurement] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, EXISTING_DATE)
+  net.offline = true
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+
+  await expect(page).toHaveURL("/")
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Log measurement",
+  )
 })
 
 test("entry on a date with nothing cached opens blank offline and queues the save", async ({
