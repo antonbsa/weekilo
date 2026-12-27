@@ -159,5 +159,6 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 - [Weekly summary](weekly-summary.md): the Sunday notification on the goal.
 - [Agent access](agent-access.md): personal tokens, the collector route and the MCP server.
 - [Delivery](delivery.md): checks, preview and production deploys, migrations and backups.
+- [Patterns](patterns.md): where code goes and what may depend on what, with the check and the exceptions of each rule.
 - [How the project is run](project-process.md): issues, reviews, releases and coding agents.
 - [Database](../reference/database.md), [Measurements](../reference/measurements.md) and [API contract](../reference/api-contract.md): the lookups behind this page.
