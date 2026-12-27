@@ -135,6 +135,31 @@ describe("web route layout", () => {
     expect(offenders).toEqual([])
   })
 
+  it("keeps code only one route uses out of the shared lib/ (ADR 0059)", () => {
+    const sources = filesUnder(webSrc)
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => ({
+        file: file.slice(file.indexOf(webSrc)),
+        source: readFileSync(file, "utf8"),
+      }))
+    // Nested routes come after their parent, so the last match is the deepest.
+    const routeOf = (files: string[]) =>
+      routes
+        .filter((route) => files.every((file) => file.startsWith(`${route}/`)))
+        .at(-1)
+    const offenders = filesIn(`${webSrc}/lib`).flatMap((file) => {
+      const specifier = `"@/lib/${basename(file).replace(/\.tsx?$/, "")}"`
+      const users = sources
+        .filter(({ source }) => source.includes(specifier))
+        .map((user) => user.file)
+      const route = users.length > 0 ? routeOf(users) : undefined
+
+      return route ? [`${file} belongs in ${route}/lib/`] : []
+    })
+
+    expect(offenders).toEqual([])
+  })
+
   it("keeps form fields out of plain dialogs, which jump with the iPhone keyboard (use FormSheet, ADR 0065)", () => {
     const field =
       /<(form|input|Input|MlField|NumberField|MaskedNumberInput|Textarea|TimePicker)\b/
@@ -174,30 +199,80 @@ describe("eslint", { timeout: 30_000 }, () => {
     expect(await eslint.isPathIgnored(".agents/worktrees/x/a.ts")).toBe(true)
   })
 
-  // Flat config replaces rule options, so each lib/ entry must still carry the restrictions its path already had.
-  it.each([
-    ["apps/web/src/routes/home/lib/x.ts", true],
-    ["apps/web/src/lib/x.ts", false],
-  ])(
-    "bans React in %s and keeps the restrictions it had",
-    async (filename, isRoute) => {
-      const { rules } = await eslint.calculateConfigForFile(filename)
-      const [, options] = rules["@typescript-eslint/no-restricted-imports"]
-      const groups = options.patterns.flatMap(
-        (pattern: { group: string[] }) => pattern.group,
-      )
+  const IMPORT_RULE = "@typescript-eslint/no-restricted-imports"
 
-      expect(groups).toContain("react")
-      expect(groups).toContain("@tanstack/react-query")
-      expect(groups.includes("@/api/*")).toBe(isRoute)
+  // Flat config replaces rule options, so each lib/ entry must still carry the restrictions its path already had.
+  it.each(["apps/web/src/routes/home/lib/x.ts", "apps/web/src/lib/x.ts"])(
+    "keeps React, api/ and the web restrictions out of %s",
+    async (filename) => {
+      const rejected = [
+        'import { useState } from "react"',
+        'import { useQueryClient } from "@tanstack/react-query"',
+        'import { getGoal } from "@/api/goal"',
+        'import { Goal } from "@contracts/goals"',
+        'import { number } from "../number-format"',
+      ]
+
+      for (const line of rejected) {
+        expect(await lintedRules(filename, `${line}\n`), line).toContain(
+          IMPORT_RULE,
+        )
+      }
+
       expect(
-        options.paths.some(
-          (path: { importNames?: string[] }) =>
-            path.importNames?.includes("useQueryClient") ?? false,
+        await lintedRules(
+          filename,
+          'import type { FetchResult } from "@/api/goal"\n',
         ),
-      ).toBe(isRoute)
+      ).not.toContain(IMPORT_RULE)
     },
   )
+
+  it("lets only lib/push-device.ts import from api/, still without React", async () => {
+    const file = "apps/web/src/lib/push-device.ts"
+
+    expect(
+      await lintedRules(file, 'import { x } from "@/api/push"\n'),
+    ).not.toContain(IMPORT_RULE)
+    expect(
+      await lintedRules(file, 'import { useState } from "react"\n'),
+    ).toContain(IMPORT_RULE)
+  })
+
+  it.each([
+    ["apps/web/src/components/shell/x.tsx", true],
+    ["apps/web/src/components/shell/crash-screen.tsx", false],
+    ["apps/web/src/hooks/use-x.ts", false],
+  ])("decides whether %s may reach api/ without a hook", async (...args) => {
+    const [filename, isRejected] = args
+
+    for (const line of [
+      'import { useQueryClient } from "@tanstack/react-query"',
+      'import { outbox } from "@/api/outbox-store"',
+    ]) {
+      expect(
+        (await lintedRules(filename, `${line}\n`)).includes(IMPORT_RULE),
+      ).toBe(isRejected)
+    }
+  })
+
+  it.each([
+    ['import * as z from "zod"', true],
+    ['import type { ZodType } from "zod"', true],
+    ['import { readFileSync } from "node:fs"', true],
+    ['export { z } from "zod"', true],
+    ['import { Goal } from "../contracts/goals"', true],
+    ['import type { Goal } from "../contracts/goals"', false],
+    ['import { addDays } from "./date"', false],
+  ])("judges %s in domain/", async (line, isRejected) => {
+    const rules = await lintedRules("domain/x.ts", `${line}\n`)
+
+    expect(
+      rules.some((rule) =>
+        [IMPORT_RULE, "no-restricted-syntax"].includes(rule),
+      ),
+    ).toBe(isRejected)
+  })
 
   it("rejects React imports in a route lib/ and allows them in components/", async () => {
     const code =

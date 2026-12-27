@@ -369,8 +369,8 @@ The agent-facing version of these rules is the public [Import Format](#import-fo
 - The delimiter is `,` or `;`, detected from the header line. The encoding is UTF-8 (BOM stripped), falling back to Windows-1252.
 - Dates are `YYYY-MM-DD` or `D/M/YYYY` (1-2 digit day and month, 4-digit year), may be mixed in one file and must be real calendar dates. `DD/MM` and 2-digit years are invalid.
 - Numbers accept a dot or comma decimal (`72.5`, `72,5`). A dot is a thousands separator only in `resting_metabolism_kcal` (`1.696` is 1696). Values with units or symbols (`72,5 kg`, `14%`, `7h`) and ranges (`6-7`) are invalid.
-- `off_protocol` and `sick` are flags: a trimmed, case-insensitive `1`, `true`, `sim` or `x` sets it, and any other non-empty value is a row error ("Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia."). An empty cell keeps the stored value, so a CSV can set a flag but never clear it.
-- `joint_pain_<joint>` columns (`joint_pain_knee_right`, one per catalog joint) take an integer 1–5; `0` or any other value is a row error ("Fora do limite. Use um número inteiro de 1 a 5."), since no pain is an empty cell, not 0. An empty cell keeps the stored level, so a CSV can record a joint's pain but never clear it (ADR 0058, ADR 0049); a row with only joint cells counts as a measurement.
+- `off_protocol` and `sick` are flags: a trimmed, case-insensitive `1`, `true`, `sim` or `x` sets it, and any other non-empty value is a `FLAG_INVALID` row error. An empty cell keeps the stored value, so a CSV can set a flag but never clear it.
+- `joint_pain_<joint>` columns (`joint_pain_knee_right`, one per catalog joint) take an integer 1–5; `0` or any other value is an `INTEGER_OUT_OF_RANGE` row error, since no pain is an empty cell, not 0. An empty cell keeps the stored level, so a CSV can record a joint's pain but never clear it (ADR 0058, ADR 0049); a row with only joint cells counts as a measurement.
 - Values follow the limits in [measurements](measurements.md#csv-format) and `domain/measurement.ts`; `notes` are trimmed and blank notes are stored as `null`; a leading `'` before `=`, `+`, `-`, `@`, tab or carriage return is the export's formula guard and is stripped, so an exported file imports back to the same notes.
 
 The accepted headers of each field are listed on the public [Import Format](#import-format) page, which renders them from the importer's own column table (`CSV_COLUMNS`), so they never drift from the code.
@@ -381,7 +381,7 @@ The accepted headers of each field are listed on the public [Import Format](#imp
 - A row with a date and no recognized value is counted as "no measurement" and skipped; it is not an error.
 - A row with any recognized value (including notes only) is valid only with a valid weight and valid values everywhere else.
 - A date that repeats in the file makes the later row invalid, naming the earlier row.
-- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell and `message` Portuguese text (row errors get codes in a later change).
+- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell, and `code` the reason (`CsvRowErrorCode`). `params` holds what the text needs: the earlier `row` for `DATE_REPEATED`, `min` and `max` for `OUT_OF_RANGE` and `INTEGER_OUT_OF_RANGE`. The web shows the catalog's text for the code; `message` is its English title, kept one release for open tabs of an older build ([ADR 0078](../decisions/0078-keep-api-responses-readable-by-the-previous-web-build.md)).
 
 ### File-level Errors
 

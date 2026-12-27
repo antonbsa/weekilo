@@ -20,7 +20,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: `domain/` holds rules, limits and calculations as functions of their arguments: no clock, I/O, framework or zod. It imports only itself and, as types, `contracts/`; `contracts/` may import domain values to build its schemas.
 - **Scope**: `domain/**`, `contracts/**`
 - **Source**: this register, a practice every file follows
-- **Check**: none
+- **Check**: none, partly `eslint.config.mjs`, which covers what `domain/` imports but not a clock or I/O
 - **Revisit when**: a domain function needs a value, not a type, from `contracts/`.
 - **Exceptions**: none
 
@@ -143,7 +143,6 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Revisit when**: an account passes 2,000 measurements, or a request fails on the Worker's CPU limit.
 - **Exceptions**:
   - `apps/api/src/features/goals/save-goal.ts`: stores a goal's starting values, so a later edit of a record doesn't move its start.
-  - `apps/web/src/lib/trend-metrics.ts`: converts each day before averaging, until [#354](https://github.com/antonbsa/weekilo/issues/354).
 
 ## Every web route folder has the same layout
 
@@ -159,7 +158,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: Code one route uses lives in that route's folder; code two or more use lives in the shared `components/`, `hooks/` or `lib/`. Sibling routes never import each other. `api/`, the per-resource hooks and `components/ui/` are shared whatever their consumers.
 - **Scope**: `apps/web/src/**`
 - **Source**: [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md), [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none
+- **Check**: none, partly `tests/infra/repo-conventions.test.ts`, which finds a file in the shared `lib/` that only one route uses
 - **Revisit when**: a shared folder passes 60 files.
 - **Exceptions**: none
 
@@ -168,7 +167,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: A `lib/` file imports no React, no hook, no component and no `api/` module, so a unit test calls it directly.
 - **Scope**: `apps/web/src/lib/**`, `apps/web/src/routes/**/lib/**`
 - **Source**: [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none, partly `eslint.config.mjs`
+- **Check**: none, partly `eslint.config.mjs`, which covers React and `api/` but not `@/hooks` or `@/components`
 - **Revisit when**: a third `lib/` file needs an `api/` module.
 - **Exceptions**:
   - `apps/web/src/lib/push-device.ts`: deletes this device's subscription on the server as part of turning push off.
@@ -183,8 +182,6 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Exceptions**:
   - `apps/web/src/main.tsx`: wires the query client and loads the queues at start.
   - `apps/web/src/components/shell/crash-screen.tsx`: drops the stored cache after a render failure, when no hook can be trusted to run.
-  - `apps/web/src/hooks/use-session-user.ts`: refreshes what a direct height save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
-  - `apps/web/src/hooks/use-water.ts`: refreshes what a direct Water settings save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
 
 ## Offline writes go through a device queue
 
@@ -193,9 +190,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Source**: [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0076](../decisions/0076-hold-every-queueable-write-until-the-session-is-confirmed.md)
 - **Check**: none
 - **Revisit when**: a fourth kind of write has to work offline.
-- **Exceptions**:
-  - `apps/web/src/api/outbox-store.ts`: sends a direct write before the confirmation, until [#352](https://github.com/antonbsa/weekilo/issues/352).
-  - `apps/web/src/api/profile-queue-store.ts`: does the same, until [#352](https://github.com/antonbsa/weekilo/issues/352).
+- **Exceptions**: none
 
 ## API responses outlive a deploy
 

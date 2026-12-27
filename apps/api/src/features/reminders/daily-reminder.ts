@@ -55,10 +55,11 @@ export async function runDailyReminder(
       deps: resolved,
       devices: candidate.devices,
       job: "daily-reminder",
-      payload: JSON.stringify({
+      payload: {
         body: translate(candidate.language, "notification.daily.body"),
         title: "Weekilo",
-      }),
+        type: "daily",
+      },
       subscriptions,
       userId: candidate.userId,
     })

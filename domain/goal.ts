@@ -521,6 +521,17 @@ export function expectedValue(
   return start + (target - start) * Math.min(elapsedDays / totalDays, 1)
 }
 
+/** `target` ± `margin`, rounded so a value exactly on the edge isn't pushed out by float noise. */
+export function bandAround(
+  target: number,
+  margin: number,
+): { min: number; max: number } {
+  return {
+    min: roundToTwoDecimals(target - margin),
+    max: roundToTwoDecimals(target + margin),
+  }
+}
+
 /** A Manter metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
 export function maintainRange(
   goal: Goal,
@@ -538,9 +549,7 @@ export function maintainRange(
     return null
   }
 
-  // Rounded so a value exactly on the edge isn't pushed out by float noise
-  const min = roundToTwoDecimals(target - margin)
-  const max = roundToTwoDecimals(target + margin)
+  const { min, max } = bandAround(target, margin)
 
   if (metric === "weight") {
     return { min, max, margin }

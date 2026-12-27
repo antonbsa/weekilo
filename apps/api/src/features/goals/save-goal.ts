@@ -45,11 +45,7 @@ export async function saveGoal(
     return active
   }
 
-  const reference = await loadStartReference(repositories, startDate)
-  const start =
-    active && startDate === active.startDate
-      ? keptStartReference(reference, active)
-      : reference
+  const start = await loadStartReference(repositories, startDate, active)
   const checked = validateGoalAgainstStart(parsed.value, start)
 
   if (!checked.ok) {
@@ -100,15 +96,20 @@ export async function loadMinStart(
     : { date: firstWeightDate, reason: "first_weight" }
 }
 
-/** The start reference a goal starting on `date` gets. */
+/** The start reference a goal starting on `date` gets; the `active` goal's own start keeps the values it was saved with. */
 export async function loadStartReference(
   repositories: GoalRepositories,
   date: string,
+  active: Goal | null,
 ): Promise<GoalMetricValues> {
   // Every record, because the per-metric fallbacks reach back before the date and, for secondary metrics, past it
   const records = await repositories.measurements.list()
 
-  return startReference(records, date)
+  const reference = startReference(records, date)
+
+  return active && date === active.startDate
+    ? keptStartReference(reference, active)
+    : reference
 }
 
 function toNewGoal(

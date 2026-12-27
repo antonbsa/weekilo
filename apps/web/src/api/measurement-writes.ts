@@ -28,7 +28,7 @@ async function refreshHomeData(queryClient: QueryClient) {
 }
 
 /**
- * Runs a direct write, or queues it when the device is offline, the date already has a queued change that a direct write would overtake, or the connection drops mid-request.
+ * Runs a direct write, or queues it when the device is offline, the session is not confirmed yet, the date already has a queued change that a direct write would overtake, or the connection drops mid-request.
  * A direct write resolves once Home's data is fresh.
  * `send` calls `sending` right before the request that writes, so a queued change knows the server may already have it.
  */
@@ -38,7 +38,7 @@ async function write(
   send: (sending: () => void) => Promise<void>,
   queue: (maybeSent: boolean) => Promise<void>,
 ): Promise<WriteResult> {
-  if (shouldQueueWrite(date)) {
+  if (shouldQueueWrite(queryClient, date)) {
     await queue(false)
 
     return "queued"

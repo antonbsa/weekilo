@@ -15,7 +15,7 @@ import {
   withJointPain,
   withJointPicked,
   type FormValues,
-} from "../../apps/web/src/lib/measurement-form"
+} from "../../apps/web/src/routes/registration/lib/measurement-form"
 import { translate, type Translate } from "../../domain/messages"
 import type { Measurement } from "../../contracts/measurements"
 

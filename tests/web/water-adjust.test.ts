@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { resolveWaterAdjust } from "../../apps/web/src/lib/water-adjust"
+import { resolveWaterAdjust } from "../../apps/web/src/routes/home/lib/water-adjust"
 
 describe("resolveWaterAdjust", () => {
   it("adds the amount as a positive log", () => {

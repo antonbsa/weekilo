@@ -6,10 +6,17 @@ import type { GoalErrorCode, GoalValidation } from "@domain/goal"
 import { NotFoundError, ValidationError } from "@errors"
 import { API_TOKEN_NAME_MAX_LENGTH } from "@domain/api-token"
 import {
+  WATER_CONTAINER_MAX_ML,
+  WATER_CONTAINER_MIN_ML,
+  WATER_CONTAINER_NAME_MAX_LENGTH,
   WATER_CONTAINERS_MAX,
   WATER_LOG_MAX_AGE_DAYS,
   WATER_LOG_MAX_AHEAD_MINUTES,
+  WATER_LOG_MAX_ML,
+  WATER_LOG_MIN_ML,
 } from "@domain/water"
+
+const ml = (value: number) => value.toLocaleString("en")
 
 type ErrorDetails = {
   action: string
@@ -82,12 +89,16 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     message: "Invalid push subscription.",
   },
   INVALID_WATER_CONTAINER: {
-    action: "Use a name of 1 to 30 characters and 10 to 3,000 ml.",
+    action: `Use a name of 1 to ${WATER_CONTAINER_NAME_MAX_LENGTH} characters and ${ml(WATER_CONTAINER_MIN_ML)} to ${ml(WATER_CONTAINER_MAX_ML)} ml.`,
     message: "Invalid container data.",
+    params: {
+      maxLength: WATER_CONTAINER_NAME_MAX_LENGTH,
+      maxMl: WATER_CONTAINER_MAX_ML,
+      minMl: WATER_CONTAINER_MIN_ML,
+    },
   },
   INVALID_WATER_LOG: {
-    action:
-      "Use an id of 1 to 64 characters and 10 to 3,000 ml, added or removed.",
+    action: `Use an id of 1 to 64 characters and ${ml(WATER_LOG_MIN_ML)} to ${ml(WATER_LOG_MAX_ML)} ml, added or removed.`,
     message: "Invalid water log.",
   },
   INVALID_WATER_WINDOW: {

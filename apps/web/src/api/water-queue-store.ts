@@ -4,7 +4,7 @@ import { clear, createStore, del, entries, set } from "idb-keyval"
 import { ApiError } from "@errors"
 import type { SessionUser } from "@contracts/auth"
 import type { WaterTodayResponse } from "@contracts/water"
-import { isConfirmedSessionUser } from "@/api/auth"
+import { canSendWrites, isConfirmedSessionUser } from "@/api/auth"
 import { isNetworkError } from "@/api/client"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { deleteWaterLog, putWaterLog } from "@/api/water"
@@ -112,13 +112,9 @@ function syncInBackground(queryClient: QueryClient) {
   }
 }
 
-/** A write is queued when offline, before the session is confirmed, or behind changes it would overtake. */
+/** A write is queued when it can't leave the device yet, or behind changes it would overtake. */
 function mustQueue(userId: string) {
-  return (
-    !navigator.onLine ||
-    !isConfirmedSessionUser(userId) ||
-    waterQueue.hasPending(userId)
-  )
+  return !canSendWrites(userId) || waterQueue.hasPending(userId)
 }
 
 /** Logs a drink, queueing it when the server can't be reached; throws only when the server refused it or failed without storing it. */

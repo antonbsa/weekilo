@@ -26,16 +26,14 @@ function row(
 }
 
 function read(input: Partial<PayloadInput> = {}) {
-  return JSON.parse(
-    weeklySummaryPayload({
-      language: "pt-BR",
-      previousWeightKg: 72.8,
-      progress: { secondary: [], weight: row("weight", "on_pace") },
-      units: { length: "cm", weight: "kg" },
-      week: { weekEndDate: "2026-11-29", weekStartDate: "2026-11-23" },
-      ...input,
-    }),
-  ) as { body: string; title: string; type: string }
+  return weeklySummaryPayload({
+    language: "pt-BR",
+    previousWeightKg: 72.8,
+    progress: { secondary: [], weight: row("weight", "on_pace") },
+    units: { length: "cm", weight: "kg" },
+    week: { weekEndDate: "2026-11-29", weekStartDate: "2026-11-23" },
+    ...input,
+  })
 }
 
 const withWeight = (status: GoalStatusKind) => ({

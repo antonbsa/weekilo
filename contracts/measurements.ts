@@ -1,5 +1,6 @@
 import * as z from "zod"
 
+import { ErrorParams } from "./http"
 import { isDateOnly } from "../domain/date"
 import { isJointPainLevel, recordedJointPain } from "../domain/joints"
 import {
@@ -153,10 +154,27 @@ export const MeasurementListQuery = z.object({
 export type MeasurementListQuery = z.input<typeof MeasurementListQuery>
 
 /** One invalid cell of an import file; `row` counts records with the header as row 1 and `column` is the header as written in the file. */
+/** Why the importer refused a cell or a row; the web has the text of each in its catalogs. */
+export const CsvRowErrorCode = z.enum([
+  "DATE_INVALID",
+  "DATE_REPEATED",
+  "DATE_REQUIRED",
+  "FLAG_INVALID",
+  "INTEGER_OUT_OF_RANGE",
+  "NUMBER_INVALID",
+  "OUT_OF_RANGE",
+  "ROW_TOO_SHORT",
+  "TIMESTAMP_INVALID",
+  "WEIGHT_REQUIRED",
+])
+export type CsvRowErrorCode = z.infer<typeof CsvRowErrorCode>
+
 export const CsvImportRowError = z.strictObject({
+  code: CsvRowErrorCode,
   column: z.string(),
-  /** "Reason. Hint." The import preview titles a group with the reason and shows the hint below it. */
+  /** TODO: drop in the release after v0.12.0; an open tab of an older web build shows it (ADR 0078). */
   message: z.string(),
+  params: ErrorParams.optional(),
   row: z.number(),
   value: z.string(),
 })

@@ -10,7 +10,7 @@ import {
   validateForm,
   EMPTY_FORM,
   type FormValues,
-} from "../../apps/web/src/lib/measurement-form"
+} from "../../apps/web/src/routes/registration/lib/measurement-form"
 import {
   METRIC_UNITS,
   fromDisplayValue,

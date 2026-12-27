@@ -22,7 +22,7 @@ import {
   pickedJoints,
   withJointPain,
   withJointPicked,
-} from "@/lib/measurement-form"
+} from "@/routes/registration/lib/measurement-form"
 import {
   ScaleField,
   type ScaleOption,

@@ -1,5 +1,4 @@
-// Must match REMINDER_TAG in public/service-worker.js.
-const REMINDER_TAG = "daily-reminder"
+import { DAILY_REMINDER_TAG } from "@domain/reminder"
 
 type ReminderNavigator = {
   // lib.dom doesn't declare the Badging API yet.
@@ -27,7 +26,7 @@ export async function clearReminderOnceLogged(
 async function closeReminderNotifications(nav: ReminderNavigator) {
   const registration = await nav.serviceWorker?.getRegistration()
   const notifications =
-    (await registration?.getNotifications({ tag: REMINDER_TAG })) ?? []
+    (await registration?.getNotifications({ tag: DAILY_REMINDER_TAG })) ?? []
 
   for (const notification of notifications) {
     notification.close()

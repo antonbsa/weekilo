@@ -77,6 +77,22 @@ describe("formatApiErrorMessage", () => {
     ).toBe("Informe um ritmo semanal de pelo menos 0,01 kg.")
   })
 
+  it.each([
+    ["en", "Use a name of 1 to 30 characters and 10 to 3,000 ml."],
+    ["pt-BR", "Use um nome de 1 a 30 caracteres e de 10 a 3.000 ml."],
+    ["es", "Usa un nombre de 1 a 30 caracteres y de 10 a 3000 ml."],
+  ] as const)("states the container limits the API sent, in %s", (...args) => {
+    const [language, action] = args
+
+    expect(
+      resolveErrorText(language, "INVALID_WATER_CONTAINER", {
+        maxLength: 30,
+        maxMl: 3000,
+        minMl: 10,
+      }).action,
+    ).toBe(action)
+  })
+
   it("uses the singular text for one invalid CSV row", () => {
     expect(
       resolveErrorText("pt-BR", "CSV_INVALID_ROWS", { count: 1 }).message,

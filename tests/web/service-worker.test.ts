@@ -112,14 +112,20 @@ describe("service worker", () => {
     expect(clients.claim).toHaveBeenCalled()
   })
 
-  it("shows the payload's title and body with the fixed tag", async () => {
-    const { dispatch, showNotification } = await loadWorker()
+  // A reminder sent before the type existed, or by a later API with one this worker doesn't know.
+  it.each([
+    ["the daily type", { type: "daily" }],
+    ["no type", {}],
+    ["an unknown type", { type: "toString" }],
+  ])("shows a payload with %s as the daily reminder", async (_, type) => {
+    const { dispatch, self, showNotification } = await loadWorker()
 
     await dispatch(
       "push",
-      pushEvent(jsonData({ body: "Corpo", title: "Weekilo" })),
+      pushEvent(jsonData({ body: "Corpo", title: "Weekilo", ...type })),
     )
 
+    expect(self.navigator.setAppBadge).toHaveBeenCalledWith(1)
     expect(showNotification).toHaveBeenCalledWith(
       "Weekilo",
       expect.objectContaining({ body: "Corpo", tag: "daily-reminder" }),

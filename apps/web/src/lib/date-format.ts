@@ -1,4 +1,5 @@
 import type { Language } from "@contracts/auth"
+import { isDateOnly } from "@domain/date"
 import { INTL_LOCALES } from "@/lib/language"
 
 type DateFormatOptions = Omit<Intl.DateTimeFormatOptions, "timeZone">
@@ -229,17 +230,7 @@ export function formatRowDate(language: Language, value: string): string {
 
 /** Accepts only a real ISO date that is not in the future. */
 export function isPastOrTodayIsoDate(value: string | null): value is string {
-  if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false
-  }
-
-  const parsed = new Date(`${value}T00:00:00.000Z`)
-
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value &&
-    value <= getTodayIsoDate()
-  )
+  return isDateOnly(value) && value <= getTodayIsoDate()
 }
 
 /** The date Entry shows for the address's `date`: today when it is missing, invalid or in the future. */

@@ -6,7 +6,7 @@ import {
   getMeasurementByDate,
   saveMeasurementByDate,
 } from "@/api/measurements"
-import { isConfirmedSessionUser } from "@/api/auth"
+import { canSendWrites, isConfirmedSessionUser } from "@/api/auth"
 import {
   invalidateMeasurementData,
   queryKeys,
@@ -92,9 +92,14 @@ function cachedBase(queryClient: QueryClient, date: string): OutboxBase | null {
   return item ? { id: item.id, updatedAt: item.updatedAt } : null
 }
 
-/** A write goes through the outbox when the device is offline, or when the date already has a queued change that a direct write would overtake. */
-export function shouldQueueWrite(date: string): boolean {
-  return !navigator.onLine || outbox.get(date) !== undefined
+/** A write goes through the outbox when it can't leave the device yet, or when the date already has a queued change that a direct write would overtake. */
+export function shouldQueueWrite(
+  queryClient: QueryClient,
+  date: string,
+): boolean {
+  return (
+    !canSendWrites(sessionUserId(queryClient)) || outbox.get(date) !== undefined
+  )
 }
 
 function syncInBackground(queryClient: QueryClient) {

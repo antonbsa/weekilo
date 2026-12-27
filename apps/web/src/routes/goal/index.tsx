@@ -44,12 +44,12 @@ import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
+import { goalErrorParams } from "@/lib/goal-error"
 import {
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
   earliestStart,
   emptyGoalForm,
-  goalErrorParams,
   goalStartHint,
   goalToForm,
   isGoalDirty,
@@ -59,14 +59,14 @@ import {
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
-} from "@/lib/goal-draft"
-import { goalField, secondaryTargets } from "@/lib/goal-fields"
+} from "@/routes/goal/lib/goal-draft"
+import { goalField, secondaryTargets } from "@/routes/goal/lib/goal-fields"
 import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
   startReferenceLabel,
-} from "@/lib/goal-preview"
+} from "@/routes/goal/lib/goal-preview"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   CalendarSheet,

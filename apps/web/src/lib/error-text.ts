@@ -3,7 +3,7 @@ import type { ErrorCode, ErrorParams } from "@contracts/http"
 import { ApiError } from "@errors"
 import { formatDisplayDateFromIso } from "@/lib/date-format"
 import { hasMessage, translate, type MessageKey } from "@domain/messages"
-import { formatInputNumber } from "@/lib/number-format"
+import { formatDisplayNumber, formatInputNumber } from "@/lib/number-format"
 
 type ErrorText = { action: string; message: string }
 
@@ -51,7 +51,7 @@ export type EveryErrorCodeHasText = Assert<
 >
 
 /** Params arrive raw and locale-neutral; the text shows numbers in the language's decimal notation, dates in its order and metrics by their catalog name. */
-function formatParams(
+export function formatErrorParams(
   language: Language,
   params: ErrorParams,
 ): Record<string, string | number> {
@@ -59,6 +59,10 @@ function formatParams(
     Object.entries(params).map(([key, value]) => {
       if (key === "count" && typeof value === "number") {
         return [key, value]
+      }
+
+      if ((key === "minMl" || key === "maxMl") && typeof value === "number") {
+        return [key, formatDisplayNumber(language, value)]
       }
 
       if (typeof value === "number") {
@@ -90,7 +94,7 @@ export function resolveErrorText(
   const prefix = known ? `error.${code}` : "error.GENERIC_ERROR"
   // The server states weights in kg; the web passes `unit` when it shows another one.
   const formatted = known
-    ? { unit: "kg", ...formatParams(language, params) }
+    ? { unit: "kg", ...formatErrorParams(language, params) }
     : {}
 
   return {

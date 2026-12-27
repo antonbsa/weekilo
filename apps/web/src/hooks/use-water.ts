@@ -22,7 +22,6 @@ import { isNetworkError } from "@/api/client"
 import { queryKeys } from "@/api/query-keys"
 import { undoWaterLog, writeWaterLog } from "@/api/water-queue-store"
 import { useOnlineStatus } from "@/hooks/use-online-status"
-import { useUpdateProfile } from "@/hooks/use-session-user"
 import { useWaterQueueEntries } from "@/hooks/use-water-queue"
 import { toIsoDate } from "@/lib/date-format"
 import { newUuid } from "@/lib/uuid"
@@ -162,15 +161,5 @@ export function useDeleteWaterLog(
   return useMutation({
     ...options,
     mutationFn: (log: DeviceWaterLog) => undoWaterLog(queryClient, log),
-  })
-}
-
-/** Saves the Water profile fields; turning Water on creates the first container, so the water queries refresh. */
-export function useSaveWaterSettings() {
-  const queryClient = useQueryClient()
-
-  return useUpdateProfile({
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.water }),
   })
 }

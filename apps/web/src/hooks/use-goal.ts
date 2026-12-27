@@ -16,7 +16,9 @@ import {
 import { queryKeys } from "@/api/query-keys"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
+import { useUnits } from "@/hooks/use-units"
 import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatGoalSaveError } from "@/lib/goal-error"
 
 /** The current goal response, shared by every screen that reads it. */
 export function useGoal() {
@@ -43,6 +45,7 @@ export function useSaveGoal() {
   const queryClient = useQueryClient()
   const { language, t } = useLanguage()
   const toast = useToast()
+  const units = useUnits()
 
   return useMutation({
     mutationFn: async (input: GoalInput) => {
@@ -52,7 +55,8 @@ export function useSaveGoal() {
 
       return goal
     },
-    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onError: (error) =>
+      toast.showError(formatGoalSaveError(language, error, units)),
     onSuccess: () => toast.showSuccess(t("goal.saved")),
   })
 }

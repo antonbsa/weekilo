@@ -1,10 +1,11 @@
 import type { Language } from "@contracts/auth"
+import { bandAround } from "@domain/goal"
 import type { Translate } from "@domain/messages"
 import { formatDayMonth } from "@/lib/date-format"
 import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import { maskedDigitsToNumber } from "@/lib/numeric-mask"
-import { goalField } from "@/lib/goal-fields"
-import type { GoalFormState } from "@/lib/goal-draft"
+import { goalField } from "@/routes/goal/lib/goal-fields"
+import type { GoalFormState } from "@/routes/goal/lib/goal-draft"
 import { numericField, type NumericField } from "@/lib/numeric-field"
 import {
   METRIC_UNITS,
@@ -31,9 +32,14 @@ export function maintainBandHint(
     state.type !== "maintain" ||
     currentWeightKg === null ||
     target === null ||
-    tolerance === null ||
-    Math.abs(currentWeightKg - target) <= tolerance
+    tolerance === null
   ) {
+    return null
+  }
+
+  const { max, min } = bandAround(target, tolerance)
+
+  if (currentWeightKg >= min && currentWeightKg <= max) {
     return null
   }
 

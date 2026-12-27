@@ -6,15 +6,13 @@ import { LANGUAGES } from "../../domain/language"
 type PayloadInput = Parameters<typeof waterNotificationPayload>[0]
 
 function body(input: Partial<PayloadInput> = {}) {
-  const payload = waterNotificationPayload({
+  return waterNotificationPayload({
     containerMl: 1100,
     containerName: "Bottle",
     language: "en",
     shortfallMl: 1637,
     ...input,
-  })
-
-  return (JSON.parse(payload) as { body: string }).body
+  }).body
 }
 
 describe("waterNotificationPayload", () => {

@@ -1,32 +1,31 @@
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle"
-import { useQueryClient } from "@tanstack/react-query"
 
-import { createFallbackApiError } from "@/api/client"
-import { outbox, retryFailedChange } from "@/api/outbox-store"
-import { waterQueue } from "@/api/water-queue-store"
+import { createFallbackApiError } from "@errors"
 import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
-import { useOutboxEntries } from "@/hooks/use-outbox"
+import { useFailedChange, useOutboxEntries } from "@/hooks/use-outbox"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
-import { useWaterQueueEntries } from "@/hooks/use-water-queue"
+import {
+  useDiscardWaterChange,
+  useWaterQueueEntries,
+} from "@/hooks/use-water-queue"
 import { formatDayMonth } from "@/lib/date-format"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { formatDisplayNumber } from "@/lib/number-format"
 import type { OutboxEntry } from "@/lib/outbox"
 import type { WaterQueueEntry } from "@/lib/water-queue"
-import type { ErrorCode } from "@contracts/http"
 
 function FailedChange({ entry }: { entry: OutboxEntry }) {
   const { language, t } = useLanguage()
-  const queryClient = useQueryClient()
+  const { discard, retry } = useFailedChange(entry.date)
   const toast = useToast()
   const { openPage } = useTabNavigate()
   const date = formatDayMonth(language, entry.date)
 
   async function reapply() {
     try {
-      await retryFailedChange(queryClient, entry.date)
+      await retry()
     } catch {
       toast.showError(t("sync.failed.reapplyError"))
     }
@@ -62,11 +61,7 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
             {t("sync.failed.edit")}
           </Button>
         )}
-        <Button
-          onClick={() => outbox.discard(entry.date)}
-          type="button"
-          variant="plain"
-        >
+        <Button onClick={discard} type="button" variant="plain">
           {t("sync.failed.discard")}
         </Button>
       </div>
@@ -76,6 +71,7 @@ function FailedChange({ entry }: { entry: OutboxEntry }) {
 
 function FailedWaterChange({ entry }: { entry: WaterQueueEntry }) {
   const { language, t } = useLanguage()
+  const discard = useDiscardWaterChange()
 
   return (
     <div
@@ -95,16 +91,12 @@ function FailedWaterChange({ entry }: { entry: WaterQueueEntry }) {
         {entry.errorCode
           ? formatApiErrorMessage(
               language,
-              createFallbackApiError(entry.errorCode as ErrorCode),
+              createFallbackApiError(entry.errorCode),
             )
           : null}
       </p>
       <div className="flex">
-        <Button
-          onClick={() => waterQueue.discard(entry.id)}
-          type="button"
-          variant="plain"
-        >
+        <Button onClick={() => discard(entry.id)} type="button" variant="plain">
           {t("sync.failed.discard")}
         </Button>
       </div>

@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 
-import { outbox } from "@/api/outbox-store"
+import { outbox, retryFailedChange } from "@/api/outbox-store"
 import { profileQueue } from "@/api/profile-queue-store"
 import { waterQueue } from "@/api/water-queue-store"
 import { useSessionUser } from "@/hooks/use-session-user"
@@ -21,6 +22,16 @@ export function useOutboxEntries(): readonly OutboxEntry[] {
 /** The queued change of one date, if any. */
 export function useOutboxEntry(date: string): OutboxEntry | undefined {
   return useOutboxEntries().find((entry) => entry.date === date)
+}
+
+/** The ways out of a date's failed change: `retry` puts it back in the queue and throws when the server can't be asked, `discard` drops it. */
+export function useFailedChange(date: string) {
+  const queryClient = useQueryClient()
+
+  return {
+    discard: () => outbox.discard(date),
+    retry: () => retryFailedChange(queryClient, date),
+  }
 }
 
 /** How many queued changes wait for a sign-in, whoever queued them; the login screen shows it. */

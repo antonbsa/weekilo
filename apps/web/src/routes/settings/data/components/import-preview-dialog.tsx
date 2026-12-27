@@ -22,7 +22,6 @@ import { useLanguage } from "@/hooks/use-language"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { formatDisplayDateFromIso } from "@/lib/date-format"
 import {
-  describeImportErrorGroup,
   getImportAction,
   groupImportErrors,
 } from "@/routes/settings/data/lib/csv-import-summary"
@@ -36,7 +35,7 @@ type ImportPreviewDialogProps = {
 
 type Detail = {
   items: Array<{ key: string; label: string; value?: string }>
-  subtitle: string
+  subtitle: string | null
   title: string
 }
 
@@ -138,17 +137,15 @@ export function ImportPreviewDialog({
                   {t("settings.import.invalidRows.title")}
                 </h3>
                 <ul className="divide-y divide-border overflow-hidden rounded-lg bg-muted">
-                  {groupImportErrors(preview.invalidRows).map((group) => {
-                    const { hint, title } = describeImportErrorGroup(group)
-
-                    return (
-                      <li key={`${group.column}-${group.message}`}>
+                  {groupImportErrors(language, preview.invalidRows).map(
+                    ({ errors, hint, key, title }) => (
+                      <li key={key}>
                         <DetailRow
                           count={t("settings.import.rows", {
-                            count: group.errors.length,
+                            count: errors.length,
                           })}
                           detail={{
-                            items: group.errors.map((error, index) => ({
+                            items: errors.map((error, index) => ({
                               key: `${error.row}-${index}`,
                               label: t("settings.import.row", {
                                 row: error.row,
@@ -167,8 +164,8 @@ export function ImportPreviewDialog({
                           )}
                         </DetailRow>
                       </li>
-                    )
-                  })}
+                    ),
+                  )}
                 </ul>
               </section>
             )}

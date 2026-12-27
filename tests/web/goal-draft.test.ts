@@ -10,15 +10,15 @@ import {
   setGoalType,
   validateGoalForm,
   type GoalFormState,
-} from "../../apps/web/src/lib/goal-draft"
-import { goalField } from "../../apps/web/src/lib/goal-fields"
+} from "../../apps/web/src/routes/goal/lib/goal-draft"
+import { goalField } from "../../apps/web/src/routes/goal/lib/goal-fields"
 import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
   startReferenceLabel,
-} from "../../apps/web/src/lib/goal-preview"
-import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
+} from "../../apps/web/src/routes/goal/lib/goal-preview"
+import { goalTargetSummary } from "../../apps/web/src/routes/settings/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../domain/messages"
 import type { Goal } from "../../contracts/goals"
@@ -415,6 +415,19 @@ describe("validateGoalForm", () => {
       maintainBandHint("pt-BR", { ...maintain, toleranceDigits: "" }, 80, t),
     ).toBeNull()
     expect(maintainBandHint("pt-BR", maintain, null, t)).toBeNull()
+  })
+
+  it("has no band hint for a weight exactly on the edge", () => {
+    // 73.5 − 72.3 is 1.2000000000000028 in floating point.
+    const maintain = form({
+      toleranceDigits: "12",
+      type: "maintain",
+      weightDigits: "723",
+    })
+
+    expect(maintainBandHint("en", maintain, 73.5, t)).toBeNull()
+    expect(maintainBandHint("en", maintain, 71.1, t)).toBeNull()
+    expect(maintainBandHint("en", maintain, 73.6, t)).not.toBeNull()
   })
 
   it("flags a chosen pace left empty, while an empty secondary target is none", () => {

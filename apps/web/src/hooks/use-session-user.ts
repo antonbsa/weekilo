@@ -14,7 +14,7 @@ import type {
 } from "@contracts/auth"
 import { devLogin } from "@/api/auth"
 import { saveProfile } from "@/api/profile-queue-store"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
+import { queryKeys } from "@/api/query-keys"
 import { sessionQueryOptions } from "@/hooks/use-session"
 import {
   enabledMeasurementFields,
@@ -28,7 +28,7 @@ export function useSessionUser() {
   return useQuery(sessionQueryOptions)
 }
 
-/** Saves profile fields (queued while offline) and replaces the cached session user with the response; `options` add callbacks that outlive the component, unlike those of `mutate`. */
+/** Saves profile fields (queued while offline); stays pending until what they affect is refreshed. `options` add callbacks that outlive the component, unlike those of `mutate`. */
 export function useUpdateProfile<TContext = unknown>(
   options: Omit<
     UseMutationOptions<SessionUser, Error, UpdateProfileRequest, TContext>,
@@ -39,13 +39,8 @@ export function useUpdateProfile<TContext = unknown>(
 
   return useMutation({
     ...options,
-    mutationFn: async (update: UpdateProfileRequest) => {
-      const { user } = await saveProfile(queryClient, update)
-
-      queryClient.setQueryData(queryKeys.sessionUser, user)
-
-      return user
-    },
+    mutationFn: (update: UpdateProfileRequest) =>
+      saveProfile(queryClient, update),
   })
 }
 
@@ -74,24 +69,6 @@ export function useSaveLanguage(
   })
 }
 
-/** Saves the height; stays pending until the measurement queries are refreshed. */
-export function useSaveHeight() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (heightCm: number) => {
-      const { queued, user } = await saveProfile(queryClient, { heightCm })
-
-      queryClient.setQueryData(queryKeys.sessionUser, user)
-
-      // BMI on every screen comes from the height; a queued height refreshes it once sent.
-      if (!queued) {
-        await invalidateMeasurementData(queryClient)
-      }
-    },
-  })
-}
-
 /**
  * Returns a toggle that flips an optional measurement field in the cache at once and saves it in the background.
  * `onError` receives the failure of the latest save, after the field list reverted to the last confirmed one.
@@ -117,7 +94,7 @@ export function useToggleMeasurementField(onError: (error: unknown) => void) {
         queryClient,
         { measurementFields: next },
         AbortSignal.timeout(SAVE_TIMEOUT_MS),
-      ).then(({ user }) => user),
+      ),
     onError: (error, { save }) => {
       // A superseded failure stays silent: the later save carries its change.
       if (save !== latestSave.current) {
@@ -135,14 +112,10 @@ export function useToggleMeasurementField(onError: (error: unknown) => void) {
       )
       onError(error)
     },
-    onSuccess: (updated, { save }) => {
+    onSuccess: (updated) => {
       confirmedFields.current = updated.measurementFields
-
-      if (save === latestSave.current) {
-        queryClient.setQueryData(queryKeys.sessionUser, updated)
-      }
     },
-    // Saves run one after another so the server applies them in click order; only the latest one writes the cache.
+    // Saves run one after another so the server applies them in click order.
     scope: { id: "measurement-fields" },
   })
 

@@ -7,15 +7,24 @@ import {
 import { NavigationRoute, registerRoute } from "workbox-routing"
 
 import { resolveLanguage } from "@domain/language"
-import { DAILY_REMINDER_FALLBACK_BODY } from "@domain/reminder"
+import {
+  DAILY_REMINDER_FALLBACK_BODY,
+  DAILY_REMINDER_TAG,
+} from "@domain/reminder"
+import type { PushPayload } from "@contracts/push"
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { revision: string | null; url: string }>
 }
 
-const REMINDER_TAG = "daily-reminder"
-const WATER_TAG = "water-reminder"
-const WEEKLY_TAG = "weekly-summary"
+/** The tag of each notification that opens Home; any other payload is the daily reminder. */
+const HOME_TAGS: Record<Exclude<PushPayload["type"], "daily">, string> = {
+  water: "water-reminder",
+  weekly: "weekly-summary",
+}
+
+const opensHome = (type: unknown): type is keyof typeof HOME_TAGS =>
+  typeof type === "string" && Object.hasOwn(HOME_TAGS, type)
 
 // Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
 const SERVER_PATHS = [/^\/api\//, /^\/mcp/, /^\/import-format\.md$/]
@@ -36,7 +45,7 @@ self.addEventListener("activate", (event) => {
 })
 
 self.addEventListener("push", (event) => {
-  let data: { body?: unknown; title?: unknown; type?: unknown } | null = null
+  let data: Partial<Record<keyof PushPayload, unknown>> | null = null
 
   try {
     data = event.data ? event.data.json() : null
@@ -53,12 +62,8 @@ self.addEventListener("push", (event) => {
           resolveLanguage(null, self.navigator?.language)
         ]
 
-  const homeTag =
-    data?.type === "water"
-      ? WATER_TAG
-      : data?.type === "weekly"
-        ? WEEKLY_TAG
-        : null
+  const type = data?.type
+  const homeTag = opensHome(type) ? HOME_TAGS[type] : null
   const options = {
     badge: "/icons/icon-192.png",
     body,
@@ -76,7 +81,7 @@ self.addEventListener("push", (event) => {
       : Promise.all([
           self.registration.showNotification(title, {
             ...options,
-            tag: REMINDER_TAG,
+            tag: DAILY_REMINDER_TAG,
           }),
           setPendingBadge(),
         ]),
