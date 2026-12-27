@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
+
 ### Fixed
 
 - On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.

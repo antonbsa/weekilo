@@ -7,6 +7,7 @@ import {
   signedInSession,
   test,
   noEventDays,
+  highlightOf,
 } from "./fixtures"
 import type { Language } from "../../contracts/auth"
 
@@ -178,6 +179,7 @@ test("with a mouse, clicking a filled field selects nothing", async ({
     // Outlasts the deferred selection a touch screen makes.
     await page.waitForTimeout(300)
     expect(await selectedText(field)).toBe("")
+    await expect(highlightOf(field)).toHaveCount(0)
   }
 
   await capacity.press("Backspace")
@@ -341,31 +343,53 @@ test.describe("on a phone", () => {
     const { capacity, name } = await openContainer(page)
 
     await capacity.tap()
-    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await expect(highlightOf(capacity)).toBeVisible()
+    expect(await selectedText(capacity)).toBe("")
+    await expect(capacity).toHaveCSS("caret-color", "rgba(0, 0, 0, 0)")
     await name.tap()
     await expect.poll(() => selectedText(name)).toBe("Bottle")
+    await expect(highlightOf(capacity)).toHaveCount(0)
     await expect(capacity).toHaveValue("500")
 
     await page.keyboard.type("Flask")
     await expect(name).toHaveValue("Flask")
 
     await capacity.tap()
-    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await expect(highlightOf(capacity)).toBeVisible()
     await page.keyboard.type("750")
     await expect(capacity).toHaveValue("750")
+    await expect(highlightOf(capacity)).toHaveCount(0)
   })
 
-  test("a second tap drops the selection, so the value can be edited from its end", async ({
+  test("a second tap drops the highlight, so the value can be edited from its end", async ({
     page,
   }) => {
     const { capacity } = await openContainer(page)
 
     await capacity.tap()
-    await expect.poll(() => selectedText(capacity)).toBe("500")
+    await expect(highlightOf(capacity)).toBeVisible()
     await capacity.tap()
-    await expect.poll(() => selectedText(capacity)).toBe("")
+    await expect(highlightOf(capacity)).toHaveCount(0)
     await page.keyboard.press("Backspace")
     await expect(capacity).toHaveValue("50")
+    await page.keyboard.type("7")
+    await expect(capacity).toHaveValue("507")
+  })
+
+  test("delete clears a highlighted value, and the empty field shows no highlight", async ({
+    page,
+  }) => {
+    const { capacity, name } = await openContainer(page)
+
+    await capacity.tap()
+    await expect(highlightOf(capacity)).toBeVisible()
+    await page.keyboard.press("Backspace")
+    await expect(capacity).toHaveValue("")
+
+    await name.tap()
+    await capacity.tap()
+    await expect(capacity).toBeFocused()
+    await expect(highlightOf(capacity)).toHaveCount(0)
   })
 
   test("typing the digit already shown replaces it once, not on every digit", async ({
@@ -376,22 +400,38 @@ test.describe("on a phone", () => {
     await capacity.fill("5")
     await page.getByLabel("Name").tap()
     await capacity.tap()
-    await expect.poll(() => selectedText(capacity)).toBe("5")
+    await expect(highlightOf(capacity)).toBeVisible()
     await page.keyboard.type("50")
     await expect(capacity).toHaveValue("50")
   })
 
-  test("a form that opens on a filled field selects its value", async ({
+  test("a form that opens on a filled field highlights its value while it slides in", async ({
     page,
   }) => {
     await mockApi(page)
     await page.goto("/settings/water")
+    // Slow enough to look at the sheet mid-slide.
+    await page.addStyleTag({
+      content:
+        '[data-slot="form-sheet-content"][data-state="open"] { animation-duration: 3s !important; }',
+    })
     await page.getByRole("button", { name: /Daily target/ }).click()
 
     const target = page.getByRole("dialog").getByLabel("Daily target")
+    const highlight = highlightOf(target)
 
     await expect(target).toBeFocused()
-    await expect.poll(() => selectedText(target)).toBe("2500")
+    await expect(highlight).toBeVisible()
+    expect(await selectedText(target)).toBe("")
+
+    const offset = () =>
+      highlight.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top -
+          el.previousElementSibling!.getBoundingClientRect().top,
+      )
+
+    expect(await offset()).toBe(0)
   })
 
   test("a form sheet insets its header and fields 16px, with 16px between blocks", async ({
