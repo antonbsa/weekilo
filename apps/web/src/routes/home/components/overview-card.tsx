@@ -5,7 +5,7 @@ import { Link } from "react-router"
 import { Card } from "@/components/ui/card"
 import { linkClass } from "@/components/shell/auth-shell"
 import { cn } from "@/lib/utils"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatLoadErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
 import { MetricIcon } from "@/components/metric-icon"
 import { LoadError } from "@/components/load-error"
@@ -305,7 +305,7 @@ export function OverviewCard({ today }: { today: string }) {
         {failed ? (
           <LoadError
             className="border-t border-border pt-3"
-            message={formatApiErrorMessage(language, failure)}
+            message={formatLoadErrorMessage(language, failure)}
             onRetry={reload}
           />
         ) : overview === null ? (

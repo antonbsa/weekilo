@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { useLanguage } from "@/hooks/use-language"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatLoadErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -93,7 +93,7 @@ export function TrendsScreen() {
             <section>
               {state === "error" ? (
                 <LoadError
-                  message={formatApiErrorMessage(language, query.error)}
+                  message={formatLoadErrorMessage(language, query.error)}
                   onRetry={() => query.refetch()}
                 />
               ) : (

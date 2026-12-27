@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { GoalField } from "@domain/goal"
-import { formatApiErrorMessage, resolveErrorText } from "@/lib/error-text"
+import { formatLoadErrorMessage, resolveErrorText } from "@/lib/error-text"
 import type {
   Goal,
   GoalMetricValues,
@@ -126,7 +126,7 @@ export function GoalScreen() {
     >
       {goalQuery.isError ? (
         <LoadError
-          message={formatApiErrorMessage(language, goalQuery.error)}
+          message={formatLoadErrorMessage(language, goalQuery.error)}
           onRetry={() => goalQuery.refetch()}
         />
       ) : (

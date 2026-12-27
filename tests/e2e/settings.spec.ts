@@ -440,7 +440,7 @@ test("an export failure stays until dismissed with the full text", async ({
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
-  await expect(failure(page)).toContainText("Tente novamente.")
+  await expect(failure(page)).toContainText("Tente novamente em instantes.")
   await page.waitForTimeout(3500)
   await expect(failure(page)).toBeVisible()
 

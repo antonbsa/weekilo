@@ -99,15 +99,26 @@ export function resolveErrorText(
   }
 }
 
+function resolveApiError(language: Language, error: unknown): ErrorText {
+  return error instanceof ApiError
+    ? resolveErrorText(language, error.code, error.params)
+    : resolveErrorText(language, "GENERIC_ERROR")
+}
+
 /** What the UI shows for a failed request: the server's error or the request's fallback by code, the generic text for anything else. */
 export function formatApiErrorMessage(
   language: Language,
   error: unknown,
 ): string {
-  const { action, message } =
-    error instanceof ApiError
-      ? resolveErrorText(language, error.code, error.params)
-      : resolveErrorText(language, "GENERIC_ERROR")
+  const { action, message } = resolveApiError(language, error)
 
   return `${message} ${action}`
+}
+
+/** What a failed load says above its "Try again" button: only what failed, since the button is the way out. */
+export function formatLoadErrorMessage(
+  language: Language,
+  error: unknown,
+): string {
+  return resolveApiError(language, error).message
 }

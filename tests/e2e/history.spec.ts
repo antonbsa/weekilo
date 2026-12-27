@@ -321,7 +321,7 @@ test("a failed load shows the error with retry and keeps the height", async ({
 
   const alert = page.getByRole("alert")
 
-  await expect(alert).toContainText("Could not load the history.")
+  await expect(alert.locator("p")).toHaveText("Could not load the history.")
 
   const reserved = await page
     .getByRole("region", { name: "Week" })

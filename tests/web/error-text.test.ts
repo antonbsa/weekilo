@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   formatApiErrorMessage,
+  formatLoadErrorMessage,
   resolveErrorText,
 } from "../../apps/web/src/lib/error-text"
 import { ErrorCode } from "../../contracts/http"
@@ -104,6 +105,23 @@ describe("formatApiErrorMessage", () => {
   it("shows the generic text for an error that isn't an ApiError", () => {
     expect(formatApiErrorMessage("pt-BR", new Error("boom"))).toBe(GENERIC)
     expect(formatApiErrorMessage("pt-BR", undefined)).toBe(GENERIC)
+  })
+})
+
+describe("formatLoadErrorMessage", () => {
+  it("says only what failed, since a retry button sits below it", () => {
+    expect(
+      formatLoadErrorMessage(
+        "pt-BR",
+        createFallbackApiError("LOAD_HISTORY_FAILED"),
+      ),
+    ).toBe("Não foi possível carregar o histórico.")
+    expect(formatLoadErrorMessage("en", apiError("INTERNAL_ERROR"))).toBe(
+      "Unexpected internal error.",
+    )
+    expect(formatLoadErrorMessage("en", new Error("boom"))).toBe(
+      "Could not complete the action.",
+    )
   })
 })
 

@@ -1,4 +1,4 @@
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatLoadErrorMessage } from "@/lib/error-text"
 import { useLanguage } from "@/hooks/use-language"
 import { useWeeklyDashboardQuery } from "@/hooks/use-measurements"
 import type { WeeklyDashboard } from "@contracts/dashboard"
@@ -21,7 +21,7 @@ export function useWeeklyDashboard(): {
     dashboard: query.data ?? null,
     message:
       status === "error" && query.error
-        ? formatApiErrorMessage(language, query.error)
+        ? formatLoadErrorMessage(language, query.error)
         : null,
     status,
   }

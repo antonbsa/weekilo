@@ -1,4 +1,4 @@
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { useLanguage } from "@/hooks/use-language"
 import { useHistoryWeeksQuery } from "@/hooks/use-measurements"
 import { useMemo } from "react"
@@ -55,7 +55,7 @@ export function useHistoryWeeks(): {
         : null,
       message:
         status === "error" && query.error
-          ? formatApiErrorMessage(language, query.error)
+          ? formatLoadErrorMessage(language, query.error)
           : null,
       status,
       weeks,

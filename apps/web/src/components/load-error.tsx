@@ -2,7 +2,7 @@ import { Button } from "@/components/busy-button"
 import { useLanguage } from "@/hooks/use-language"
 import { cn } from "@/lib/utils"
 
-/** A failed load: the message with "Try again" under it. */
+/** A failed load: the message, from `formatLoadErrorMessage`, with "Try again" under it. */
 export function LoadError({
   className,
   message,

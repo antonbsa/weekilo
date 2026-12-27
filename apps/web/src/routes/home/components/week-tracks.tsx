@@ -18,7 +18,7 @@ import { useSessionUser } from "@/hooks/use-session-user"
 import { useUnits } from "@/hooks/use-units"
 import { WEEKLY_TARGET_DAYS } from "@/lib/dashboard-summary"
 import { formatWeekRange } from "@/lib/date-format"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatLoadErrorMessage } from "@/lib/error-text"
 import { EVENT_METRICS } from "@/lib/event-bars"
 import {
   enabledMeasurementFields,
@@ -94,7 +94,7 @@ export function WeekTracks({
     dashboard === null && error !== null
       ? error
       : points === undefined && trends.isError
-        ? formatApiErrorMessage(language, trends.error)
+        ? formatLoadErrorMessage(language, trends.error)
         : null
 
   return (
