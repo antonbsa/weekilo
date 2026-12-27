@@ -23,7 +23,8 @@ export default defineConfig({
   webServer: {
     // Each test opens a cold browser context, which loads ~86 unbundled modules from `vite serve` but 3 files from the build.
     command: `npm --workspace @weekilo/web exec -- vite build && npm --workspace @weekilo/web exec -- vite preview --host localhost --port ${webPort} --strictPort`,
-    reuseExistingServer: true,
+    // A reused server may be another worktree's build, so a busy port fails the run instead.
+    reuseExistingServer: false,
     url: webBaseUrl,
   },
   use: {
