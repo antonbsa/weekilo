@@ -1524,7 +1524,7 @@ test("canceling Entry opened from Settings restores the Settings position", asyn
 }) => {
   await mockApi(page)
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { item: null, previous: null }),
+    json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404),
   )
 
   const position = await openScrolledSettings(page)
