@@ -81,7 +81,7 @@ export function ImportPreviewDialog({
                 : t("settings.import.noValid")}
             </p>
 
-            <dl className="grid grid-cols-4 gap-2">
+            <dl className="grid grid-cols-2 gap-2">
               <Count
                 label={t("settings.import.countCreated")}
                 value={preview.counts.created}
@@ -203,7 +203,7 @@ export function ImportPreviewDialog({
 
 function Count({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-muted px-1 py-2 text-center">
+    <div className="rounded-lg bg-muted px-3 py-2 text-center">
       <dd className="text-xl font-semibold">{value}</dd>
       <dt className="text-xs text-muted-foreground">{label}</dt>
     </div>
@@ -227,7 +227,7 @@ function DetailRow({
       <SheetTrigger asChild>
         {/* eslint-disable-next-line no-restricted-syntax -- the preview's detail row has its own padding, pressed state and text sizes */}
         <button
-          className="flex min-h-control w-full items-center gap-2 px-3 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-border"
+          className="flex min-h-control w-full items-center gap-2 px-3 py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-border"
           type="button"
         >
           <span className="flex min-w-0 flex-1 flex-col">{children}</span>

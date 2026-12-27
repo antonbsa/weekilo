@@ -598,6 +598,24 @@ test("a file without invalid rows offers Importar", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("the import counts fit their tiles on a phone", async ({ page }) => {
+  await page.setViewportSize({ height: 844, width: 320 })
+  await mockApi(page)
+  await mockPreview(page)
+  await page.goto("/settings/data")
+  await importCsv(page)
+
+  const tiles = dialog(page).locator("dl > div")
+
+  await expect(tiles).toHaveCount(4)
+
+  for (const tile of await tiles.all()) {
+    expect(await tile.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    )
+  }
+})
+
 test("the write action is hidden when no row would be written", async ({
   page,
 }) => {
