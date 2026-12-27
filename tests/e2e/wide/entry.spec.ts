@@ -14,6 +14,7 @@ import {
   signedInEnglishSession,
   test,
 } from "../fixtures"
+import { expectHoverAnswer, expectNoHoverAnswer } from "../hover"
 import { expectEntryLoaded, openEntry } from "../open-entry"
 
 // Headless Chromium hides the scrollbar a desktop draws, which takes width from the page.
@@ -701,48 +702,6 @@ test("a focused or invalid field is never hidden behind the header", async ({
 })
 
 test.describe("hover", () => {
-  // Cuts the transitions, so a computed style is already the hovered one.
-  test.use({ contextOptions: { reducedMotion: "reduce" } })
-
-  const nextFrame = (page: Page) =>
-    page.evaluate(
-      () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        ),
-    )
-
-  /** What a hover may change: a control's fill and border, and the fill drawn behind a row. */
-  const paintOf = (target: Locator) =>
-    target.evaluate((element) => {
-      const { backgroundColor, borderColor } = getComputedStyle(element)
-      const behind = getComputedStyle(element, "::before").backgroundColor
-
-      return `${backgroundColor} | ${borderColor} | ${behind}`
-    })
-
-  async function restingPaint(target: Locator) {
-    await target.page().mouse.move(0, 0)
-    await nextFrame(target.page())
-
-    return paintOf(target)
-  }
-
-  async function expectHoverAnswer(target: Locator) {
-    const resting = await restingPaint(target)
-
-    await target.hover()
-    await expect.poll(() => paintOf(target)).not.toBe(resting)
-  }
-
-  async function expectNoHoverAnswer(target: Locator) {
-    const resting = await restingPaint(target)
-
-    await target.hover({ force: true })
-    await nextFrame(target.page())
-    expect(await paintOf(target)).toBe(resting)
-  }
-
   const scale = (page: Page) => page.getByRole("radiogroup", { name: "Mood" })
 
   test("buttons and scale options answer", async ({ page }) => {
