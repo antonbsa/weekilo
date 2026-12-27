@@ -366,6 +366,25 @@ test("fits the picker and all six rows at 320px without horizontal scroll", asyn
   ).toBe(true)
 })
 
+test("keeps the metric and period when the screen opens again", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/trends")
+  await pickMetric(page, "Body fat")
+  await period(page, "90d").click()
+
+  await page.getByRole("link", { name: "Settings" }).click()
+  await expect(picker(page)).toHaveCount(0)
+  await page.getByRole("link", { name: "Trends" }).click()
+  await expect(picker(page)).toHaveAccessibleName("Metric: Body fat")
+  await expect(period(page, "90d")).toBeChecked()
+
+  await page.reload()
+  await expect(picker(page)).toHaveAccessibleName("Metric: Body fat")
+  await expect(period(page, "90d")).toBeChecked()
+})
+
 test("notes a history shorter than the period", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/trends")

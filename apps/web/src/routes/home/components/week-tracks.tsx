@@ -35,6 +35,7 @@ import {
   type TrendSelection,
   type TrendUnit,
 } from "@/lib/trend-metrics"
+import { getTrendPeriod, saveTrendPeriod } from "@/lib/trend-view"
 import { cn } from "@/lib/utils"
 import { DayRail } from "@/routes/home/components/day-rail"
 import { EventTrack } from "@/routes/home/components/event-track"
@@ -137,7 +138,7 @@ function WeekTracksCard({
   const enabled = enabledMeasurementFields(useSessionUser().data)
   const entries = useOutboxEntries()
   const [expanded, setExpanded] = useState(initialMetric)
-  const [period, setPeriod] = useState<TrendPeriod>("90")
+  const [period, setPeriod] = useState(() => getTrendPeriod("90"))
   const [unit, setUnit] = useState<TrendUnit>("%")
   const cardRef = useRef<HTMLElement | null>(null)
   const railRef = useRef<HTMLDivElement | null>(null)
@@ -167,6 +168,10 @@ function WeekTracksCard({
     : null
   const modeOf = (key: TrendSelection): TrackMode =>
     open === null ? "row" : open === key ? "open" : "dim"
+  const choosePeriod = (next: TrendPeriod) => {
+    setPeriod(next)
+    saveTrendPeriod(next)
+  }
   const toggle = (key: TrendSelection) => setExpanded(open === key ? null : key)
   const { current = null, previous = null } = dashboard ?? {}
   const hasPendingChange =
@@ -339,7 +344,7 @@ function WeekTracksCard({
             <div className="w-periods whitespace-nowrap">
               <ChoiceControl
                 label={t("trends.period")}
-                onChange={setPeriod}
+                onChange={choosePeriod}
                 options={TREND_PERIODS.map((item) => ({
                   label: t(item.labelKey),
                   value: item.value,

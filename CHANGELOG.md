@@ -27,6 +27,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- Trends remembers the metric and period you picked, and Home on a computer remembers the period.
 - In the CSV import preview on a phone, the counts no longer spill out of their boxes and long rows have room around the text.
 - Errors, buttons that delete or end something, and the current item of the computer sidebar are easier to read, with more contrast.
 - When water, its containers or your API tokens fail to load, there is a "Try again" button, and the message in Home's water card is no longer cut off.

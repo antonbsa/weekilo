@@ -16,6 +16,12 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "@/lib/trend-metrics"
+import {
+  getTrendMetricChoice,
+  getTrendPeriod,
+  saveTrendMetricChoice,
+  saveTrendPeriod,
+} from "@/lib/trend-view"
 import { Card } from "@/components/ui/card"
 import {
   Select,
@@ -43,7 +49,7 @@ import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 export function TrendsScreen() {
   const { language, t } = useLanguage()
-  const [selected, setSelection] = useState<TrendSelection>("weightKg")
+  const [selected, setSelection] = useState(getTrendMetricChoice)
   const [selectedJoint, setJoint] = useState<JointKey | typeof ALL_JOINTS>(
     ALL_JOINTS,
   )
@@ -63,7 +69,17 @@ export function TrendsScreen() {
       ? selectedJoint
       : ALL_JOINTS
   const [unit, setUnit] = useState<TrendUnit>("%")
-  const [period, setPeriod] = useState<TrendPeriod>("30")
+  const [period, setPeriod] = useState(() => getTrendPeriod("30"))
+
+  function chooseMetric(next: TrendSelection) {
+    setSelection(next)
+    saveTrendMetricChoice(next)
+  }
+
+  function choosePeriod(next: TrendPeriod) {
+    setPeriod(next)
+    saveTrendPeriod(next)
+  }
 
   useRefreshOnResume(() => {
     query.refetch()
@@ -134,7 +150,7 @@ export function TrendsScreen() {
       <div className="grid gap-3">
         <TrendMetricSheet
           enabledFields={enabledFields}
-          onSelect={setSelection}
+          onSelect={chooseMetric}
           points={points}
           selection={selection}
           unit={unit}
@@ -171,7 +187,7 @@ export function TrendsScreen() {
 
         <ChoiceControl
           label={t("trends.period")}
-          onChange={setPeriod}
+          onChange={choosePeriod}
           options={TREND_PERIODS.map((item) => ({
             label: t(item.labelKey),
             value: item.value,
