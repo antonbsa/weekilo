@@ -193,9 +193,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Source**: [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0076](../decisions/0076-hold-every-queueable-write-until-the-session-is-confirmed.md)
 - **Check**: none
 - **Revisit when**: a fourth kind of write has to work offline.
-- **Exceptions**:
-  - `apps/web/src/api/outbox-store.ts`: sends a direct write before the confirmation, until [#352](https://github.com/antonbsa/weekilo/issues/352).
-  - `apps/web/src/api/profile-queue-store.ts`: does the same, until [#352](https://github.com/antonbsa/weekilo/issues/352).
+- **Exceptions**: none
 
 ## API responses outlive a deploy
 

@@ -13,6 +13,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- A day or a setting saved right after opening the app waits until the app knows which account is signed in, so it can't land in another account used on the same device.
 - On a computer or a tablet in landscape, names no longer move on Home when the week's charts finish loading.
 - On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.
 

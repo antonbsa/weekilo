@@ -28,6 +28,10 @@ let confirmedUserId: string | null = null
 export const isConfirmedSessionUser = (userId: string) =>
   userId === confirmedUserId
 
+/** Whether a write by `userId` may leave the device: before the server names the user, the cookie may belong to someone else (ADR 0076). */
+export const canSendWrites = (userId: string) =>
+  navigator.onLine && isConfirmedSessionUser(userId)
+
 /**
  * The signed-in user, or null when the server says there is no live session (401).
  * A network error or any other failed answer throws: the server did not end the session, so the app keeps the user it has.

@@ -5,7 +5,11 @@ import { ApiError } from "@errors"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { isValidWaterWindow } from "@domain/water"
 import type { SessionUser, UpdateProfileRequest } from "@contracts/auth"
-import { isConfirmedSessionUser, updateProfile } from "@/api/auth"
+import {
+  canSendWrites,
+  isConfirmedSessionUser,
+  updateProfile,
+} from "@/api/auth"
 import { createFallbackApiError, isNetworkError } from "@/api/client"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import {
@@ -69,6 +73,11 @@ async function send(queryClient: QueryClient, userId: string) {
     if ("heightCm" in sent.patch) {
       await invalidateMeasurementData(queryClient)
     }
+
+    // An edit made while this one was on its way has no other trigger until the next open, resume or reconnect.
+    if (profileQueue.getSnapshot()) {
+      await send(queryClient, userId)
+    }
   } catch (error) {
     // A refusal never succeeds on replay: the server's profile wins. A 401, a network error or a 5xx stays queued for the next open, resume or reconnect.
     if (
@@ -106,9 +115,26 @@ function assertWaterWindow(user: SessionUser) {
   }
 }
 
+/** Waits for the server to name `userId`, joining the session check already on its way; throws when it doesn't. */
+async function requireConfirmedSession(
+  queryClient: QueryClient,
+  userId: string,
+) {
+  if (!isConfirmedSessionUser(userId)) {
+    await queryClient.refetchQueries(
+      { queryKey: queryKeys.sessionUser },
+      { cancelRefetch: false },
+    )
+  }
+
+  if (!canSendWrites(userId)) {
+    throw createFallbackApiError("SAVE_PROFILE_FAILED")
+  }
+}
+
 /**
- * Saves profile fields. Offline, or behind edits already queued, or after a network error, the edit is queued, applied to the cached user and sent on reconnect.
- * Turning Water on for the first time is never queued. `queued` tells the caller the server has not seen it yet.
+ * Saves profile fields. Offline, before the session is confirmed, or behind edits already queued, or after a network error, the edit is queued, applied to the cached user and sent on reconnect.
+ * Turning Water on for the first time is never queued: it waits for the confirmation instead. `queued` tells the caller the server has not seen it yet.
  */
 export async function saveProfile(
   queryClient: QueryClient,
@@ -121,7 +147,13 @@ export async function saveProfile(
     queryKeys.sessionUser,
   )
 
+  if (!cached) {
+    throw new Error("No signed-in user to save the profile for")
+  }
+
   if (needsServerAnswer(update, cached)) {
+    await requireConfirmedSession(queryClient, cached.id)
+
     try {
       const user = await updateProfile(update, signal)
 
@@ -133,7 +165,7 @@ export async function saveProfile(
     }
   }
 
-  if (navigator.onLine && !profileQueue.getSnapshot()) {
+  if (canSendWrites(cached.id) && !profileQueue.getSnapshot()) {
     try {
       return { queued: false, user: await updateProfile(update, signal) }
     } catch (error) {
@@ -141,10 +173,6 @@ export async function saveProfile(
         throw error
       }
     }
-  }
-
-  if (!cached) {
-    throw new Error("No signed-in user to save the profile for")
   }
 
   const next = { ...cached, ...update }
