@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-/** The water card's frame: the glass on the left, the title row, total, pace and buttons on the right. The loaded, loading and error cards all fill it, so none moves what is below when another replaces it. */
+/** The water card's frame. The glass takes the height the card gets beside the overview; once `tall`, the title and the buttons span the card above and below it. The loaded, loading and error cards all fill it, so none moves what is below when another replaces it. */
 export function WaterCardLayout({
   actions,
   className,
@@ -23,19 +23,24 @@ export function WaterCardLayout({
 }) {
   return (
     <Card
-      className={cn("grid grid-cols-4 items-center gap-3 py-3", className)}
+      className={cn(
+        "grid grid-cols-4 grid-rows-water-card gap-x-3 py-3 tall:grid-cols-3 tall:gap-y-2 tall:py-4",
+        className,
+      )}
       data-slot="water-card"
     >
-      <div className="flex items-center justify-center">{glass}</div>
-      <div className="col-span-3 flex min-w-0 flex-col text-left">
-        <div className="flex items-baseline justify-between gap-2">
-          {title}
-          {ideal}
-        </div>
+      <div className="relative row-span-3 mt-6 mb-1 min-h-water-glass tall:row-span-1 tall:row-start-2 tall:my-0 tall:min-h-0">
+        {glass}
+      </div>
+      <div className="col-span-3 flex items-baseline justify-between gap-2 tall:row-start-1 tall:pt-1">
+        {title}
+        {ideal}
+      </div>
+      <div className="col-span-3 min-w-0 self-center tall:col-span-2">
         {total}
         {pace}
-        <div className="mt-2 flex gap-2">{actions}</div>
       </div>
+      <div className="col-span-3 mt-2 flex gap-2 tall:mt-0">{actions}</div>
     </Card>
   )
 }

@@ -77,7 +77,7 @@ The weekly block has no metabolism or derived values: metabolism shows only in t
 
 (`0074-give-wide-screens-their-own-layout.md`)
 
-The goal overview and the water card sit side by side, the overview at full width with Water off. Below them, the "Esta semana" card joins the week and Trends: one row per metric, with the week's numbers on the left and the metric's chart on the right.
+The goal overview and the water card sit side by side, the overview at full width with Water off. The overview sets the height of both, which changes with the goal, and the water card fills it: without a goal it keeps the narrow layout; with one, the title and "Ideal now" span the top in line with the overview's title, the buttons span the bottom, and between them the glass grows with the card beside the total, as large as the overview's average, with the target under it. Below them, the "Esta semana" card joins the week and Trends: one row per metric, with the week's numbers on the left and the metric's chart on the right.
 
 - The card's header stays in view while the rows scroll. It has the recorded days, the comparison week, the day dots, the period (14d, 30d, 90d by default, 1 ano, Tudo) and the dates of the charts.
 - Every chart shares one time axis. It runs over whole weeks, from the Monday at or before the period's start (the 1st of the month when the bars are monthly) to the Sunday of the current week, and starts no earlier than the account's first record. The averages still use exactly the chosen period, as in Trends. Two shades mark the current week and the one before it.

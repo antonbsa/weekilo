@@ -65,6 +65,23 @@
   -webkit-touch-callout: none;
 }
 
+/* Lets what is inside respond to its height with `tall:`. Its content adds no height, so a neighbor in its row must set one. */
+@utility container-size {
+  container-type: size;
+}
+
+/* The least height that fits the stacked Home water card with its pace on two lines. */
+@custom-variant tall {
+  @container (min-height: 228px) {
+    @slot;
+  }
+}
+
+/* The title and the buttons at their own height, and the rest for what is between them. */
+@utility grid-rows-water-card {
+  grid-template-rows: auto 1fr auto;
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -265,6 +282,8 @@
   --spacing-track-name: 14px;
   --spacing-trend: 424px;
   --spacing-chart: 240px;
+  /* The least the Home water glass takes; it grows with its card. */
+  --spacing-water-glass: 111px;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;

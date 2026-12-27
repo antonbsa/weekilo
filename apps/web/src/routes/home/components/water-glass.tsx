@@ -7,8 +7,9 @@ const BODY = "M4 30 H60 L53 158 Q52.5 164 47 164 H17 Q11.5 164 11 158 Z"
 const FULL_Y = 34
 const EMPTY_Y = 164
 const HEIGHT = 172
+const VIEW_TOP = 28
+const VIEW_HEIGHT = 138
 const VIEW_WIDTH = 72
-const WIDTH = 58
 const MOVE_TRANSITION = "transform 450ms cubic-bezier(.2,.8,.2,1)"
 
 /** The level is linear in height, not volume, so a conical glass still reads as proportional. */
@@ -22,7 +23,7 @@ type WaterGlassProps = {
   state: WaterPaceState
 }
 
-/** A conical glass filled to today's total, with a dashed line at the level expected now; decorative, the card's text says the same. */
+/** A conical glass as large as its positioned parent allows, filled to today's total, with a dashed line at the level expected now; decorative, the card's text says the same. */
 export function WaterGlass({
   expectedRatio,
   fillRatio,
@@ -39,11 +40,9 @@ export function WaterGlass({
   return (
     <svg
       aria-hidden="true"
-      className="overflow-visible"
+      className="absolute inset-0 size-full overflow-visible"
       data-slot="water-glass"
-      height={(HEIGHT * WIDTH) / VIEW_WIDTH}
-      viewBox={`-4 0 ${VIEW_WIDTH} ${HEIGHT}`}
-      width={WIDTH}
+      viewBox={`-4 ${VIEW_TOP} ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
     >
       <defs>
         <clipPath id={clipId}>
@@ -96,11 +95,13 @@ export function WaterGlass({
         className="fill-none stroke-muted-foreground/70"
         d={BODY}
         strokeLinejoin="round"
-        strokeWidth="2"
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
       />
       <line
         className="stroke-muted-foreground/70"
-        strokeWidth="2"
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
         x1="4"
         x2="60"
         y1="30"
@@ -117,8 +118,9 @@ export function WaterGlass({
             className={cn(
               isBehind ? "stroke-warning" : "stroke-muted-foreground",
             )}
-            strokeDasharray="4 3"
-            strokeWidth="2"
+            strokeDasharray="3.2 2.4"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
             x1="-4"
             x2="68"
           />

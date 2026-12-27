@@ -44,7 +44,10 @@ export function HomeScreen({
     </div>
   )
   const water = hasWater ? (
-    <div className={cn("grid", isWide && "col-span-3")} key="water">
+    <div
+      className={cn("grid", isWide && "col-span-3 container-size")}
+      key="water"
+    >
       <WaterCard />
     </div>
   ) : null
