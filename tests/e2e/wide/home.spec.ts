@@ -1270,10 +1270,15 @@ test("a row grows into place, and at once with reduced motion", async ({
   expect(await transitionSeconds()).toBeLessThan(0.001)
 })
 
-/** Runs `sample` on every frame for the time a move takes, after clicking `target`. */
-async function sampleFrames(page: Page, target: string, rows: string[]) {
+/** Clicks `target` and samples every frame until the page has been still for a while; `stallMs` blocks one frame early in the move. */
+async function sampleFrames(
+  page: Page,
+  target: string,
+  rows: string[],
+  stallMs = 0,
+) {
   return page.evaluate(
-    async ({ rows, target }) => {
+    async ({ rows, stallMs, target }) => {
       const find = (selector: string) => {
         const element = document.querySelector<HTMLElement>(selector)
 
@@ -1302,38 +1307,67 @@ async function sampleFrames(page: Page, target: string, rows: string[]) {
       find(target).click()
 
       const start = performance.now()
+      const isMoving = () => {
+        const recent = samples.slice(-10).map((item) => JSON.stringify(item))
 
-      while (performance.now() - start < 600) {
+        return new Set(recent).size > 1
+      }
+      let hasStalled = stallMs === 0
+
+      // A busy machine draws few frames, so a fixed time could end before the move does.
+      while (performance.now() - start < 600 || isMoving()) {
         await new Promise(requestAnimationFrame)
         samples.push(sample())
+
+        // The second shape only sets the move's starting time.
+        if (
+          !hasStalled &&
+          new Set(samples.map(({ lines }) => lines[0])).size > 2
+        ) {
+          hasStalled = true
+
+          const stalledAt = performance.now()
+
+          while (performance.now() - stalledAt < stallMs);
+        }
       }
 
       return samples
     },
-    { rows, target },
+    { rows, stallMs, target },
   )
 }
 
 const LINES = ["weightKg", "sleepHours"]
 const PERIOD_1Y = '[role="radiogroup"] [role="radio"]:nth-of-type(4)'
 
-test("a new period moves the lines to their new places, as in narrow Trends", async ({
-  page,
-}) => {
-  await mockHome(page)
-  await openHome(page)
+for (const { name, stallMs } of [
+  {
+    name: "a new period moves the lines to their new places, as in narrow Trends",
+    stallMs: 0,
+  },
+  {
+    // Longer than the whole move.
+    name: "a frame that takes too long doesn't make the lines jump",
+    stallMs: 500,
+  },
+]) {
+  test(name, async ({ page }) => {
+    await mockHome(page)
+    await openHome(page)
 
-  const samples = await sampleFrames(page, PERIOD_1Y, LINES)
+    const samples = await sampleFrames(page, PERIOD_1Y, LINES, stallMs)
 
-  await expect(period(page, "1 year")).toBeChecked()
+    await expect(period(page, "1 year")).toBeChecked()
 
-  for (const index of LINES.keys()) {
-    // Two shapes would be a jump.
-    expect(
-      new Set(samples.map(({ lines }) => lines[index])).size,
-    ).toBeGreaterThan(5)
-  }
-})
+    for (const index of LINES.keys()) {
+      // Two shapes would be a jump.
+      expect(
+        new Set(samples.map(({ lines }) => lines[index])).size,
+      ).toBeGreaterThan(5)
+    }
+  })
+}
 
 test("with reduced motion a new period shows at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
