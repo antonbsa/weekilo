@@ -14,14 +14,23 @@ Weekilo replaces a spreadsheet: log the morning's scale readings in a few taps o
 | ------------------------------------ | -------------------------------------- | ------------------------------------------ | ---------------------------------------- |
 | ![Home screen](docs/images/home.png) | ![Entry screen](docs/images/entry.png) | ![History screen](docs/images/history.png) | ![Trends screen](docs/images/trends.png) |
 
+On a computer or a tablet in landscape, Home shows each metric's week beside its chart:
+
+![Home on a wide screen](docs/images/home-wide.png)
+
 ## Features
 
-- One measurement per date per account: weight is the only required field; body fat %, muscle %, resting metabolism, waist, sleep, disposition and notes are optional, and so are energy, alcohol and the off-protocol and sick flags, which start hidden. Picking a date with a record opens it for editing.
+- One measurement per date: only weight is required. Body fat, muscle, resting metabolism, waist, sleep, mood and notes are optional, and energy, alcohol, joint pain and the off-protocol and sick flags can be turned on in Settings. Picking a date with a record opens it for editing.
 - BMI, body fat kg and muscle kg derived from each reading.
-- The partial current week compared with the previous full week (Monday to Sunday), with neutral up/down/stable variations and percentage metrics in percentage points; no health advice or judgment.
-- History grouped by week, one trend chart at a time on a phone and every metric's chart beside its week on a wide screen, light and dark themes.
+- The partial current week compared with the previous full week (Monday to Sunday), with no health advice. Changes stay neutral in color unless an active goal targets the metric.
+- A goal to lose, gain or maintain weight, with optional body fat, muscle and waist targets and today's pace on Home.
+- Optional water tracking, with a daily target, your own containers and today's pace.
+- Opt-in notifications per device: a daily reminder to log, a water reminder and a weekly goal summary.
+- Offline use: the installed app opens with your last-known data, and the measurements and water you log sync the next time it is open and online.
+- History by week and one trend chart at a time on a phone; on a wide screen, every metric's week beside its chart on Home, and History as one table.
+- English, Portuguese and Spanish, kg and cm or lb and inches, light and dark themes.
 - CSV import from the old spreadsheet and CSV export for backup.
-- Installable PWA with GitHub and Google sign-in and a private history per account, served by one Cloudflare Worker with D1.
+- GitHub and Google sign-in with a private history per account, which you can delete yourself.
 
 In use. Try it at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).
 
@@ -30,7 +39,8 @@ In use. Try it at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).
 - One Cloudflare Worker serves the API and the web app, so there is one origin, no CORS and a first-party session cookie.
 - Sign-in is OAuth only, with sessions in D1 and every query bound to one account, because sign-up is open and the data is personal.
 - Merges deploy to a preview environment and only a published release reaches production, with a daily encrypted off-site backup.
-- An AI agent can read an account's data through a read-only MCP server and collector routes behind personal tokens.
+- The installed app works offline: a persisted cache opens it without a network and queued changes sync later, with conflicts left for the user to resolve.
+- An AI agent can read an account's measurements, goals and daily water totals through a read-only MCP server and collector routes behind personal tokens.
 
 The [case study](docs/case-study.md) covers the problem, the constraints, the design and its trade-offs on one page.
 
