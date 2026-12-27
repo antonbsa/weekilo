@@ -6,6 +6,7 @@ import type { JointPain } from "../../contracts/measurements"
 import { UnauthorizedError } from "../../infra/errors"
 import {
   expect,
+  type Locator,
   type Page,
   type Route,
   signedInSession,
@@ -290,6 +291,9 @@ async function clearField(page: Page, label: string) {
   const input = field(page, label)
   const digitCount = (await input.inputValue()).replace(/\D/g, "").length
 
+  // Playwright puts the caret at the start of a field it focuses.
+  await input.press("End")
+
   for (let i = 0; i < digitCount; i++) {
     await input.press("Backspace")
   }
@@ -436,6 +440,7 @@ test("masks typing, deleting and pasting in numeric fields", async ({
   await expect(weight).toHaveValue("7.2")
   // Leaving the field first, so filling it again doesn't advance focus.
   await page.getByLabel("Notes").focus()
+  await weight.press("End")
   await weight.pressSequentially("99999")
   await expect(weight).toHaveValue("729.9")
 
@@ -459,6 +464,149 @@ test("masks typing, deleting and pasting in numeric fields", async ({
 
   await sleep.pressSequentially("2405")
   await expect(sleep).toHaveValue("24.0")
+})
+
+/** The viewport point between the characters `index - 1` and `index` of a right-aligned value. */
+async function caretPoint(input: Locator, index: number) {
+  await input.scrollIntoViewIfNeeded()
+
+  return input.evaluate((el: HTMLInputElement, at) => {
+    const style = getComputedStyle(el)
+    const rest = document.createElement("span")
+
+    rest.style.font = style.font
+    rest.style.fontVariantNumeric = style.fontVariantNumeric
+    rest.style.letterSpacing = style.letterSpacing
+    rest.style.position = "absolute"
+    rest.textContent = el.value.slice(at)
+    document.body.append(rest)
+
+    const box = el.getBoundingClientRect()
+    const x =
+      box.right -
+      parseFloat(style.paddingRight) -
+      parseFloat(style.borderRightWidth) -
+      rest.getBoundingClientRect().width
+
+    rest.remove()
+
+    return { x, y: box.top + box.height / 2 }
+  }, index)
+}
+
+async function clickCaret(page: Page, input: Locator, index: number) {
+  const { x, y } = await caretPoint(input, index)
+
+  await page.mouse.click(x, y)
+}
+
+const selectionOf = (input: Locator) =>
+  input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])
+
+test.describe("with a mouse", () => {
+  async function openFilled(page: Page) {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+
+    await paste(page, "Weight", "72.4")
+    await expect(weight).toHaveValue("72.4")
+
+    return weight
+  }
+
+  test("a click places the caret, and editing keeps it there", async ({
+    page,
+  }) => {
+    const weight = await openFilled(page)
+
+    await clickCaret(page, weight, 1)
+    // Outlasts a deferred move of the caret.
+    await page.waitForTimeout(100)
+    expect(await selectionOf(weight)).toEqual([1, 1])
+
+    await page.keyboard.type("5")
+    await expect(weight).toHaveValue("752.4")
+    expect(await selectionOf(weight)).toEqual([2, 2])
+
+    // Past the limit of four digits.
+    await page.keyboard.type("1")
+    await expect(weight).toHaveValue("752.4")
+    expect(await selectionOf(weight)).toEqual([2, 2])
+
+    await page.keyboard.press("Delete")
+    await expect(weight).toHaveValue("75.4")
+    await page.keyboard.press("Backspace")
+    await expect(weight).toHaveValue("7.4")
+    expect(await selectionOf(weight)).toEqual([1, 1])
+    await expect(weight).toBeFocused()
+  })
+
+  test("a selected digit is replaced without moving to the next field", async ({
+    page,
+  }) => {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const bodyFat = field(page, "Body fat")
+
+    await paste(page, "Body fat", "14.8")
+    await clickCaret(page, bodyFat, 4)
+    await page.keyboard.press("Shift+ArrowLeft")
+    await page.keyboard.type("9")
+
+    await expect(bodyFat).toHaveValue("14.9")
+    await expect(bodyFat).toBeFocused()
+  })
+
+  test("a double click and a drag select, and typing replaces the selection", async ({
+    page,
+  }) => {
+    const weight = await openFilled(page)
+    const { x, y } = await caretPoint(weight, 1)
+
+    await page.mouse.dblclick(x, y)
+    expect(await selectionOf(weight)).toEqual([0, 4])
+    await expect(highlightOf(weight)).toHaveCount(0)
+    await page.keyboard.type("8")
+    await expect(weight).toHaveValue("0.8")
+
+    await paste(page, "Weight", "72.4")
+    await page.getByLabel("Notes").click()
+
+    const from = await caretPoint(weight, 0)
+    const to = await caretPoint(weight, 1)
+
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await page.mouse.up()
+    expect(await selectionOf(weight)).toEqual([0, 1])
+    await page.keyboard.type("6")
+    await expect(weight).toHaveValue("62.4")
+  })
+
+  test("Tab selects the value, and typing it anew advances", async ({
+    page,
+  }) => {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+    const bodyFat = field(page, "Body fat")
+
+    await paste(page, "Body fat", "14.8")
+    await weight.focus()
+    await page.keyboard.press("Tab")
+    await expect(bodyFat).toBeFocused()
+    await page.waitForTimeout(100)
+    expect(await selectionOf(bodyFat)).toEqual([0, 4])
+
+    await page.keyboard.type("153")
+    await expect(bodyFat).toHaveValue("15.3")
+    await expect(field(page, "Muscle")).toBeFocused()
+  })
 })
 
 test.describe("on a phone", () => {
@@ -1035,6 +1183,7 @@ test("validation shows reserved-slot errors and focuses the first invalid field"
   await expect(
     page.getByText("Use a value between 20 and 300 kg."),
   ).toBeVisible()
+  await field(page, "Weight").press("End")
   await field(page, "Weight").press("Backspace")
   await expect(
     page.getByText("Use a value between 20 and 300 kg."),

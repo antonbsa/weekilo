@@ -233,6 +233,7 @@ test("editing opens the page prefilled and saves the new values", async ({
   await expect(form(page).getByLabel("Waist")).toHaveValue("85.0")
   await expect(save(page)).toBeDisabled()
 
+  await form(page).getByLabel("Target weight").press("End")
   await form(page).getByLabel("Target weight").press("Backspace")
   await form(page).getByLabel("Target weight").pressSequentially("5")
   await expect(save(page)).toBeEnabled()
@@ -395,6 +396,7 @@ test("Maintain asks for a tolerance and hides the pace", async ({ page }) => {
 
   const weight = form(page).getByLabel("Target weight")
 
+  await weight.press("End")
   for (let digit = 0; digit < 3; digit += 1) {
     await weight.press("Backspace")
   }

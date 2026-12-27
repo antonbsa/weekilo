@@ -181,8 +181,12 @@ export function RegistrationScreen() {
   const showNotes = isShown("notes")
   const showJointPain = isShown("jointPain")
 
-  function updateDigits(key: NumericFieldKey, digits: string) {
-    const edit = editDigits(draft, key, digits, isShown)
+  function updateDigits(
+    key: NumericFieldKey,
+    digits: string,
+    isCorrection?: boolean,
+  ) {
+    const edit = editDigits(draft, key, digits, isShown, isCorrection)
 
     setDraft(edit.draft)
 
@@ -227,7 +231,8 @@ export function RegistrationScreen() {
       },
       metric: key,
       onBlur: () => setDraft((current) => blurField(current, key)),
-      onDigitsChange: (digits: string) => updateDigits(key, digits),
+      onDigitsChange: (digits: string, isCorrection?: boolean) =>
+        updateDigits(key, digits, isCorrection),
     }
   }
 

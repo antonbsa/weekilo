@@ -286,6 +286,9 @@ async function retype(field: Locator, digits: string) {
 
   const filled = (await field.inputValue()).replace(/\D/g, "")
 
+  // Playwright puts the caret at the start of a field it focuses.
+  await field.press("End")
+
   for (let count = filled.length; count > 0; count -= 1) {
     await field.press("Backspace")
   }

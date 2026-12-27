@@ -182,6 +182,7 @@ test("with a mouse, clicking a filled field selects nothing", async ({
     await expect(highlightOf(field)).toHaveCount(0)
   }
 
+  await capacity.press("End")
   await capacity.press("Backspace")
   await expect(capacity).toHaveValue("50")
 })
