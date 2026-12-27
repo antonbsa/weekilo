@@ -651,7 +651,7 @@
   "goal.date.openLabel": "{label}, {value}, open calendar",
   "goal.discard.description": "The data entered in this goal will be lost.",
   "privacy.title": "Privacy policy",
-  "privacy.updated": "Last updated: December 24, 2026.",
+  "privacy.updated": "Last updated: December 27, 2026.",
   "privacy.intro": "Weekilo is a personal project for logging body measurements and tracking your weekly progress. This page explains what data it keeps, why, and how you can remove it.",
   "privacy.data.heading": "Data we keep",
   "privacy.data.account.label": "From your GitHub or Google account:",
