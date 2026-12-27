@@ -30,7 +30,7 @@ import {
 import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { toIsoDate } from "@/lib/date-format"
 import { formatDisplayNumber } from "@/lib/number-format"
-import { buildWaterCard } from "@/lib/water-card"
+import { buildWaterCard } from "@/routes/home/lib/water-card"
 import { WaterAdjustDialog } from "@/routes/home/components/water-adjust-dialog"
 import { WaterCardLayout } from "@/routes/home/components/water-card-layout"
 import { WaterGlass } from "@/routes/home/components/water-glass"

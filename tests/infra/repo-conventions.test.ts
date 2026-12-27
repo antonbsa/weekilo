@@ -135,6 +135,31 @@ describe("web route layout", () => {
     expect(offenders).toEqual([])
   })
 
+  it("keeps code only one route uses out of the shared lib/ (ADR 0059)", () => {
+    const sources = filesUnder(webSrc)
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => ({
+        file: file.slice(file.indexOf(webSrc)),
+        source: readFileSync(file, "utf8"),
+      }))
+    // Nested routes come after their parent, so the last match is the deepest.
+    const routeOf = (files: string[]) =>
+      routes
+        .filter((route) => files.every((file) => file.startsWith(`${route}/`)))
+        .at(-1)
+    const offenders = filesIn(`${webSrc}/lib`).flatMap((file) => {
+      const specifier = `"@/lib/${basename(file).replace(/\.tsx?$/, "")}"`
+      const users = sources
+        .filter(({ source }) => source.includes(specifier))
+        .map((user) => user.file)
+      const route = users.length > 0 ? routeOf(users) : undefined
+
+      return route ? [`${file} belongs in ${route}/lib/`] : []
+    })
+
+    expect(offenders).toEqual([])
+  })
+
   it("keeps form fields out of plain dialogs, which jump with the iPhone keyboard (use FormSheet, ADR 0065)", () => {
     const field =
       /<(form|input|Input|MlField|NumberField|MaskedNumberInput|Textarea|TimePicker)\b/

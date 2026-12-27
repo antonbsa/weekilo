@@ -18,7 +18,7 @@ import {
   goalField,
   secondaryTargets,
   type SecondaryTargetKey,
-} from "@/lib/goal-fields"
+} from "@/routes/goal/lib/goal-fields"
 import { METRIC_UNITS, type Units } from "@/lib/units"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"

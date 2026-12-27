@@ -11,7 +11,7 @@ import {
   type FormErrors,
   type FormValues,
   type NumericFieldKey,
-} from "@/lib/measurement-form"
+} from "@/routes/registration/lib/measurement-form"
 import type { Units } from "@/lib/units"
 import type {
   Measurement,

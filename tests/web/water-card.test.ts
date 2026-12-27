@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildWaterCard } from "../../apps/web/src/lib/water-card"
+import { buildWaterCard } from "../../apps/web/src/routes/home/lib/water-card"
 import type { WaterContainer } from "../../contracts/water"
 
 const bottle: WaterContainer = {

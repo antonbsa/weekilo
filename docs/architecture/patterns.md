@@ -158,7 +158,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: Code one route uses lives in that route's folder; code two or more use lives in the shared `components/`, `hooks/` or `lib/`. Sibling routes never import each other. `api/`, the per-resource hooks and `components/ui/` are shared whatever their consumers.
 - **Scope**: `apps/web/src/**`
 - **Source**: [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md), [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none
+- **Check**: none, partly `tests/infra/repo-conventions.test.ts`, which finds a file in the shared `lib/` that only one route uses
 - **Revisit when**: a shared folder passes 60 files.
 - **Exceptions**: none
 

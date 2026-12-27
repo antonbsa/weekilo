@@ -46,7 +46,10 @@ import {
   isPastOrTodayIsoDate,
   resolveEntryDate,
 } from "@/lib/date-format"
-import { formErrorMessage, type NumericFieldKey } from "@/lib/measurement-form"
+import {
+  formErrorMessage,
+  type NumericFieldKey,
+} from "@/routes/registration/lib/measurement-form"
 import {
   EMPTY_DRAFT,
   blurField,

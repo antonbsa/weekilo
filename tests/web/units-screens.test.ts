@@ -5,12 +5,12 @@ import {
   goalErrorParams,
   goalToForm,
   validateGoalForm,
-} from "../../apps/web/src/lib/goal-draft"
+} from "../../apps/web/src/routes/goal/lib/goal-draft"
 import {
   goalPreview,
   maintainBandHint,
-} from "../../apps/web/src/lib/goal-preview"
-import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
+} from "../../apps/web/src/routes/goal/lib/goal-preview"
+import { goalTargetSummary } from "../../apps/web/src/routes/settings/lib/goal-summary"
 import { translate, type Translate } from "../../domain/messages"
 import { resolveErrorText } from "../../apps/web/src/lib/error-text"
 import type { Units } from "../../apps/web/src/lib/units"

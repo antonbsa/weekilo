@@ -15,7 +15,10 @@ import {
 } from "@/components/ui/segmented-control"
 import { useLanguage } from "@/hooks/use-language"
 import { formatDisplayNumber } from "@/lib/number-format"
-import { resolveWaterAdjust, type WaterAdjustMode } from "@/lib/water-adjust"
+import {
+  resolveWaterAdjust,
+  type WaterAdjustMode,
+} from "@/routes/home/lib/water-adjust"
 import { WATER_LOG_MAX_ML, WATER_LOG_MIN_ML } from "@domain/water"
 
 type WaterAdjustDialogProps = {

@@ -59,14 +59,14 @@ import {
   validateGoalForm,
   type GoalFormState,
   type GoalPaceChoice,
-} from "@/lib/goal-draft"
-import { goalField, secondaryTargets } from "@/lib/goal-fields"
+} from "@/routes/goal/lib/goal-draft"
+import { goalField, secondaryTargets } from "@/routes/goal/lib/goal-fields"
 import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
   startReferenceLabel,
-} from "@/lib/goal-preview"
+} from "@/routes/goal/lib/goal-preview"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   CalendarSheet,

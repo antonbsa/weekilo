@@ -3,8 +3,8 @@ import type { Translate } from "@domain/messages"
 import { formatDayMonth } from "@/lib/date-format"
 import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import { maskedDigitsToNumber } from "@/lib/numeric-mask"
-import { goalField } from "@/lib/goal-fields"
-import type { GoalFormState } from "@/lib/goal-draft"
+import { goalField } from "@/routes/goal/lib/goal-fields"
+import type { GoalFormState } from "@/routes/goal/lib/goal-draft"
 import { numericField, type NumericField } from "@/lib/numeric-field"
 import {
   METRIC_UNITS,
