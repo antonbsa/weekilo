@@ -52,11 +52,26 @@ export class ProfileQueue {
     await this.storage.write(this.pending)
   }
 
-  /** Drops `sent` once the server has it; a patch that grew in the meantime stays queued. */
+  /** Drops the fields of `sent` once the server has answered for them; those edited since stay queued. */
   async settle(sent: PendingProfile) {
-    if (this.pending === sent) {
-      await this.clear()
+    if (this.pending?.userId !== sent.userId) {
+      return
     }
+
+    const edited = Object.entries(this.pending.patch).filter(
+      ([field, value]) =>
+        value !== sent.patch[field as keyof UpdateProfileRequest],
+    )
+
+    if (edited.length === 0) {
+      await this.clear()
+
+      return
+    }
+
+    this.pending = { patch: Object.fromEntries(edited), userId: sent.userId }
+    this.publish()
+    await this.storage.write(this.pending)
   }
 
   async clear() {

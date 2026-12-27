@@ -72,6 +72,29 @@ describe("flushProfileQueue, when the server doesn't take the edit", () => {
   })
 
   it.each([
+    ["another field", { language: "es" as const }, { heightCm: 170 }],
+    ["the refused field again", { heightCm: 175 }, {}],
+  ])(
+    "sends an edit of %s made while the refused one was on its way",
+    async (_name, update, serverValues) => {
+      auth.updateProfile
+        .mockImplementationOnce(async () => {
+          await saveProfile(queryClient, update)
+          throw refusal(400)
+        })
+        .mockImplementation(async (patch) => ({ ...user, ...patch }))
+      await flushProfileQueue(queryClient, "u1")
+
+      expect(auth.updateProfile.mock.calls).toEqual([
+        [{ heightCm: 180 }],
+        [update],
+      ])
+      expect(sessionUser()).toMatchObject({ ...update, ...serverValues })
+      expect(profileQueue.getSnapshot()).toBeNull()
+    },
+  )
+
+  it.each([
     ["a 5xx", refusal(503)],
     ["a network error", new TypeError("Failed to fetch")],
   ])("keeps the edit and the session on %s", async (_name, error) => {

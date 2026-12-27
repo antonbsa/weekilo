@@ -66,22 +66,36 @@ describe("ProfileQueue", () => {
     expect(queue.applyTo({ ...user, id: "u2" }).heightCm).toBe(170)
   })
 
-  it("settles a sent patch but keeps one that grew meanwhile", async () => {
-    await queue.queue("u1", { heightCm: 171 })
+  it("settles the fields that were sent and keeps what was edited since", async () => {
+    await queue.queue("u1", { heightCm: 171, lengthUnit: "in" })
     const sent = queue.getSnapshot() as PendingProfile
 
-    await queue.queue("u1", { language: "es" })
+    await queue.queue("u1", { heightCm: 172, language: "es" })
     await queue.settle(sent)
 
     expect(queue.getSnapshot()?.patch).toEqual({
-      heightCm: 171,
+      heightCm: 172,
       language: "es",
     })
+    expect(stored).toEqual(queue.getSnapshot())
 
     await queue.settle(queue.getSnapshot() as PendingProfile)
 
     expect(queue.getSnapshot()).toBeNull()
     expect(stored).toBeNull()
+  })
+
+  it("leaves another user's edits alone when settling", async () => {
+    await queue.queue("u1", { language: "es" })
+    const sent = queue.getSnapshot() as PendingProfile
+
+    await queue.queue("u2", { language: "es" })
+    await queue.settle(sent)
+
+    expect(queue.getSnapshot()).toEqual({
+      patch: { language: "es" },
+      userId: "u2",
+    })
   })
 
   it("tells listeners when the queue changes", async () => {
