@@ -47,7 +47,7 @@ From 1024px of viewport width, by width alone, so a tablet in landscape gets thi
 
 ### Login
 
-The "Weekilo" eyebrow, the "Sign in" title, one line of intro and a "Sign in with GitHub" button with the GitHub mark. A sign-in that comes back with an error shows its message above the button ("You cancelled the sign-in…", "The sign-in expired…", "Couldn't sign in…"). Successful sign-in goes to Home. Under `npm run dev` a secondary "Sign in as dev" button follows.
+The "Weekilo" eyebrow, the "Sign in" title, one line of intro and two equal primary buttons, "Sign in with GitHub" and "Sign in with Google", each with its provider's mark. While the device holds queued changes, a line under the intro says how many will sync after signing in. A sign-in that comes back with an error shows its message above the buttons ("You cancelled the sign-in…", "The sign-in expired…", "Couldn't sign in…"). Successful sign-in goes to Home. Under `npm run dev` a secondary "Sign in as dev" button follows. A "Privacy policy" link to `/privacy` closes the screen.
 
 ### Home
 
@@ -121,7 +121,7 @@ Full-screen route (for example `/entry?date=YYYY-MM-DD`), outside the tab layout
   1. Balança: peso (kg), gordura (%), músculo (%), metabolismo (kcal).
   2. Calculados, only in edit mode: IMC, gordura (kg) and músculo (kg), read only, computed from the current weight and percentages. IMC always shows; gordura (kg) shows only while gordura is shown and músculo (kg) while músculo is.
   3. Medidas: cintura (cm).
-  4. Como você está: sono (h, captioned "noite passada"), disposição, energia and álcool (ADR 0053), then "Dor articular" (ADR 0058): a row captioned "últimas 24h" with an "Adicionar" button ("Editar" once a joint is picked) that opens a bottom sheet, "Articulações com dor", listing the 14 joints in catalog order with a check on each picked one and a "Pronto" button; any number can be picked. Each picked joint gets a 1–5 scale labeled with its name ("Joelho direito"), with "Leve" and "Forte" under the ends and the "anterior: N" hint, in catalog order. A picked joint without a level is not recorded, tapping the selected segment clears it, and unpicking drops it.
+  4. Como você está: sono (h, captioned "noite passada"), disposição, energia and álcool (ADR 0053), then "Dor articular" (ADR 0058): a row captioned "últimas 24h" with an "Adicionar" button ("Editar" once a joint is picked) that opens a bottom sheet, "Articulações com dor", showing the 14 joints as toggle buttons in catalog order, in two columns with left and right side by side and the neck and lower back across the full width, each picked one in the primary fill, and a "Pronto" button; any number can be picked. Each picked joint gets a 1–5 scale labeled with its name ("Joelho direito"), with "Leve" and "Forte" under the ends and the "anterior: N" hint, in catalog order. A picked joint without a level is not recorded, tapping the selected segment clears it, and unpicking drops it.
   5. Contexto: two switches, "Pesagem fora do padrão" (captioned "outro horário, após comer/beber/treinar ou outra balança") and "Doente / com sintomas"; checked saves the flag and unchecked clears it (ADR 0053).
   6. Notas: a multi-line text area with the placeholder "Opcional".
 - Only weight is required.
