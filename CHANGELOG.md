@@ -24,6 +24,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Charts always move to their new values when you change the period or the metric, instead of sometimes jumping there on a busy device.
 - On a computer or a tablet in landscape, names no longer move on Home when the week's charts finish loading.
 - On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.
+- A goal with a weekly pace no longer ends one day late for some combinations of weight and pace.
+- A drink logged offline that takes more than 7 days to finish syncing no longer shows as failed when it was already saved, and undoing it now removes it from your account too.
 
 ## [0.11.0] - 2026-12-27
 
