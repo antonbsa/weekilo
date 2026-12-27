@@ -10,7 +10,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { useCallback, useEffect, useMemo } from "react"
 
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { getWeeklyDashboard } from "@/api/dashboard"
 import { getHistoryWeeks } from "@/api/history"
 import {
@@ -211,7 +211,7 @@ export function useRegistrationData(date: string): {
     data,
     error:
       lookupData === undefined && lookup.isError
-        ? formatApiErrorMessage(language, lookup.error)
+        ? formatLoadErrorMessage(language, lookup.error)
         : null,
     reload,
   }

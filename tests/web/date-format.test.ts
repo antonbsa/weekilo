@@ -14,6 +14,7 @@ import {
   parseDisplayDate,
   parseIsoDate,
   toIsoDate,
+  formatWeekday,
 } from "../../apps/web/src/lib/date-format"
 
 describe("registration date helpers", () => {
@@ -106,5 +107,13 @@ describe("parseDisplayDate", () => {
     expect(parseDisplayDate("pt-BR", "02/31/2026")).toBeNull()
     expect(parseDisplayDate("pt-BR", "2026-11-12")).toBeNull()
     expect(parseDisplayDate("en", "")).toBeNull()
+  })
+})
+
+describe("formatWeekday", () => {
+  it("names Saturday in each language, with its accent and no dot", () => {
+    expect(formatWeekday("en", "2026-11-14")).toBe("Sat")
+    expect(formatWeekday("pt-BR", "2026-11-14")).toBe("sáb")
+    expect(formatWeekday("es", "2026-11-14")).toBe("sáb")
   })
 })

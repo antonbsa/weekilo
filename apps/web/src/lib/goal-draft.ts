@@ -52,12 +52,6 @@ export const GOAL_PACE_OPTIONS: Array<{
   { label: "goal.pace.rate", value: "rate" },
 ]
 
-export const GOAL_PACE_HINTS: Record<GoalPaceChoice, MessageKey> = {
-  deadline: "goal.pace.hint.deadline",
-  none: "goal.pace.hint.none",
-  rate: "goal.pace.hint.rate",
-}
-
 /** @param startDate the goal's start, today for a new goal */
 export function emptyGoalForm(startDate = ""): GoalFormState {
   return {

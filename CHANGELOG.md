@@ -19,10 +19,19 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Home's "This week" card counts the days you had alcohol or pain in each joint, with the joint's highest level, instead of averaging them, and shows last week's count beside them. It also shows off-protocol weigh-ins and days you were sick when there was one in either week.
 - In Trends, tapping anywhere on "% / kg" switches to the other unit.
 - The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
+- The goal form no longer repeats itself: only "None" explains what it does, and the goal's start has no separate heading.
+- The button that confirms a CSV import says "Import" instead of "Confirm".
+- Logging out asks once, and only adds a warning when changes haven't synced yet.
+- When something fails to load, the message says only what failed, above its "Try again" button, and an unexpected error no longer asks you to check logs.
 - The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
 
 ### Fixed
 
+- The calendar names the weekdays as History does, with the accent in "sáb".
+- Trends remembers the metric and period you picked, and Home on a computer remembers the period.
+- In the CSV import preview on a phone, the counts no longer spill out of their boxes and long rows have room around the text.
+- Errors, buttons that delete or end something, and the current item of the computer sidebar are easier to read, with more contrast.
+- When water, its containers or your API tokens fail to load, there is a "Try again" button, and the message in Home's water card is no longer cut off.
 - Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first, even while it is being saved.
 - If a save fails after you left the screen, the app tells you instead of staying silent.
 - A day you delete stays deleted when an earlier save of it reached the server but the connection dropped before the app heard back. Saving that day again no longer reports a conflict with your own save.

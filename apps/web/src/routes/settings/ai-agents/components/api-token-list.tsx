@@ -1,9 +1,10 @@
 import { useState } from "react"
 
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { MAX_API_TOKENS_PER_USER } from "@domain/api-token"
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
+import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
 import { Button } from "@/components/busy-button"
 import { useOnlineStatus } from "@/hooks/use-online-status"
@@ -50,9 +51,11 @@ export function ApiTokenList() {
         </p>
       )}
       {tokensQuery.isError && tokensQuery.data === undefined && (
-        <p className="py-3 text-sm text-destructive" role="alert">
-          {formatApiErrorMessage(language, tokensQuery.error)}
-        </p>
+        <LoadError
+          className="py-3"
+          message={formatLoadErrorMessage(language, tokensQuery.error)}
+          onRetry={() => tokensQuery.refetch()}
+        />
       )}
 
       {tokens.length > 0 && (

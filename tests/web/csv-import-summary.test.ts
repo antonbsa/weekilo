@@ -57,7 +57,7 @@ describe("getImportAction", () => {
         },
         t,
       ),
-    ).toEqual({ label: "Confirmar", skipInvalid: false })
+    ).toEqual({ label: "Importar", skipInvalid: false })
   })
 
   it("offers to skip invalid rows when there are some", () => {

@@ -440,7 +440,7 @@ test("an export failure stays until dismissed with the full text", async ({
   await page.getByRole("button", { name: "Exportar CSV" }).click()
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
-  await expect(failure(page)).toContainText("Tente novamente.")
+  await expect(failure(page)).toContainText("Tente novamente em instantes.")
   await page.waitForTimeout(3500)
   await expect(failure(page)).toBeVisible()
 
@@ -582,7 +582,7 @@ test("cancelling the preview leaves the data unchanged", async ({ page }) => {
   expect(imports).toBe(0)
 })
 
-test("a file without invalid rows offers Confirmar", async ({ page }) => {
+test("a file without invalid rows offers Importar", async ({ page }) => {
   await mockApi(page)
   await mockPreview(page, {
     ...PREVIEW,
@@ -594,8 +594,26 @@ test("a file without invalid rows offers Confirmar", async ({ page }) => {
   await importCsv(page)
 
   await expect(
-    dialog(page).getByRole("button", { name: "Confirmar" }),
+    dialog(page).getByRole("button", { exact: true, name: "Importar" }),
   ).toBeVisible()
+})
+
+test("the import counts fit their tiles on a phone", async ({ page }) => {
+  await page.setViewportSize({ height: 844, width: 320 })
+  await mockApi(page)
+  await mockPreview(page)
+  await page.goto("/settings/data")
+  await importCsv(page)
+
+  const tiles = dialog(page).locator("dl > div")
+
+  await expect(tiles).toHaveCount(4)
+
+  for (const tile of await tiles.all()) {
+    expect(await tile.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    )
+  }
 })
 
 test("the write action is hidden when no row would be written", async ({
@@ -615,7 +633,7 @@ test("the write action is hidden when no row would be written", async ({
     dialog(page).getByRole("button", { name: "Cancelar" }),
   ).toBeVisible()
   await expect(
-    dialog(page).getByRole("button", { name: /importar|Confirmar/ }),
+    dialog(page).getByRole("button", { name: /importar/i }),
   ).toHaveCount(0)
 })
 
@@ -658,7 +676,9 @@ test("logout asks for confirmation and returns to the login screen", async ({
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
 
-  await expect(dialog).toContainText("Deseja encerrar a sessão atual?")
+  await expect(dialog).toBeVisible()
+  // With nothing left to sync, the title is the whole question.
+  await expect(dialog.locator("p")).toHaveCount(0)
   await dialog.getByRole("button", { name: "Sair", exact: true }).click()
 
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()

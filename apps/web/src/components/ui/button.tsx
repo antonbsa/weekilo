@@ -18,7 +18,7 @@ const buttonVariants = cva(
         "plain-danger":
           "text-destructive active:opacity-60 focus-visible:ring-destructive/30",
         danger:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 active:bg-destructive/30 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+          "bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20 focus-visible:ring-destructive/30",
       },
     },
     defaultVariants: {

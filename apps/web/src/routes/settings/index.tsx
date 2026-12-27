@@ -183,7 +183,7 @@ export function SettingsScreen() {
         description={
           queuedChanges > 0
             ? t("settings.logout.descriptionPending", { count: queuedChanges })
-            : t("settings.logout.description")
+            : undefined
         }
         isConfirming={isLoggingOut}
         onConfirm={handleConfirmLogout}

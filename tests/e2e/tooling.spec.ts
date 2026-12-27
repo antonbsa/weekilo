@@ -312,9 +312,6 @@ test("logout returns to the login screen", async ({ page }) => {
   })
 
   await expect(logoutDialog).toBeVisible()
-  await expect(
-    logoutDialog.getByText("Deseja encerrar a sessão atual?"),
-  ).toBeVisible()
   expect(logoutRequestCount).toBe(0)
 
   await logoutDialog.getByRole("button", { name: "Cancelar" }).click()

@@ -20,7 +20,8 @@ type ConfirmationDialogProps = {
   confirmLabel: string
   confirmVariant?: ConfirmationDialogVariant
   confirmingLabel?: string
-  description: string
+  /** Left out when the title already says it all. */
+  description?: string
   isConfirming?: boolean
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
@@ -61,7 +62,9 @@ export function ConfirmationDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {description ? (
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          ) : null}
         </AlertDialogHeader>
 
         <AlertDialogFooter>

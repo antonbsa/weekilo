@@ -137,6 +137,11 @@ function shortName(
     .replace(/\.$/, "")
 }
 
+/** A calendar's column head, such as "Sat" or "sáb". */
+export function formatWeekday(language: Language, value: string): string {
+  return shortName(language, "weekday", value)
+}
+
 /** Whether the language writes the month before the day in a short date ("Nov 12" in `en`, "12 nov" in `pt-BR` and `es`). */
 function isMonthFirst(language: Language): boolean {
   return (

@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { GoalField } from "@domain/goal"
-import { formatApiErrorMessage, resolveErrorText } from "@/lib/error-text"
+import { formatLoadErrorMessage, resolveErrorText } from "@/lib/error-text"
 import type {
   Goal,
   GoalMetricValues,
@@ -45,7 +45,6 @@ import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import {
-  GOAL_PACE_HINTS,
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
   earliestStart,
@@ -126,7 +125,7 @@ export function GoalScreen() {
     >
       {goalQuery.isError ? (
         <LoadError
-          message={formatApiErrorMessage(language, goalQuery.error)}
+          message={formatLoadErrorMessage(language, goalQuery.error)}
           onRetry={() => goalQuery.refetch()}
         />
       ) : (
@@ -362,8 +361,9 @@ function GoalEditor({
                   <FieldLabel id="goal-pace-label">
                     {t("goal.pace.label")}
                   </FieldLabel>
+                  {/* Kept while empty, so the control doesn't move when the choice changes. */}
                   <FieldDescription className="min-h-4">
-                    {t(GOAL_PACE_HINTS[state.paceChoice])}
+                    {state.paceChoice === "none" ? t("goal.pace.hint") : null}
                   </FieldDescription>
                 </FieldHeading>
                 <SegmentedControl
@@ -411,8 +411,7 @@ function GoalEditor({
             </Reveal>
           </Card>
 
-          <SectionTitle>{t("goal.start.section")}</SectionTitle>
-          <Card>
+          <Card className="mt-3">
             <DateField
               error={errorFor("startDate")}
               hint={startHint}

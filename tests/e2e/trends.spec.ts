@@ -366,6 +366,25 @@ test("fits the picker and all six rows at 320px without horizontal scroll", asyn
   ).toBe(true)
 })
 
+test("keeps the metric and period when the screen opens again", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.goto("/trends")
+  await pickMetric(page, "Body fat")
+  await period(page, "90d").click()
+
+  await page.getByRole("link", { name: "Settings" }).click()
+  await expect(picker(page)).toHaveCount(0)
+  await page.getByRole("link", { name: "Trends" }).click()
+  await expect(picker(page)).toHaveAccessibleName("Metric: Body fat")
+  await expect(period(page, "90d")).toBeChecked()
+
+  await page.reload()
+  await expect(picker(page)).toHaveAccessibleName("Metric: Body fat")
+  await expect(period(page, "90d")).toBeChecked()
+})
+
 test("notes a history shorter than the period", async ({ page }) => {
   await mockTrends(page)
   await page.goto("/trends")
@@ -547,13 +566,20 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
   const skeletons = region.locator('[data-slot="skeleton"]')
 
   await expect(region).toHaveAttribute("aria-busy", "true")
-  await expect(skeletons).toHaveCount(2)
+  await expect(skeletons).toHaveCount(3)
   await expect(skeletons.first()).toBeVisible()
   await expect(skeletons.first()).toHaveAttribute("aria-hidden", "true")
   await expect(skeletons.nth(1)).toHaveAttribute("aria-hidden", "true")
   await expect(region).not.toContainText("—")
 
   const loadingHeight = (await region.boundingBox())?.height ?? 0
+  const cardHeights = () =>
+    page
+      .locator("main [data-slot='card']")
+      .evaluateAll((cards) =>
+        cards.map((card) => Math.round(card.getBoundingClientRect().height)),
+      )
+  const loadingCards = await cardHeights()
 
   release()
   await expect(summary(page)).toContainText("73.6kg")
@@ -565,6 +591,8 @@ test("shows a skeleton instead of dashes while loading, without shifting", async
   const loadedHeight = (chart?.y ?? 0) + (chart?.height ?? 0) - (sum?.y ?? 0)
 
   expect(Math.abs(loadedHeight - loadingHeight)).toBeLessThan(3)
+  expect(loadingCards).toHaveLength(2)
+  expect(await cardHeights()).toEqual(loadingCards)
 })
 
 test("the loading skeleton is static with reduced motion", async ({ page }) => {

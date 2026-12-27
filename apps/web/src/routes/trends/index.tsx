@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { useLanguage } from "@/hooks/use-language"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatLoadErrorMessage } from "@/lib/error-text"
 import { useGoalHistory } from "@/hooks/use-goal"
 import { useTrends } from "@/hooks/use-measurements"
 import { useRefreshOnResume } from "@/hooks/use-refresh-on-resume"
@@ -16,6 +16,12 @@ import {
   type TrendPeriod,
   type TrendUnit,
 } from "@/lib/trend-metrics"
+import {
+  getTrendMetricChoice,
+  getTrendPeriod,
+  saveTrendMetricChoice,
+  saveTrendPeriod,
+} from "@/lib/trend-view"
 import { Card } from "@/components/ui/card"
 import {
   Select,
@@ -24,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { cn } from "@/lib/utils"
 import { LoadError } from "@/components/load-error"
 import { useSessionUser } from "@/hooks/use-session-user"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
@@ -43,7 +48,7 @@ import { TrendMetricSheet } from "@/routes/trends/components/trend-metric-sheet"
 
 export function TrendsScreen() {
   const { language, t } = useLanguage()
-  const [selected, setSelection] = useState<TrendSelection>("weightKg")
+  const [selected, setSelection] = useState(getTrendMetricChoice)
   const [selectedJoint, setJoint] = useState<JointKey | typeof ALL_JOINTS>(
     ALL_JOINTS,
   )
@@ -63,7 +68,17 @@ export function TrendsScreen() {
       ? selectedJoint
       : ALL_JOINTS
   const [unit, setUnit] = useState<TrendUnit>("%")
-  const [period, setPeriod] = useState<TrendPeriod>("30")
+  const [period, setPeriod] = useState(() => getTrendPeriod("30"))
+
+  function chooseMetric(next: TrendSelection) {
+    setSelection(next)
+    saveTrendMetricChoice(next)
+  }
+
+  function choosePeriod(next: TrendPeriod) {
+    setPeriod(next)
+    saveTrendPeriod(next)
+  }
 
   useRefreshOnResume(() => {
     query.refetch()
@@ -79,29 +94,33 @@ export function TrendsScreen() {
   function renderBody() {
     switch (state) {
       case "loading":
+        return (
+          <section
+            aria-busy
+            aria-label={t("trends.card.trend")}
+            className="flex min-h-trend flex-col gap-3"
+          >
+            <Card className="py-4">
+              <Skeleton className="mb-1 h-4 w-1/3" />
+              <Skeleton className="h-8 w-1/2" />
+            </Card>
+            <Card className="flex flex-1 flex-col py-4">
+              <Skeleton className="min-h-chart flex-1" />
+            </Card>
+          </section>
+        )
       case "error":
         return (
           <Card
-            aria-busy={!query.isError}
             aria-label={t("trends.card.trend")}
             asChild
-            className={cn(
-              "min-h-trend py-4",
-              !query.isError && "flex flex-col",
-            )}
+            className="min-h-trend py-4"
           >
             <section>
-              {state === "error" ? (
-                <LoadError
-                  message={formatApiErrorMessage(language, query.error)}
-                  onRetry={() => query.refetch()}
-                />
-              ) : (
-                <>
-                  <Skeleton className="mb-4 h-8" />
-                  <Skeleton className="min-h-chart flex-1" />
-                </>
-              )}
+              <LoadError
+                message={formatLoadErrorMessage(language, query.error)}
+                onRetry={() => query.refetch()}
+              />
             </section>
           </Card>
         )
@@ -134,7 +153,7 @@ export function TrendsScreen() {
       <div className="grid gap-3">
         <TrendMetricSheet
           enabledFields={enabledFields}
-          onSelect={setSelection}
+          onSelect={chooseMetric}
           points={points}
           selection={selection}
           unit={unit}
@@ -171,7 +190,7 @@ export function TrendsScreen() {
 
         <ChoiceControl
           label={t("trends.period")}
-          onChange={setPeriod}
+          onChange={choosePeriod}
           options={TREND_PERIODS.map((item) => ({
             label: t(item.labelKey),
             value: item.value,

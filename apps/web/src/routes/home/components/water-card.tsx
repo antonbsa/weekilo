@@ -27,7 +27,7 @@ import {
   useShownWaterToday,
   useWaterContainers,
 } from "@/hooks/use-water"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { toIsoDate } from "@/lib/date-format"
 import { formatDisplayNumber } from "@/lib/number-format"
 import { buildWaterCard } from "@/lib/water-card"
@@ -94,10 +94,12 @@ function WaterCardBody() {
     }
   }, [isAdjustOpen])
 
-  useRefreshOnResume(() => {
+  function reload() {
     containers.refetch()
     water.refetch()
-  })
+  }
+
+  useRefreshOnResume(reload)
 
   const loadedFade = useLoadedFade(!containers.data || !water.today)
 
@@ -112,10 +114,17 @@ function WaterCardBody() {
     return (
       <WaterCardLayout
         actions={
-          <>
-            <Skeleton className="size-control" />
-            <Skeleton className="h-control flex-1" />
-          </>
+          // Not `LoadError`: the frame's slots keep the card's height, and the button takes the place of the ones that log water.
+          hasError ? (
+            <Button className="flex-1" onClick={reload} variant="secondary">
+              {t("common.retry")}
+            </Button>
+          ) : (
+            <>
+              <Skeleton className="size-control" />
+              <Skeleton className="h-control flex-1" />
+            </>
+          )
         }
         glass={<WaterGlass expectedRatio={0} fillRatio={0} state="on_pace" />}
         ideal={hasError ? null : <Skeleton className="h-4 w-1/3" />}
@@ -128,8 +137,8 @@ function WaterCardBody() {
         total={
           <div className="-my-1 flex min-h-tap items-center">
             {hasError ? (
-              <p className="line-clamp-2 text-sm text-destructive" role="alert">
-                {formatApiErrorMessage(
+              <p className="text-base" role="alert">
+                {formatLoadErrorMessage(
                   language,
                   containers.error ?? water.error,
                 )}
