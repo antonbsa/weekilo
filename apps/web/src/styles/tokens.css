@@ -223,6 +223,13 @@
     /* Wide screens: a one-row header, and no footer. */
     &:has([data-slot="sidebar"]) {
       scroll-padding-top: calc(80px + env(safe-area-inset-top, 0px));
+      /* Keeps the header still when the page starts or stops scrolling. */
+      scrollbar-gutter: stable;
+
+      /* A dialog's scroll lock would take the scrollbar's width again from the gutter that stays. */
+      & body[data-scroll-locked] {
+        margin-right: 0 !important;
+      }
     }
 
     & #root {
@@ -293,7 +300,7 @@
   /* Entry number inputs: one width, and a narrower one beside the sleep steppers. */
   --container-field: 104px;
   --container-field-sm: 64px;
-  /* The least Entry's wide header gives Save and Update, so switching between them doesn't move Cancel. */
+  /* The least Entry's wide header gives Save and Update. */
   --container-submit: 128px;
   /* Reserved heights, so loading and error states keep the size of the loaded screen: one dashboard metric row (and the six of them), the History week list in each view, and the Trends summary plus chart. */
   /* Odd because of the 1px divider: an even height centers the content on half a pixel, where text and icon round apart. */

@@ -134,8 +134,8 @@ Full-screen route (for example `/entry?date=YYYY-MM-DD`), outside the tab layout
 
 (`0079-lay-out-entry-in-two-columns-on-wide-screens.md`)
 
-- The page sits beside the [sidebar](#wide-screens), up to 1120px, and keeps the browser's scrollbar.
-- One header row stays in view: the previous and next day arrows, the date as the screen's title at the page title size (it opens the calendar, in a popover), the mode badge and the Offline badge, then "Cancelar" and "Salvar" or "Atualizar" on the right. There is no footer. Enter in a number field saves. A line appears under the header once the page is scrolled.
+- The page sits beside the [sidebar](#wide-screens), up to 1120px, and keeps the browser's scrollbar, with its room reserved so the header doesn't shift when the page starts to scroll.
+- One header row stays in view: the previous and next day arrows, the date as the screen's title at the page title size (it opens the calendar, in a popover), the mode badge and the Offline badge, then "Cancelar" and "Salvar" or "Atualizar" on the right, one width for both. There is no footer. Enter in a number field saves. A line appears under the header once the page is scrolled.
 - Two equal columns. Left: Balança, Calculados, Medidas and Contexto, then "Excluir medida" when editing, aligned to the left. Right: Como você está and Notas. A section with no visible field is not drawn, and an empty right column leaves the left one at its width. Tab goes down the left column, then the right one.
 - In the 1 to 5 scales and álcool, joint pain scales included, the previous value sits at the right end of the label's line.
 - A new record with every field on fits a 1440 × 900 window without scrolling.
@@ -166,7 +166,7 @@ Hard limits that block saving: weight 20–300 kg, fat and muscle 1–80%, metab
 
 ### Meta
 
-Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in Settings. It follows Entry's frame: a sticky header with "Cancelar" and the title ("Definir meta" or "Editar meta", which takes focus on navigation), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
+Full-screen route `/meta`, outside the tab layout, opened by the "Meta" row in Settings. It follows the frame of Entry on narrow screens, at every width: a sticky header with "Cancelar" and the title ("Definir meta" or "Editar meta", which takes focus on navigation), cards under section titles and a fixed full-width "Salvar" footer that hides while the iOS keyboard is open. Editing an existing goal follows the update-button rule in Principles.
 
 - A summary card on top: "Atual" (the start reference weight) → "Alvo", each an `xs` label over an `xl` value with an `xs` unit, and one line below with the distance to the target ("8,0 kg até o alvo") or, for Manter, the band ("Faixa de 79,0 a 81,0 kg"); the left label reads "Em dd/mm" instead of "Atual" when the start is not today; it updates as the form changes and keeps its height while empty.
 - Objetivo: segmented Perder, Ganhar, Manter, each with an icon above the word (trend down, trend up, equals), since the two don't fit side by side at 320px. Choosing Manter fills the target with the current weight.
@@ -262,7 +262,7 @@ The dev server and the preview build are marked so neither is mistaken for produ
 
 A pill above the tab bar (on wide screens, near the bottom of the content, clear of the sidebar), inverted colors (foreground on background), about 2.6 seconds, `role="status"`. Used for save, delete, import and export feedback. A toast with an action, such as "Undo" after a water log, stays about 5 seconds and closes when the action is tapped.
 
-Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Entry, which has no tab bar, the toast sits above the bottom action area; a failed save or delete stays on Entry, and still shows its toast on the screen the user went to if they left while it ran. A new toast replaces the current one.
+Failures (save, delete, export, import, and a CSV import with row errors) use the same pill but stay until the user closes them with a "Fechar" (×) button, show the full error text and are announced with `role="alert"`. On Entry, which has no tab bar, the toast sits above the bottom action area, or near the bottom of the content on wide screens; a failed save or delete stays on Entry, and still shows its toast on the screen the user went to if they left while it ran. A new toast replaces the current one.
 
 Inside a dialog or form sheet, feedback is an inline `role="status"` line instead of a toast, because a modal hides everything outside it, the toast region included, from screen readers. A failed save in a form is a `role="alert"` line by the field, and the form stays open: a form sheet also covers the toast. If the user left the screen before an adjustment to today's water failed, the error is a toast.
 

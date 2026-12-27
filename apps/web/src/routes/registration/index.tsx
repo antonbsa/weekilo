@@ -1,5 +1,5 @@
 import type { Language, OptionalMeasurementField } from "@contracts/auth"
-import { useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useRef, useState, type SubmitEvent } from "react"
 import { useLanguage } from "@/hooks/use-language"
 import { useLocation, useSearchParams } from "react-router"
 import { CloudSlash } from "@phosphor-icons/react/dist/csr/CloudSlash"
@@ -127,12 +127,19 @@ export function RegistrationScreen() {
   const [writeSnapshot, setWriteSnapshot] = useState<RegistrationData | null>(
     null,
   )
+  // The sidebar can leave for today while a save runs, and the screen then stops following that save.
+  if (writeSnapshot && writeSnapshot.date !== date) {
+    setWriteSnapshot(null)
+  }
   const data = writeSnapshot ?? liveData
   const enabledFields = enabledMeasurementFields(useSessionUser().data)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const form = draft.form
   const saveMutation = useSaveMeasurement()
   const deleteMutation = useDeleteMeasurement()
+  const { reset: resetSave } = saveMutation
+  // Run on leaving a date: it drops the pending state and the `mutate` callbacks, while the toasts still show.
+  useEffect(() => resetSave, [date, resetSave])
   const isSubmitting = saveMutation.isPending
   const isDeleting = deleteMutation.isPending
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -586,14 +593,19 @@ export function RegistrationScreen() {
       {t("common.cancel")}
     </Button>
   )
-  // In the header on wide screens, in the footer on narrow ones.
+  const busyLabels = {
+    other: isEditing ? t("common.saving") : t("entry.updating"),
+    own: isEditing ? t("entry.updating") : t("common.saving"),
+  }
   const submitButton = (
     <Button
       busy={isSubmitting}
-      busyLabel={isEditing ? t("entry.updating") : t("common.saving")}
+      busyLabel={busyLabels.own}
       className={isWide ? "min-w-submit" : "w-full"}
       disabled={isBusy || data === null || isUnchangedEdit}
       form="registration-form"
+      // Loading shows Save before Update, which must not move Cancel.
+      reserveLabel={isWide ? busyLabels.other : undefined}
       type="submit"
     >
       {isEditing ? t("entry.update") : t("common.save")}

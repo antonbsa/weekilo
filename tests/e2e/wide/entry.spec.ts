@@ -14,6 +14,9 @@ import {
 } from "../fixtures"
 import { expectEntryLoaded, openEntry } from "../open-entry"
 
+// Headless Chromium hides the scrollbar a desktop draws, which takes width from the page.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
+
 const NARROW = { height: 720, width: 1023 }
 const WIDE = { height: 720, width: 1024 }
 const WIDER = { height: 900, width: 1440 }
@@ -68,6 +71,7 @@ const json = (route: Route, body: unknown, status = 200) =>
 
 type Mocks = {
   fields?: OptionalMeasurementField[]
+  jointPain?: Measurement["jointPain"]
   language?: Language
 }
 
@@ -76,11 +80,12 @@ type ApiState = { deletedIds: string[]; puts: string[] }
 /** One stored record, on `STORED_DATE`; every other date is empty. */
 async function mockApi(
   page: Page,
-  { fields = ALL_FIELDS, language = "en" }: Mocks = {},
+  { fields = ALL_FIELDS, jointPain = {}, language = "en" }: Mocks = {},
 ): Promise<ApiState> {
   const state: ApiState = { deletedIds: [], puts: [] }
   const stored = {
     ...record(STORED_DATE),
+    jointPain,
     derived: { bmi: 23.5, bodyFatKg: 15.3, muscleKg: 31.2 },
   }
 
@@ -427,28 +432,32 @@ for (const size of [NARROW, WIDE, WIDER]) {
   })
 }
 
-test("a section with no visible field leaves no gap, and an empty right column keeps the left one's width", async ({
-  page,
-}) => {
-  await mockApi(page)
-  await openEntry(page, EMPTY_DATE)
+for (const size of [NARROW, WIDE, WIDER]) {
+  test(`at ${size.width}px a hidden field is not drawn, and its empty section leaves no gap`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await mockApi(page)
+    await openEntry(page, EMPTY_DATE)
 
-  const full = await box(sectionTitle(page, "Scale"))
+    const full = await box(sectionTitle(page, "Scale"))
 
-  await mockApi(page, { fields: ["offProtocol"] })
-  await openEntry(page, EMPTY_DATE)
+    await mockApi(page, { fields: ["offProtocol"] })
+    await openEntry(page, EMPTY_DATE)
 
-  expect(await columnsOf(page)).toEqual([["Scale", "Context"]])
+    await expect(page.getByRole("textbox")).toHaveCount(1)
+    // An empty right column leaves the left one at its width.
+    expect(await columnsOf(page)).toEqual([["Scale", "Context"]])
+    expect((await box(sectionTitle(page, "Scale"))).width).toBe(full.width)
 
-  const scale = await box(sectionTitle(page, "Scale"))
-  const scaleCard = await box(
-    sectionTitle(page, "Scale").locator("xpath=following-sibling::*[1]"),
-  )
-  const context = await box(sectionTitle(page, "Context"))
+    const scaleCard = await box(
+      sectionTitle(page, "Scale").locator("xpath=following-sibling::*[1]"),
+    )
+    const context = await box(sectionTitle(page, "Context"))
 
-  expect(scale.width).toBe(full.width)
-  expect(context.y - (scaleCard.y + scaleCard.height)).toBe(16)
-})
+    expect(context.y - (scaleCard.y + scaleCard.height)).toBe(16)
+  })
+}
 
 /** Where the header and its arrows are, which no state may change. */
 async function headerFrame(page: Page) {
@@ -507,6 +516,105 @@ test("loading, a failed load, offline and a save in progress don't move the head
   await expect(header(page).getByText("Saving")).toBeVisible()
   expect(await headerFrame(page)).toEqual(loading)
   answers.release?.()
+})
+
+for (const language of ["en", "pt-BR", "es"] as const) {
+  test(`loading a stored record doesn't move the header in ${language}`, async ({
+    page,
+  }) => {
+    await mockApi(page, { language })
+
+    const lookup: { release?: () => void } = {}
+
+    await page.route("**/api/measurements/by-date/*", async (route) => {
+      await new Promise<void>((resolve) => {
+        lookup.release = resolve
+      })
+
+      return route.fallback()
+    })
+    await page.goto(`/entry?date=${STORED_DATE}`)
+
+    const cancel = header(page).getByRole("button", {
+      name: /^(Cancel|Cancelar)$/,
+    })
+    const loading = await box(cancel)
+
+    await expect.poll(() => lookup.release).toBeDefined()
+    lookup.release?.()
+    await expectEntryLoaded(page)
+    expect(await box(cancel)).toEqual(loading)
+  })
+}
+
+test("a page that starts or stops scrolling doesn't move the header", async ({
+  page,
+}) => {
+  // Narrow enough for a scrollbar to push the header.
+  await page.setViewportSize({ height: 1200, width: 1200 })
+  // A picked joint adds its scale to the stored record.
+  await mockApi(page, { jointPain: { kneeRight: 2 } })
+  await openEntry(page, EMPTY_DATE)
+
+  // Just tall enough for a new record, so a stored one scrolls.
+  const content = await box(page.getByRole("main"))
+
+  await page.setViewportSize({
+    height: Math.ceil(content.y + content.height) + 8,
+    width: 1200,
+  })
+
+  const scrolls = () =>
+    page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight,
+    )
+  const cancel = page.getByRole("button", { name: "Cancel" })
+  const resting = await box(cancel)
+
+  expect(await scrolls()).toBe(false)
+  await openEntry(page, STORED_DATE)
+  expect(await scrolls()).toBe(true)
+  expect(await box(cancel)).toEqual(resting)
+
+  // A dialog locks the scroll, which must not take the scrollbar's width twice.
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await expect(page.getByRole("alertdialog")).toBeVisible()
+  expect(await box(page.locator("header button").nth(3))).toEqual(resting)
+})
+
+test("leaving for today while a save runs stays on today when it ends", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const save: { release?: () => void } = {}
+
+  await page.route("**/api/measurements/by-date/*", async (route) => {
+    if (route.request().method() === "PUT") {
+      await new Promise<void>((resolve) => {
+        save.release = resolve
+      })
+    }
+
+    return route.fallback()
+  })
+  await openEntry(page, EMPTY_DATE)
+  await weightField(page).pressSequentially("731")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect.poll(() => save.release).toBeDefined()
+
+  await todayLink(page).click()
+  await page
+    .getByRole("alertdialog", { name: "Discard changes?" })
+    .getByRole("button", { name: "Discard" })
+    .click()
+  await expectEntryLoaded(page)
+  await expect(weightField(page)).toHaveValue("")
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
+
+  save.release?.()
+  await expect(page.locator('[data-slot="toast"]')).toContainText("11/12")
+  await expect(page).toHaveURL(`/entry?date=${TODAY}`)
 })
 
 for (const language of ["en", "pt-BR", "es"] as const) {

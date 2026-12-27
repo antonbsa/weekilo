@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { useIsScrolled } from "@/hooks/use-is-scrolled"
+import { useIsScrolled } from "@/routes/registration/hooks/use-is-scrolled"
 import { cn } from "@/lib/utils"
 
 /** Entry's header on wide screens: one row with the date, the status badges and both actions, in place of a footer. */
