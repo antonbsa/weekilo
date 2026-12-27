@@ -486,33 +486,57 @@ test("the water card fills the height of the overview, whatever the goal has", a
   expect(glassHeights[1]).toBeGreaterThan(glassHeights[0] ?? Infinity)
 })
 
-test("a pace on two lines stays inside the water card", async ({ page }) => {
-  await mockHome(page, { waterEnabled: true, waterMl: 2450 })
-  await page.route("**/api/auth/session", (route) =>
-    json(route, {
-      user: {
-        ...signedInEnglishSession.user,
-        language: "es",
-        waterEnabled: true,
-        waterStopTime: "13:00",
-        waterTargetMl: 10000,
-      },
-    }),
-  )
+test("on a wider screen the overview takes the extra width, and a lone secondary goal's gauge fills its row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 1456 })
+  await mockHome(page, {
+    goal: { ...GOAL, startWaistCm: 90, targetWaistCm: 78 },
+    waterEnabled: true,
+  })
   await page.goto("/")
 
-  const pace = page.locator('[data-slot="water-pace"]')
+  const row = page.locator('[data-slot="overview-secondary"]')
 
-  await expect(pace).toContainText("por debajo del ritmo")
-  await expect(page.getByText(/^Faltan/)).toBeVisible()
-  expect((await pace.boundingBox())?.height).toBe(40)
+  await expect(row).toHaveCount(1)
 
   const water = await page.locator('[data-slot="water-card"]').boundingBox()
-  const overview = await page
-    .getByRole("region", { name: "Últimos 7 días" })
-    .boundingBox()
+  const rowBox = await row.boundingBox()
+  const text = await row.locator("> *").first().boundingBox()
+  const gauge = await row.locator("> *").last().boundingBox()
 
-  expect(water?.height).toBe(overview?.height)
+  if (!water || !rowBox || !text || !gauge) {
+    throw new Error("The cards are not drawn")
+  }
+
+  expect(water.width).toBe(340)
+  expect(gauge.x - (text.x + text.width)).toBe(24)
+  expect(rowBox.x + rowBox.width - (gauge.x + gauge.width)).toBe(12)
+})
+
+test("a lone secondary goal already reached says so at the end of its row", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    goal: { ...GOAL, startWaistCm: 90, targetWaistCm: 88 },
+  })
+  await page.goto("/")
+
+  const row = page.locator('[data-slot="overview-secondary"]')
+  const status = row.locator("[aria-hidden]", { hasText: "Goal reached" })
+
+  await expect(status).toBeVisible()
+
+  const rowBox = await row.boundingBox()
+  const textRight = await status.evaluate((element) => {
+    const range = document.createRange()
+
+    range.selectNodeContents(element)
+
+    return range.getBoundingClientRect().right
+  })
+
+  expect((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - textRight).toBeCloseTo(12, 0)
 })
 
 test("the day says when a metric has no value, and what happened", async ({

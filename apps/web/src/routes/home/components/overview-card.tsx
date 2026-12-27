@@ -130,7 +130,7 @@ function SecondaryGauge({ row }: { row: OverviewRow }) {
       ) : status ? (
         <span
           aria-hidden
-          className={cn("text-xs font-medium", toneTextClass[status.tone])}
+          className={cn("grow text-xs font-medium", toneTextClass[status.tone])}
         >
           {status.label}
         </span>
@@ -167,7 +167,7 @@ function SecondaryAverage({
   )
 }
 
-/** Body fat, muscle and waist as tiles side by side, sharing their rows so a line that wraps in one keeps the gauges level; a lone goal is one wide row instead of a stretched tile. */
+/** Body fat, muscle and waist as tiles side by side, sharing their rows so a line that wraps in one keeps the gauges level; a lone goal is one wide row, its gauge filling what the text leaves, or its status at the far end. */
 function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
   if (rows.length === 0) {
     return null
@@ -178,14 +178,14 @@ function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
 
     return (
       <div
-        className="flex items-center gap-3 rounded-lg bg-muted/40 p-3"
+        className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 xs:gap-6"
         data-slot="overview-secondary"
       >
-        <div className="grid flex-1 gap-1">
+        <div className="grid gap-1">
           <SecondaryLabel row={row} />
           <SecondaryAverage note={row.targetLabel} row={row} />
         </div>
-        <span className="w-field">
+        <span className="grid flex-1 text-right">
           <SecondaryGauge row={row} />
         </span>
       </div>

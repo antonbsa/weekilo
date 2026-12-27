@@ -24,7 +24,7 @@ export function WaterCardLayout({
   return (
     <Card
       className={cn(
-        "grid grid-cols-4 grid-rows-water-card gap-x-3 py-3 tall:grid-cols-3 tall:gap-y-2 tall:py-4",
+        "grid grid-cols-4 grid-rows-water-card gap-x-3 py-3 tall:grid-cols-water-card tall:gap-y-2 tall:py-4",
         className,
       )}
       data-slot="water-card"
@@ -32,15 +32,17 @@ export function WaterCardLayout({
       <div className="relative row-span-3 mt-6 mb-1 min-h-water-glass tall:row-span-1 tall:row-start-2 tall:my-0 tall:min-h-0">
         {glass}
       </div>
-      <div className="col-span-3 flex items-baseline justify-between gap-2 tall:row-start-1 tall:pt-1">
+      <div className="col-span-3 flex items-baseline justify-between gap-2 tall:col-span-2 tall:row-start-1 tall:pt-1">
         {title}
         {ideal}
       </div>
-      <div className="col-span-3 min-w-0 self-center tall:col-span-2">
+      <div className="col-span-3 min-w-0 self-center tall:col-span-1">
         {total}
         {pace}
       </div>
-      <div className="col-span-3 mt-2 flex gap-2 tall:mt-0">{actions}</div>
+      <div className="col-span-3 mt-2 flex gap-2 tall:col-span-2 tall:mt-0">
+        {actions}
+      </div>
     </Card>
   )
 }

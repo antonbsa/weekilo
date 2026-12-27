@@ -36,18 +36,12 @@ export function HomeScreen({
 
   // Keyed, so crossing the width limit reorders the cards without losing an open form.
   const overview = (
-    <div
-      className={cn("grid", isWide && hasWater && "col-span-4")}
-      key="overview"
-    >
+    <div className="grid" key="overview">
       <OverviewCard today={today} />
     </div>
   )
   const water = hasWater ? (
-    <div
-      className={cn("grid", isWide && "col-span-3 container-size")}
-      key="water"
-    >
+    <div className={cn("grid", isWide && "container-size")} key="water">
       <WaterCard />
     </div>
   ) : null
@@ -56,7 +50,12 @@ export function HomeScreen({
     <>
       <PageTitle>{t("home.title")}</PageTitle>
       <div className="grid gap-3" data-width={isWide ? "full" : undefined}>
-        <div className={cn("grid gap-3", isWide && hasWater && "grid-cols-7")}>
+        <div
+          className={cn(
+            "grid gap-3",
+            isWide && hasWater && "grid-cols-home-cards",
+          )}
+        >
           {isWide ? [overview, water] : [water, overview]}
         </div>
         {isWide ? (
