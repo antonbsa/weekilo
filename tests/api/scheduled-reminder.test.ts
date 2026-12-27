@@ -70,6 +70,7 @@ describe("runDailyReminder", () => {
     expect(JSON.parse(send.mock.calls[0]?.[1] ?? "")).toEqual({
       body: "Hora de registrar sua medição de hoje!",
       title: "Weekilo",
+      type: "daily",
     })
   })
 

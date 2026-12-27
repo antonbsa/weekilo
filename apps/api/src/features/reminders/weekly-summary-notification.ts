@@ -1,4 +1,5 @@
 import type { GoalMetric, GoalStatusKind } from "@contracts/goals"
+import type { PushPayload } from "@contracts/push"
 import type { GoalMetricProgress, GoalProgress } from "@domain/goal-progress"
 import type { Language } from "@domain/language"
 import { type MessageKey, translatorFor } from "@domain/messages"
@@ -21,7 +22,7 @@ const NAMED_SECONDARY_STATUSES: Partial<Record<GoalStatusKind, MessageKey>> = {
   in_band: "notification.weekly.secondary.in_band",
 }
 
-/** The push payload of the weekly summary; `type` tells the service worker apart from the reminders. */
+/** The push payload of the weekly summary. */
 export function weeklySummaryPayload({
   language,
   previousWeightKg,
@@ -35,7 +36,7 @@ export function weeklySummaryPayload({
   progress: GoalProgress
   units: Units
   week: WeekRange
-}): string {
+}): PushPayload {
   const t = translatorFor(language)
   const { weight } = progress
   const decimals = DISPLAYED_DECIMALS.weightKg
@@ -99,11 +100,11 @@ export function weeklySummaryPayload({
     progress.secondary.flatMap(secondaryText).join(" · "),
   ]
 
-  return JSON.stringify({
+  return {
     body: lines.filter((line) => line !== "").join("\n"),
     title: t("notification.weekly.title", { week: weekText(language, week) }),
     type: "weekly",
-  })
+  }
 }
 
 /** The week as a short date range, such as "Nov 23 – 29". */

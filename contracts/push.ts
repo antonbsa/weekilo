@@ -84,3 +84,10 @@ export const DeletePushSubscriptionRequest = z.object({
 export type DeletePushSubscriptionRequest = z.infer<
   typeof DeletePushSubscriptionRequest
 >
+
+/** What a push carries, encrypted for the device. `type` tells the service worker which notification it is; one without it, sent before the daily reminder had one, is the daily reminder. */
+export type PushPayload = {
+  body: string
+  title: string
+  type: "daily" | "water" | "weekly"
+}

@@ -1,15 +1,16 @@
+import type { PushPayload } from "@contracts/push"
 import type { Language } from "@domain/language"
 import { translate } from "@domain/messages"
 
 const ML_STEP = 50
 
-/** The push payload of the water reminder, with approximate amounts; `type` tells the service worker apart from the daily reminder. */
+/** The push payload of the water reminder, with approximate amounts. */
 export function waterNotificationPayload(input: {
   containerMl: number
   containerName: string
   language: Language
   shortfallMl: number
-}): string {
+}): PushPayload {
   const { containerMl, containerName, language, shortfallMl } = input
   // Spanish leaves four-digit numbers ungrouped by default.
   const format = new Intl.NumberFormat(language, { useGrouping: true })
@@ -18,7 +19,7 @@ export function waterNotificationPayload(input: {
   )
   const halves = Math.round((shortfallMl / containerMl) * 2)
 
-  return JSON.stringify({
+  return {
     body:
       halves === 0
         ? translate(language, "notification.water.body", { ml })
@@ -29,7 +30,7 @@ export function waterNotificationPayload(input: {
           }),
     title: "Weekilo",
     type: "water",
-  })
+  }
 }
 
 /** A count of halves as a mixed number: ½, 1, 1½. */

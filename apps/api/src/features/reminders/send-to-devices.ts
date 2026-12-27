@@ -1,4 +1,4 @@
-import type { PushDevice } from "@contracts/push"
+import type { PushDevice, PushPayload } from "@contracts/push"
 import { getVapidKeys } from "../../config"
 import type { PushSubscriptionRepository } from "../../db/repositories/push-subscriptions"
 import type { AppBindings } from "../../types"
@@ -35,12 +35,14 @@ export async function sendToDevices({
   deps: Required<ReminderDeps>
   devices: PushDevice[]
   job: string
-  payload: string
+  payload: PushPayload
   subscriptions: PushSubscriptionRepository
   userId: string
 }): Promise<void> {
+  const message = JSON.stringify(payload)
+
   for (const device of devices) {
-    const result = await deps.send(device, payload)
+    const result = await deps.send(device, message)
 
     if (result.status === "gone") {
       await subscriptions.deleteByEndpoint(device.endpoint)

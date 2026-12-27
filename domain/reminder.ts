@@ -7,6 +7,9 @@ export const DAILY_REMINDER_FALLBACK_BODY: Record<Language, string> = {
   es: "¡Es hora de registrar tu medición de hoy!",
 }
 
+/** The daily reminder's notification tag: the service worker shows it under this, and Home closes it by it once the day is logged. */
+export const DAILY_REMINDER_TAG = "daily-reminder"
+
 /** The reminder time a device starts with the first time it turns the reminder on. */
 export const DEFAULT_REMINDER_TIME = "07:00"
 

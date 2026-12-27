@@ -3,7 +3,10 @@
   "compilerOptions": {
     "lib": ["ES2022", "WebWorker"],
     "types": [],
-    "paths": { "@domain/*": ["../../domain/*"] }
+    "paths": {
+      "@domain/*": ["../../domain/*"],
+      "@contracts/*": ["../../contracts/*"]
+    }
   },
   "include": ["src/service-worker.ts"]
 }
