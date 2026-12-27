@@ -357,12 +357,6 @@ describe("row classification", () => {
     ])
   })
 
-  it("still sends the English title that web builds before codes read", () => {
-    const result = analyze("date,weight_kg,waist_cm", "2026-06-10,72,abc")
-
-    expect(result.invalidRows[0]?.message).toBe("waist_cm: invalid number")
-  })
-
   it("reads the joint pain columns into a sparse jointPain map", () => {
     const result = analyze(
       "date,weight_kg,joint_pain_knee_right,Dor · Ombro esquerdo,joint_pain_neck",

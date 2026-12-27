@@ -172,8 +172,6 @@ export type CsvRowErrorCode = z.infer<typeof CsvRowErrorCode>
 export const CsvImportRowError = z.strictObject({
   code: CsvRowErrorCode,
   column: z.string(),
-  /** TODO: drop in the release after v0.12.0; an open tab of an older web build shows it (ADR 0078). */
-  message: z.string(),
   params: ErrorParams.optional(),
   row: z.number(),
   value: z.string(),

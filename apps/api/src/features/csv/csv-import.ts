@@ -1,6 +1,5 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import { JOINT_PAIN_LIMIT, isJointPainLevel } from "@domain/joints"
-import { translate } from "@domain/messages"
 import {
   isWithinMeasurementLimit,
   MEASUREMENT_LIMITS,
@@ -296,14 +295,7 @@ function rowError(
   column: string,
   value: string,
 ): CsvImportRowError {
-  return {
-    code,
-    column,
-    message: translate("en", `settings.import.error.${code}.title`, { column }),
-    params,
-    row,
-    value,
-  }
+  return { code, column, params, row, value }
 }
 
 /** Spreadsheets often end rows with extra delimiters; blank cells past the header are dropped, anything else still counts as a mismatch. */

@@ -104,14 +104,12 @@ describe("POST /api/import/csv/preview", () => {
         {
           code: "DATE_REQUIRED",
           column: "Data",
-          message: "Date required",
           row: 3,
           value: "",
         },
         {
           code: "NUMBER_INVALID",
           column: "Sono",
-          message: "Sono: invalid number",
           row: 5,
           value: "6-7",
         },

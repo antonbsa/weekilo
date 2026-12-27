@@ -455,7 +455,6 @@ const PREVIEW = {
     {
       code: "NUMBER_INVALID",
       column: "Sono",
-      message: "",
       row: 5,
       value: "6-7",
     },
@@ -541,7 +540,6 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
     invalidRows: Array.from({ length: 40 }, (_, index) => ({
       code: "DATE_INVALID",
       column: "Data",
-      message: "",
       row: index + 2,
       value: `${index + 1}/05`,
     })),

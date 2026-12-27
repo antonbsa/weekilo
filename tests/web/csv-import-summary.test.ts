@@ -98,7 +98,6 @@ describe("groupImportErrors", () => {
   ): CsvImportRowError => ({
     code,
     column,
-    message: "",
     params,
     row,
     value: "",

@@ -381,7 +381,7 @@ The accepted headers of each field are listed on the public [Import Format](#imp
 - A row with a date and no recognized value is counted as "no measurement" and skipped; it is not an error.
 - A row with any recognized value (including notes only) is valid only with a valid weight and valid values everywhere else.
 - A date that repeats in the file makes the later row invalid, naming the earlier row.
-- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell, and `code` the reason (`CsvRowErrorCode`). `params` holds what the text needs: the earlier `row` for `DATE_REPEATED`, `min` and `max` for `OUT_OF_RANGE` and `INTEGER_OUT_OF_RANGE`. The web shows the catalog's text for the code; `message` is its English title, kept one release for open tabs of an older build ([ADR 0078](../decisions/0078-keep-api-responses-readable-by-the-previous-web-build.md)).
+- Row errors are `CsvImportRowError`: `row` counts records in the file, 1-based with the header as row 1, `column` is the header as written in the file, `value` the offending cell, and `code` the reason (`CsvRowErrorCode`). `params` holds what the text needs: the earlier `row` for `DATE_REPEATED`, `min` and `max` for `OUT_OF_RANGE` and `INTEGER_OUT_OF_RANGE`. The web shows the catalog's text for the code.
 
 ### File-level Errors
 
