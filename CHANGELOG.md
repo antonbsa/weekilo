@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- With a mouse, scale options, the date, arrows, text buttons, fields, switch rows and calendar days now light up as you point at them.
+
 ## [0.12.0] - 2026-12-28
 
 ### Changed

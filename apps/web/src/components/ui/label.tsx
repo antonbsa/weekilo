@@ -9,7 +9,10 @@ function Label({
 }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
-      className={cn("text-base font-medium text-foreground", className)}
+      className={cn(
+        "text-base font-medium text-foreground has-data-[slot=switch]:not-has-disabled:row-wash",
+        className,
+      )}
       data-slot="label"
       {...props}
     />

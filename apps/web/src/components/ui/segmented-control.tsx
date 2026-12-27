@@ -32,7 +32,7 @@ function SegmentedControlItem({
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        "relative min-h-tap flex-1 rounded-md px-1 text-base font-medium text-muted-foreground transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:text-foreground",
+        "relative min-h-tap flex-1 rounded-md px-1 text-base font-medium text-muted-foreground transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 not-data-checked:not-disabled:hover:bg-segment-on/50 data-checked:text-foreground",
         className,
       )}
       data-slot="segmented-control-item"

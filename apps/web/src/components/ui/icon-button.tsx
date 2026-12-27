@@ -13,9 +13,9 @@ const iconButtonVariants = cva(
         plain:
           "rounded-md text-muted-foreground hover:text-foreground not-disabled:active:bg-muted not-disabled:active:text-foreground focus-visible:ring-ring/50",
         outline:
-          "rounded-full border border-border bg-card text-foreground not-disabled:active:bg-muted focus-visible:ring-ring/50",
+          "rounded-full border border-border bg-card text-foreground not-disabled:hover:bg-muted not-disabled:active:bg-muted focus-visible:ring-ring/50",
         filled:
-          "rounded-full bg-muted text-foreground not-disabled:active:bg-border focus-visible:ring-ring/50",
+          "rounded-full bg-muted text-foreground not-disabled:hover:bg-border not-disabled:active:bg-border focus-visible:ring-ring/50",
         inverted:
           "rounded-full active:bg-background/20 focus-visible:ring-background/50",
       },

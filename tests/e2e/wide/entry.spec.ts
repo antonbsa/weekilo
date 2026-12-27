@@ -699,3 +699,133 @@ test("a focused or invalid field is never hidden behind the header", async ({
   await expect(weightField(page)).toBeFocused()
   await expect.poll(() => below(weightField(page))).toBeGreaterThanOrEqual(0)
 })
+
+test.describe("hover", () => {
+  // Cuts the transitions, so a computed style is already the hovered one.
+  test.use({ contextOptions: { reducedMotion: "reduce" } })
+
+  const nextFrame = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    )
+
+  /** What a hover may change: a control's fill and border, and the fill drawn behind a row. */
+  const paintOf = (target: Locator) =>
+    target.evaluate((element) => {
+      const { backgroundColor, borderColor } = getComputedStyle(element)
+      const behind = getComputedStyle(element, "::before").backgroundColor
+
+      return `${backgroundColor} | ${borderColor} | ${behind}`
+    })
+
+  async function restingPaint(target: Locator) {
+    await target.page().mouse.move(0, 0)
+    await nextFrame(target.page())
+
+    return paintOf(target)
+  }
+
+  async function expectHoverAnswer(target: Locator) {
+    const resting = await restingPaint(target)
+
+    await target.hover()
+    await expect.poll(() => paintOf(target)).not.toBe(resting)
+  }
+
+  async function expectNoHoverAnswer(target: Locator) {
+    const resting = await restingPaint(target)
+
+    await target.hover({ force: true })
+    await nextFrame(target.page())
+    expect(await paintOf(target)).toBe(resting)
+  }
+
+  const scale = (page: Page) => page.getByRole("radiogroup", { name: "Mood" })
+
+  test("buttons and scale options answer", async ({ page }) => {
+    await mockApi(page)
+    await openEntry(page, STORED_DATE)
+
+    for (const target of [
+      scale(page).getByRole("radio", { checked: false }).first(),
+      header(page).getByRole("button", { name: /^Measurement date/ }),
+      header(page).getByRole("button", { name: "Previous day" }),
+      header(page).getByRole("button", { name: "Next day" }),
+      page.getByRole("button", { name: "Decrease 0.5 hour" }),
+      page.getByRole("button", { name: "Increase 0.5 hour" }),
+      header(page).getByRole("button", { name: "Cancel" }),
+      page.getByRole("button", { name: "Delete measurement" }),
+    ]) {
+      await expectHoverAnswer(target)
+    }
+  })
+
+  test("the chosen option and a disabled button stay as they are", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await openEntry(page, STORED_DATE)
+    await expectNoHoverAnswer(scale(page).getByRole("radio", { checked: true }))
+
+    await openEntry(page, TODAY)
+    await expectNoHoverAnswer(
+      header(page).getByRole("button", { name: "Next day" }),
+    )
+  })
+
+  test("a field shows its border, under the focus and error ones", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await openEntry(page, EMPTY_DATE)
+
+    for (const field of [
+      weightField(page),
+      page.getByRole("textbox", { name: "Notes" }),
+    ]) {
+      await expectHoverAnswer(field)
+      await field.focus()
+      await expectNoHoverAnswer(field)
+      await field.blur()
+    }
+
+    await page.getByRole("button", { name: "Save" }).click()
+    await expect(weightField(page)).toHaveAttribute("aria-invalid", "true")
+    await weightField(page).blur()
+    await expectNoHoverAnswer(weightField(page))
+  })
+
+  test("a switch row answers as a whole", async ({ page }) => {
+    await mockApi(page)
+    await openEntry(page, EMPTY_DATE)
+
+    await expectHoverAnswer(
+      page
+        .locator('[data-slot="field-row"]')
+        .filter({ hasText: "Off-protocol weigh-in" }),
+    )
+  })
+
+  test("the calendar's days and month arrows answer", async ({ page }) => {
+    await mockApi(page)
+    await openEntry(page, STORED_DATE)
+    await header(page)
+      .getByRole("button", { name: /^Measurement date/ })
+      .click()
+
+    const calendar = page.getByRole("dialog")
+
+    await expectHoverAnswer(
+      calendar.getByRole("button", { name: /November 5th/ }),
+    )
+    await expectHoverAnswer(
+      calendar.getByRole("button", { name: /Previous Month/i }),
+    )
+    await expectNoHoverAnswer(
+      calendar.getByRole("button", { name: /November 10th/ }),
+    )
+  })
+})
