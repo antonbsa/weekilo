@@ -62,7 +62,7 @@ export function Sidebar({
           return (
             <Link
               aria-current={isShown(path, pathname) ? "page" : undefined}
-              className="flex min-h-tap items-center gap-3 rounded-md px-3 text-base font-medium text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+              className="flex min-h-tap items-center gap-3 rounded-md px-3 text-base font-medium text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-primary"
               key={path}
               onClick={isCurrentScreen ? onActiveItemClick : undefined}
               // Clicking the current screen would otherwise stack a copy of it.
