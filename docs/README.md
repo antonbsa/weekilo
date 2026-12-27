@@ -16,6 +16,7 @@ The [case study](case-study.md) covers Weekilo on one page; every page below goe
   - **[Weekly summary](architecture/weekly-summary.md)**: the Sunday notification on the goal and how its text is chosen.
   - **[Agent access](architecture/agent-access.md)**: personal tokens, the collector route and the MCP server.
   - **[Delivery](architecture/delivery.md)**: checks, preview and production deploys, migrations and backups.
+  - **[Patterns](architecture/patterns.md)**: where code goes and what may depend on what, with the check that guards each rule and its accepted exceptions.
   - **[How the project is run](architecture/project-process.md)**: issues, reviews, releases and coding agents.
 
 ## Do
