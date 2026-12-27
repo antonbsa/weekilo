@@ -7,6 +7,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { openEntry } from "./open-entry"
 import type { Goal, GoalListResponse } from "../../contracts/goals"
 
 type TrendPoint = {
@@ -431,6 +432,35 @@ test("the marker snaps to the nearest day and shows its value and week average",
     "Fri 11/13 · 72.2 kg · week average 72.5",
   )
   await expect(page.getByTestId("trend-marker")).toHaveCount(1)
+})
+
+test("a record waiting to sync in a week with no average still shows its value", async ({
+  page,
+}) => {
+  await mockTrends(page)
+  await page.route("**/api/measurements**", (route) =>
+    route.abort("internetdisconnected"),
+  )
+  // Oct 19–25 has no stored record.
+  await openEntry(page, "2026-10-21")
+  await page.getByLabel("Weight", { exact: true }).pressSequentially("749")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+  await page.getByRole("link", { name: "Trends" }).click()
+
+  const chart = page.getByTestId("trend-chart")
+
+  await expect(chart).toBeVisible()
+  const box = await chart.boundingBox()
+
+  if (!box) {
+    throw new Error("The chart has no box.")
+  }
+
+  await chart.click({ position: { x: box.width * 0.22, y: box.height / 2 } })
+  await expect(page.getByTestId("trend-readout")).toHaveText(
+    "Wed 10/21 · 74.9 kg",
+  )
 })
 
 test("the chart host and svg are not text-selectable", async ({ page }) => {

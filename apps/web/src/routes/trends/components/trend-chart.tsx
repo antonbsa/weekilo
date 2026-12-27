@@ -145,7 +145,7 @@ export function TrendChart({
         className="mb-2 min-h-6 text-sm text-muted-foreground"
         data-testid="trend-readout"
       >
-        {selected && selectedWeek ? (
+        {selected ? (
           <>
             <b className="font-semibold text-foreground">
               {formatRowDate(language, selected.date)}
@@ -153,11 +153,16 @@ export function TrendChart({
             ·{" "}
             <span className="tabular-nums">
               {formatFixed(language, selected.value, decimals)} {unit}
-            </span>{" "}
-            · {t("trends.chart.weekAverage")}{" "}
-            <span className="tabular-nums">
-              {formatFixed(language, selectedWeek.average, decimals)}
             </span>
+            {selectedWeek ? (
+              <>
+                {" "}
+                · {t("trends.chart.weekAverage")}{" "}
+                <span className="tabular-nums">
+                  {formatFixed(language, selectedWeek.average, decimals)}
+                </span>
+              </>
+            ) : null}
           </>
         ) : (
           t("trends.chart.hint")
