@@ -257,7 +257,7 @@
   "error.GOAL_NOT_FOUND.message": "You have no active goal.",
   "error.MEASUREMENT_NOT_FOUND.action": "Refresh the history and try again.",
   "error.MEASUREMENT_NOT_FOUND.message": "Measurement not found.",
-  "error.INVALID_WATER_CONTAINER.action": "Use a name of 1 to 30 characters and 10 to 3,000 ml.",
+  "error.INVALID_WATER_CONTAINER.action": "Use a name of 1 to {maxLength} characters and {minMl} to {maxMl} ml.",
   "error.INVALID_WATER_CONTAINER.message": "Invalid container data.",
   "error.INVALID_WATER_LOG.action": "Try logging the drink again.",
   "error.INVALID_WATER_LOG.message": "Invalid water log.",

@@ -65,45 +65,16 @@ describe("compareWeeks", () => {
     expect(previous.isPartialWeek).toBe(false)
     expect(previous.averages.weightKg).toBe(72)
   })
-
-  it("derives a variation per metric from the week averages", () => {
-    const { variations } = compareWeeks(
-      [
-        measurement({
-          date: "2026-06-03",
-          weightKg: 72,
-          restingMetabolismKcal: 1500,
-        }),
-        measurement({
-          date: "2026-06-10",
-          weightKg: 72.4,
-          restingMetabolismKcal: 1500.4,
-        }),
-      ],
-      { currentDate: "2026-06-10", heightCm: HEIGHT_CM },
-    )
-
-    expect(variations.weightKg).toEqual({ direction: "up", change: 0.4 })
-    expect(variations.restingMetabolismKcal).toEqual({
-      direction: "stable",
-      change: 0,
-    })
-    expect(variations.waistCm).toEqual({ direction: "none", change: 0 })
-  })
 })
 
-function measurement(input: {
-  date: string
-  restingMetabolismKcal?: number | null
-  weightKg: number
-}): Measurement {
+function measurement(input: { date: string; weightKg: number }): Measurement {
   return {
     id: `measurement-${input.date}`,
     date: input.date,
     weightKg: input.weightKg,
     bodyFatPercentage: null,
     musclePercentage: null,
-    restingMetabolismKcal: input.restingMetabolismKcal ?? null,
+    restingMetabolismKcal: null,
     waistCm: null,
     sleepHours: null,
     disposition: null,

@@ -44,12 +44,12 @@ import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
+import { goalErrorParams } from "@/lib/goal-error"
 import {
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
   earliestStart,
   emptyGoalForm,
-  goalErrorParams,
   goalStartHint,
   goalToForm,
   isGoalDirty,

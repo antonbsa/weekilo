@@ -1,6 +1,6 @@
 import type { Measurement } from "../contracts/measurements"
 import { getPreviousWeekRange, getWeekRange } from "./week-range"
-import { WeekSummary, weeklyAverageMetricKeys } from "./week-summary"
+import { WeekSummary, type weeklyAverageMetricKeys } from "./week-summary"
 
 export type Variation = {
   direction: "up" | "down" | "stable" | "none"
@@ -54,11 +54,7 @@ export function variationOf(
 export function compareWeeks(
   measurements: Measurement[],
   options: { currentDate: string; heightCm: number | null },
-): {
-  current: WeekSummary
-  previous: WeekSummary
-  variations: Record<WeeklyMetricKey, Variation>
-} {
+): { current: WeekSummary; previous: WeekSummary } {
   const currentRange = getWeekRange(options.currentDate)
   const previousRange = getPreviousWeekRange(currentRange.weekStartDate)
   const current = WeekSummary.forRange(measurements, currentRange, {
@@ -69,16 +65,6 @@ export function compareWeeks(
     ...options,
     isCurrentWeek: false,
   })
-  const variations = Object.fromEntries(
-    weeklyAverageMetricKeys.map((key) => [
-      key,
-      variationOf(
-        current.averages[key],
-        previous.averages[key],
-        DISPLAYED_DECIMALS[key],
-      ),
-    ]),
-  ) as Record<WeeklyMetricKey, Variation>
 
-  return { current, previous, variations }
+  return { current, previous }
 }

@@ -257,7 +257,7 @@
   "error.GOAL_NOT_FOUND.message": "Você não tem uma meta ativa.",
   "error.MEASUREMENT_NOT_FOUND.action": "Atualize o histórico e tente novamente.",
   "error.MEASUREMENT_NOT_FOUND.message": "Medida não encontrada.",
-  "error.INVALID_WATER_CONTAINER.action": "Use um nome de 1 a 30 caracteres e de 10 a 3.000 ml.",
+  "error.INVALID_WATER_CONTAINER.action": "Use um nome de 1 a {maxLength} caracteres e de {minMl} a {maxMl} ml.",
   "error.INVALID_WATER_CONTAINER.message": "Dados do recipiente inválidos.",
   "error.INVALID_WATER_LOG.action": "Tente registrar a bebida de novo.",
   "error.INVALID_WATER_LOG.message": "Registro de água inválido.",

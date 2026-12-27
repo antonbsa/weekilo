@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import {
+  WATER_CONTAINER_MAX_ML,
+  WATER_CONTAINER_MIN_ML,
+  WATER_CONTAINER_NAME_MAX_LENGTH,
+} from "../../domain/water"
 import { readBody } from "./contracts"
 import { createTestEnv } from "./test-env"
 
@@ -308,6 +313,24 @@ describe("containers", () => {
     )
 
     expect((await addContainer(ana, "x".repeat(30), 10)).capacityMl).toBe(10)
+  })
+
+  it("states the container limits of the domain in the error", async () => {
+    const { ana, send } = setup()
+    const response = await send("POST", ana, "/api/water/containers", {
+      capacityMl: WATER_CONTAINER_MAX_ML + 1,
+      name: "Huge",
+    })
+
+    expect(
+      await readBody(response, "POST /api/water/containers", 400),
+    ).toMatchObject({
+      params: {
+        maxLength: WATER_CONTAINER_NAME_MAX_LENGTH,
+        maxMl: WATER_CONTAINER_MAX_ML,
+        minMl: WATER_CONTAINER_MIN_ML,
+      },
+    })
   })
 
   it("refuses a duplicate name, ignoring case, on create and rename", async () => {

@@ -417,6 +417,19 @@ describe("validateGoalForm", () => {
     expect(maintainBandHint("pt-BR", maintain, null, t)).toBeNull()
   })
 
+  it("has no band hint for a weight exactly on the edge", () => {
+    // 73.5 − 72.3 is 1.2000000000000028 in floating point.
+    const maintain = form({
+      toleranceDigits: "12",
+      type: "maintain",
+      weightDigits: "723",
+    })
+
+    expect(maintainBandHint("en", maintain, 73.5, t)).toBeNull()
+    expect(maintainBandHint("en", maintain, 71.1, t)).toBeNull()
+    expect(maintainBandHint("en", maintain, 73.6, t)).not.toBeNull()
+  })
+
   it("flags a chosen pace left empty, while an empty secondary target is none", () => {
     expect(validateGoalForm(form({ paceChoice: "rate" }), TODAY)).toMatchObject(
       {

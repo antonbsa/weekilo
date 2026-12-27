@@ -51,6 +51,8 @@ describe("registration date helpers", () => {
     expect(isPastOrTodayIsoDate(addDays(today, 1))).toBe(false)
     expect(isPastOrTodayIsoDate("2026-02-31")).toBe(false)
     expect(isPastOrTodayIsoDate("10/06/2026")).toBe(false)
+    // The API refuses years below 100 too.
+    expect(isPastOrTodayIsoDate("0050-01-01")).toBe(false)
     expect(isPastOrTodayIsoDate(null)).toBe(false)
   })
 })

@@ -3,7 +3,7 @@ import type { ErrorCode, ErrorParams } from "@contracts/http"
 import { ApiError } from "@errors"
 import { formatDisplayDateFromIso } from "@/lib/date-format"
 import { hasMessage, translate, type MessageKey } from "@domain/messages"
-import { formatInputNumber } from "@/lib/number-format"
+import { formatDisplayNumber, formatInputNumber } from "@/lib/number-format"
 
 type ErrorText = { action: string; message: string }
 
@@ -59,6 +59,10 @@ export function formatErrorParams(
     Object.entries(params).map(([key, value]) => {
       if (key === "count" && typeof value === "number") {
         return [key, value]
+      }
+
+      if ((key === "minMl" || key === "maxMl") && typeof value === "number") {
+        return [key, formatDisplayNumber(language, value)]
       }
 
       if (typeof value === "number") {

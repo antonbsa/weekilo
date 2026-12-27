@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import {
   emptyGoalForm,
-  goalErrorParams,
   goalToForm,
   validateGoalForm,
 } from "../../apps/web/src/routes/goal/lib/goal-draft"
@@ -13,6 +12,11 @@ import {
 import { goalTargetSummary } from "../../apps/web/src/routes/settings/lib/goal-summary"
 import { translate, type Translate } from "../../domain/messages"
 import { resolveErrorText } from "../../apps/web/src/lib/error-text"
+import {
+  formatGoalSaveError,
+  goalErrorParams,
+} from "../../apps/web/src/lib/goal-error"
+import { ApiError } from "../../infra/errors"
 import type { Units } from "../../apps/web/src/lib/units"
 import {
   formatHeight,
@@ -195,6 +199,27 @@ describe("goal form in lb", () => {
         metric: "waist",
       }),
     ).toContain("(32.5)")
+  })
+
+  it("states a goal the server refused in the account's units", () => {
+    const refused = new ApiError({
+      action: "",
+      code: "GOAL_LOSE_TARGET_NOT_BELOW_CURRENT",
+      message: "",
+      name: "ValidationError",
+      params: { current: 80 },
+      statusCode: 400,
+    })
+
+    expect(formatGoalSaveError("en", refused, IMPERIAL)).toContain(
+      "below the current weight (176.4 lb).",
+    )
+    expect(
+      formatGoalSaveError("en", refused, { length: "cm", weight: "kg" }),
+    ).toContain("(80 kg).")
+    expect(formatGoalSaveError("en", new Error("x"), IMPERIAL)).toBe(
+      "Could not complete the action. Try again.",
+    )
   })
 })
 
