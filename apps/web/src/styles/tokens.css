@@ -65,6 +65,36 @@
   -webkit-touch-callout: none;
 }
 
+/* Lets what is inside respond to its height with `tall:`. Its content adds no height, so a neighbor in its row must set one. */
+@utility container-size {
+  container-type: size;
+}
+
+/* The least height that fits the stacked Home water card with its pace on two lines. */
+@custom-variant tall {
+  @container (min-height: 228px) {
+    @slot;
+  }
+}
+
+/* Wide Home's top row: the water card has little to show, so the overview takes the extra width. */
+@utility grid-cols-home-cards {
+  grid-template-columns: minmax(0, 1fr) var(--container-water-card);
+}
+
+/* As wide as the glass gets in the `tall` card's height, less its 120px of padding, gaps, title and buttons. */
+@utility grid-cols-water-card {
+  grid-template-columns: min(calc((100cqh - 120px) * 72 / 138), 40%) minmax(
+      0,
+      1fr
+    );
+}
+
+/* The title and the buttons at their own height, and the rest for what is between them. */
+@utility grid-rows-water-card {
+  grid-template-rows: auto 1fr auto;
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -245,6 +275,7 @@
   /* Wide screens: the widest a screen gets beside the sidebar. */
   --container-content: 1120px;
   --container-sidebar: 208px;
+  --container-water-card: 340px;
   /* Entry number inputs: one width, and a narrower one beside the sleep steppers. */
   --container-field: 104px;
   --container-field-sm: 64px;
@@ -265,6 +296,8 @@
   --spacing-track-name: 14px;
   --spacing-trend: 424px;
   --spacing-chart: 240px;
+  /* The least the Home water glass takes; it grows with its card. */
+  --spacing-water-glass: 111px;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;

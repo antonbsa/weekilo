@@ -316,10 +316,10 @@ function WaterCardBody() {
           </SectionTitle>
         }
         total={
-          <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums">
+          <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums tall:my-0 tall:text-5xl tall:font-semibold tall:tracking-tight">
             <span>
               {formatDisplayNumber(language, totalMl)}{" "}
-              <small className="text-sm font-normal text-muted-foreground">
+              <small className="text-sm font-normal text-muted-foreground tall:block tall:tracking-normal">
                 {t("water.ofTarget", {
                   target: formatDisplayNumber(language, targetMl),
                 })}

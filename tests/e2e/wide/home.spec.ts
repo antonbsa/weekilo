@@ -127,17 +127,26 @@ const toTrendPoint = (item: Measurement): TrendPoint => ({
 })
 
 type Mocks = {
+  goal?: Goal | null
   /** Holds the week and the trends until it resolves. */
   hold?: Promise<void>
   records?: Measurement[]
   trendsStatuses?: number[]
   waterEnabled?: boolean
+  waterMl?: number
 }
 
 /** Every answer comes from the same records, as from the API. */
 async function mockHome(
   page: Page,
-  { hold, records = RECORDS, trendsStatuses = [], waterEnabled }: Mocks = {},
+  {
+    goal = GOAL,
+    hold,
+    records = RECORDS,
+    trendsStatuses = [],
+    waterEnabled,
+    waterMl = 0,
+  }: Mocks = {},
 ) {
   const statuses = [...trendsStatuses]
   const listed = records.map((item) => ({
@@ -180,7 +189,7 @@ async function mockHome(
   })
   await page.route("**/api/goal", (route) =>
     json(route, {
-      goal: GOAL,
+      goal,
       minStart: null,
       startReference: {
         bodyFatPercentage: null,
@@ -191,7 +200,7 @@ async function mockHome(
     }),
   )
   await page.route("**/api/goal/history", (route) =>
-    json(route, { items: [GOAL] }),
+    json(route, { items: goal ? [goal] : [] }),
   )
   await page.route("**/api/measurements?*", (route) =>
     json(route, { items: listed.slice(-7).reverse() }),
@@ -207,7 +216,7 @@ async function mockHome(
     }),
   )
   await page.route("**/api/water/today", (route) =>
-    json(route, { date: TODAY, logs: [], totalMl: 0 }),
+    json(route, { date: TODAY, logs: [], totalMl: waterMl }),
   )
 }
 
@@ -420,6 +429,115 @@ for (const size of [WIDE, WIDER]) {
     })
   })
 }
+
+const SECONDARY_GOAL: Goal = {
+  ...GOAL,
+  startBodyFatPercentage: 24,
+  startMusclePercentage: 38,
+  startWaistCm: 90,
+  targetBodyFatPercentage: 15,
+  targetMusclePercentage: 40,
+  targetWaistCm: 78,
+}
+
+test("the water card fills the height of the overview, whatever the goal has", async ({
+  page,
+}) => {
+  const glassHeights: number[] = []
+
+  for (const goal of [GOAL, SECONDARY_GOAL]) {
+    await mockHome(page, { goal, waterEnabled: true })
+    await page.goto("/")
+
+    const water = page.locator('[data-slot="water-card"]')
+    const overview = page.getByRole("region", { name: "Last 7 days" })
+
+    await expect(water.locator('[data-slot="water-pace"]')).toBeVisible()
+    await expect(
+      overview.locator('[data-slot="overview-secondary"]'),
+    ).toHaveCount(goal === GOAL ? 0 : 3)
+
+    const card = await water.boundingBox()
+    const overviewBox = await overview.boundingBox()
+    const title = await water.getByRole("heading").boundingBox()
+    const overviewTitle = await overview.getByRole("heading").boundingBox()
+    const button = await water
+      .getByRole("button", { name: /Bottle/ })
+      .boundingBox()
+    const glass = await water.locator('[data-slot="water-glass"]').boundingBox()
+
+    if (
+      !card ||
+      !overviewBox ||
+      !title ||
+      !overviewTitle ||
+      !button ||
+      !glass
+    ) {
+      throw new Error("The cards are not drawn")
+    }
+
+    expect(card.height).toBe(overviewBox.height)
+    expect(title.y).toBeCloseTo(overviewTitle.y, 0)
+    expect(card.y + card.height - (button.y + button.height)).toBe(16)
+    glassHeights.push(glass.height)
+  }
+
+  expect(glassHeights[1]).toBeGreaterThan(glassHeights[0] ?? Infinity)
+})
+
+test("on a wider screen the overview takes the extra width, and a lone secondary goal's gauge fills its row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 1456 })
+  await mockHome(page, {
+    goal: { ...GOAL, startWaistCm: 90, targetWaistCm: 78 },
+    waterEnabled: true,
+  })
+  await page.goto("/")
+
+  const row = page.locator('[data-slot="overview-secondary"]')
+
+  await expect(row).toHaveCount(1)
+
+  const water = await page.locator('[data-slot="water-card"]').boundingBox()
+  const rowBox = await row.boundingBox()
+  const text = await row.locator("> *").first().boundingBox()
+  const gauge = await row.locator("> *").last().boundingBox()
+
+  if (!water || !rowBox || !text || !gauge) {
+    throw new Error("The cards are not drawn")
+  }
+
+  expect(water.width).toBe(340)
+  expect(gauge.x - (text.x + text.width)).toBe(24)
+  expect(rowBox.x + rowBox.width - (gauge.x + gauge.width)).toBe(12)
+})
+
+test("a lone secondary goal already reached says so at the end of its row", async ({
+  page,
+}) => {
+  await mockHome(page, {
+    goal: { ...GOAL, startWaistCm: 90, targetWaistCm: 88 },
+  })
+  await page.goto("/")
+
+  const row = page.locator('[data-slot="overview-secondary"]')
+  const status = row.locator("[aria-hidden]", { hasText: "Goal reached" })
+
+  await expect(status).toBeVisible()
+
+  const rowBox = await row.boundingBox()
+  const textRight = await status.evaluate((element) => {
+    const range = document.createRange()
+
+    range.selectNodeContents(element)
+
+    return range.getBoundingClientRect().right
+  })
+
+  expect((rowBox?.x ?? 0) + (rowBox?.width ?? 0) - textRight).toBeCloseTo(12, 0)
+})
 
 test("the day says when a metric has no value, and what happened", async ({
   page,
