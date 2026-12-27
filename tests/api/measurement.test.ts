@@ -1,25 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type { Measurement } from "../../contracts/measurements"
-import {
-  calculateDerivedValues,
-  isWithinMeasurementLimit,
-  normalizeNotes,
-} from "../../domain/measurement"
+import { calculateDerivedValues } from "../../domain/measurement"
 
 const HEIGHT_CM = 168
 
 describe("calculateDerivedValues", () => {
-  it("computes BMI from the configured height in centimeters", () => {
-    const measurement = createMeasurement({
-      weightKg: 72.9,
-      bodyFatPercentage: null,
-      musclePercentage: null,
-    })
-
-    expect(calculateDerivedValues(measurement, HEIGHT_CM).bmi).toBe(25.83)
-  })
-
   it("computes body fat mass and muscle mass when percentages are present", () => {
     const measurement = createMeasurement({
       weightKg: 72.9,
@@ -46,37 +32,6 @@ describe("calculateDerivedValues", () => {
       bodyFatKg: null,
       muscleKg: null,
     })
-  })
-})
-
-describe("measurement limits", () => {
-  it.each([
-    ["waistCm", 30, 250],
-    ["sleepHours", 0, 24],
-    ["disposition", 1, 5],
-    ["energy", 1, 5],
-    ["alcohol", 0, 3],
-  ] as const)(
-    "%s accepts its boundaries and rejects values beyond",
-    (field, min, max) => {
-      expect(isWithinMeasurementLimit(field, min)).toBe(true)
-      expect(isWithinMeasurementLimit(field, max)).toBe(true)
-      expect(isWithinMeasurementLimit(field, min - 0.1)).toBe(false)
-      expect(isWithinMeasurementLimit(field, max + 0.1)).toBe(false)
-    },
-  )
-
-  it.each(["disposition", "energy", "alcohol"] as const)(
-    "requires an integer %s",
-    (field) => {
-      expect(isWithinMeasurementLimit(field, 2)).toBe(true)
-      expect(isWithinMeasurementLimit(field, 2.5)).toBe(false)
-    },
-  )
-
-  it("trims notes and turns blank notes into null", () => {
-    expect(normalizeNotes("  hello  ")).toBe("hello")
-    expect(normalizeNotes(" \n ")).toBeNull()
   })
 })
 

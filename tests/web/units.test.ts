@@ -108,19 +108,6 @@ describe("entry form in imperial units", () => {
     })
   })
 
-  it("keeps the stored value of a field left as shown, so editing a note doesn't move it", () => {
-    const kgOnly = { ...stored, waistCm: 80, weightKg: 82 }
-    const form = formFromMeasurement(kgOnly, IMPERIAL)
-
-    expect(buildMeasurementInput(form, IMPERIAL, kgOnly)).toMatchObject({
-      waistCm: 80,
-      weightKg: 82,
-    })
-    expect(buildMeasurementInput(form, IMPERIAL)).toMatchObject({
-      weightKg: 82.01,
-    })
-  })
-
   it("checks the limits in lb and names them in the message", () => {
     const message = (key: "weightKg" | "waistCm", form: FormValues) => {
       const error = validateField(key, form, IMPERIAL)

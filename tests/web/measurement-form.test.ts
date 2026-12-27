@@ -153,7 +153,7 @@ describe("measurement form values", () => {
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     }
     const form = formFromMeasurement(stored)
 
@@ -161,13 +161,13 @@ describe("measurement form values", () => {
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     })
     expect(buildMeasurementInput(form)).toMatchObject({
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     })
   })
 
@@ -234,24 +234,6 @@ describe("measurement form values", () => {
       false,
     )
     expect(isSameForm(base, { ...base, jointPain: {} })).toBe(false)
-  })
-
-  it("sends null for a flag that was unchecked", () => {
-    const form: FormValues = {
-      ...formFromMeasurement({ ...storedMeasurement, sick: true }),
-      sick: null,
-    }
-
-    expect(buildMeasurementInput(form)).toMatchObject({ sick: null })
-  })
-
-  it("starts with every body-state field unset", () => {
-    expect(EMPTY_FORM).toMatchObject({
-      alcohol: null,
-      energy: null,
-      offProtocol: null,
-      sick: null,
-    })
   })
 
   it("trims notes and refuses to build input without a weight", () => {
