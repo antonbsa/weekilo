@@ -191,9 +191,11 @@ test("Entry has the sidebar and two columns from 1024px", async ({ page }) => {
 const weightField = (page: Page) =>
   page.getByRole("textbox", { name: "Weight" })
 
-/** Replaces a filled masked field, which appends digits and ignores `fill`, one Backspace per digit. */
+/** Replaces a filled masked field, which ignores `fill`, one Backspace per digit. */
 async function retype(field: Locator, digits: string) {
   await field.click()
+  // A click leaves the caret where it lands, and Backspace deletes from there.
+  await field.press("End")
 
   const filled = (await field.inputValue()).replace(/\D/g, "")
 
