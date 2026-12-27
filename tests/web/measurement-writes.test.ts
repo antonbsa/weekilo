@@ -55,20 +55,28 @@ describe("measurement writes by date", () => {
       saveMeasurementOfDate(queryClient, DATE, { weightKg: 80 }),
     ).resolves.toBe("queued")
 
-    expect(store.queueSave).toHaveBeenCalledWith(queryClient, DATE, {
-      weightKg: 80,
-    })
+    expect(store.queueSave).toHaveBeenCalledWith(
+      queryClient,
+      DATE,
+      { weightKg: 80 },
+      false,
+    )
     expect(api.saveMeasurementByDate).not.toHaveBeenCalled()
   })
 
-  it("queues a save when the connection drops mid-request", async () => {
+  it("queues a save as possibly sent when the connection drops mid-request", async () => {
     api.saveMeasurementByDate.mockRejectedValue(new TypeError("offline"))
 
     await expect(
       saveMeasurementOfDate(queryClient, DATE, { weightKg: 80 }),
     ).resolves.toBe("queued")
 
-    expect(store.queueSave).toHaveBeenCalledOnce()
+    expect(store.queueSave).toHaveBeenCalledWith(
+      queryClient,
+      DATE,
+      { weightKg: 80 },
+      true,
+    )
   })
 
   it("rethrows an API refusal without queueing it", async () => {
@@ -124,7 +132,27 @@ describe("measurement writes by date", () => {
       "queued",
     )
 
-    expect(store.queueDelete).toHaveBeenCalledWith(queryClient, DATE)
+    expect(store.queueDelete).toHaveBeenCalledWith(queryClient, DATE, false)
     expect(api.getMeasurementByDate).not.toHaveBeenCalled()
+  })
+
+  it("queues a delete as possibly sent when its request gets no answer", async () => {
+    api.getMeasurementByDate.mockResolvedValue({
+      heightCm: null,
+      item: { id: "m1" },
+    })
+    api.deleteMeasurement.mockRejectedValue(new TypeError("offline"))
+
+    await deleteMeasurementOfDate(queryClient, DATE)
+
+    expect(store.queueDelete).toHaveBeenCalledWith(queryClient, DATE, true)
+  })
+
+  it("queues a delete as never sent when only the id lookup got no answer", async () => {
+    api.getMeasurementByDate.mockRejectedValue(new TypeError("offline"))
+
+    await deleteMeasurementOfDate(queryClient, DATE)
+
+    expect(store.queueDelete).toHaveBeenCalledWith(queryClient, DATE, false)
   })
 })

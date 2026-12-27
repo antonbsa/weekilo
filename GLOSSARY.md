@@ -156,6 +156,6 @@ _Avoid_: sync queue, pending mutations
 
 **Water queue**: The device's append-only queue of **Water logs** and their deletions waiting for the server, sent like the **Outbox** but never collapsed per date (ADR 0064).
 
-**Failed change**: A queued change the server refused, or an Outbox entry skipped because the server's record changed after the offline edit. An Outbox entry keeps the user's values until they re-apply or discard it; a refused **Water queue** entry can only be discarded.
+**Failed change**: A queued change the server refused, or an Outbox entry skipped because something other than the device's own unanswered request changed the server's record after the offline edit. An Outbox entry keeps the user's values until they re-apply or discard it; a refused **Water queue** entry can only be discarded.
 
 _Avoid_: sync error

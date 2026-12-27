@@ -44,14 +44,21 @@ export function judge(error: unknown): Verdict {
   return { kind: "stop", outcome: "retry-later" }
 }
 
-/** The server wins when its record changed after the offline edit, or exists where the edit knew of none. */
+/** Whether the server's record changed after the offline edit, or exists where the edit knew of none; the server wins unless this device's own request did it. */
 function conflicts(entry: OutboxEntry, current: Measurement | null): boolean {
   return (current?.updatedAt ?? null) !== entry.baseUpdatedAt
 }
 
-/** Whether the server's record already holds a save's values, as it does when the save was applied but its answer never arrived. */
-function holdsValuesOf(entry: OutboxEntry, current: Measurement): boolean {
-  const { jointPain, notes, ...values } = measurementFromEntry(entry, current)
+/** Whether the server's record holds these values, as it does when a save was applied but its answer never arrived. */
+function holdsValuesOf(
+  entry: OutboxEntry,
+  input: MeasurementInput,
+  current: Measurement,
+): boolean {
+  const { jointPain, notes, ...values } = measurementFromEntry(
+    { ...entry, input },
+    current,
+  )
   const joints = Object.entries(jointPain)
 
   return (
@@ -66,10 +73,31 @@ function holdsValuesOf(entry: OutboxEntry, current: Measurement): boolean {
   )
 }
 
+/** Whether the server's state is what an unanswered request of this device left, so it is not another device's change. */
+function leftByOwnRequest(
+  entry: OutboxEntry,
+  current: Measurement | null,
+): boolean {
+  return (entry.unanswered ?? []).some((sent) =>
+    sent === null
+      ? current === null
+      : current !== null && holdsValuesOf(entry, sent, current),
+  )
+}
+
+/** A 401 or any other 4xx says the request changed nothing; after a network error or a 5xx it may have. */
+function isRefusal(verdict: Verdict): boolean {
+  return verdict.kind === "failed"
+    ? verdict.failure === "rejected"
+    : verdict.kind === "stop" && verdict.outcome === "unauthorized"
+}
+
+/** Sends one entry; `superseded` when `beforeSend` finds it replaced or dropped, so nothing is written. */
 async function sendOne(
   entry: OutboxEntry,
   gateway: SyncGateway,
-): Promise<Verdict> {
+  beforeSend: () => Promise<boolean>,
+): Promise<Verdict | { kind: "superseded" }> {
   try {
     const current = await gateway.read(entry.date)
 
@@ -79,15 +107,26 @@ async function sendOne(
     }
 
     if (conflicts(entry, current)) {
-      if (entry.op === "put" && current && holdsValuesOf(entry, current)) {
+      if (
+        entry.op === "put" &&
+        current &&
+        holdsValuesOf(entry, entry.input as MeasurementInput, current)
+      ) {
         return { kind: "sent", measurement: current }
       }
 
-      return { failure: "conflict", kind: "failed" }
+      if (!leftByOwnRequest(entry, current)) {
+        return { failure: "conflict", kind: "failed" }
+      }
+    }
+
+    if (!(await beforeSend())) {
+      return { kind: "superseded" }
     }
 
     if (entry.op === "delete") {
-      await gateway.remove(entry.id ?? "")
+      // The record read just now: the entry may not know the id of one its own unanswered save created.
+      await gateway.remove((current as Measurement).id)
 
       return { kind: "sent", measurement: null }
     }
@@ -131,13 +170,39 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
 
         for (const { date } of outbox.getSnapshot()) {
           // Read the date's entry at its turn: an earlier send may have given time to replace or drop it.
-          const entry = outbox.get(date)
+          const queued = outbox.get(date)
 
-          if (entry?.userId !== userId || entry.status !== "pending") {
+          if (queued?.userId !== userId || queued.status !== "pending") {
             continue
           }
 
-          const verdict = await sendOne(entry, gateway)
+          let entry: OutboxEntry = queued
+          let unsent: OutboxEntry | undefined
+
+          const verdict = await sendOne(entry, gateway, async () => {
+            if (outbox.get(date) !== entry) {
+              return false
+            }
+
+            unsent = entry
+            entry = await outbox.markSent(entry)
+
+            return true
+          })
+
+          if (verdict.kind === "superseded") {
+            passAgain = true
+            continue
+          }
+
+          // A failure belongs to the values sent; a newer edit made meanwhile still gets its own try.
+          if (verdict.kind === "failed" && outbox.get(date) === entry) {
+            await outbox.markFailed(date, verdict.failure, verdict.errorCode)
+          }
+
+          if (unsent && isRefusal(verdict)) {
+            await outbox.unmarkRefused(unsent)
+          }
 
           if (verdict.kind === "stop") {
             outcome = verdict.outcome
@@ -145,17 +210,7 @@ export function createOutboxSync(outbox: Outbox, gateway: SyncGateway) {
             return outcome
           }
 
-          // A failure belongs to the values sent; a newer edit made meanwhile still gets its own try.
-          if (verdict.kind === "failed" && outbox.get(entry.date) !== entry) {
-            continue
-          }
-
           if (verdict.kind === "failed") {
-            await outbox.markFailed(
-              entry.date,
-              verdict.failure,
-              verdict.errorCode,
-            )
             continue
           }
 
