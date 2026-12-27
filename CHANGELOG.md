@@ -19,6 +19,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Home's "This week" card counts the days you had alcohol or pain in each joint, with the joint's highest level, instead of averaging them, and shows last week's count beside them. It also shows off-protocol weigh-ins and days you were sick when there was one in either week.
 - In Trends, tapping anywhere on "% / kg" switches to the other unit.
 - The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
+- The goal form no longer repeats itself: only "None" explains what it does, and the goal's start has no separate heading.
 - When something fails to load, the message says only what failed, above its "Try again" button, and an unexpected error no longer asks you to check logs.
 - The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
 

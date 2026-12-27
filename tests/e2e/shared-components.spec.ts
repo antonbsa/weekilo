@@ -129,7 +129,7 @@ test("section titles keep 16px above and 8px below", async ({ page }) => {
 
   await page.goto("/meta")
 
-  for (const name of ["Objective", "Start"]) {
+  for (const name of ["Objective", "Weight"]) {
     expect(
       await titleSpacing(page.getByRole("heading", { level: 2, name })),
     ).toEqual({ ...TITLE_LOOK, marginBottom: "8px", marginTop: "16px" })

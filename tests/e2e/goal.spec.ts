@@ -345,6 +345,27 @@ test("changing only the start date of an edited goal makes it savable", async ({
   expect(mock.puts[0]).toMatchObject({ startDate: "2026-06-12" })
 })
 
+test("only the None pace explains itself, and choosing another keeps the control in place", async ({
+  page,
+}) => {
+  await mockGoalApi(page)
+  await page.goto("/meta")
+
+  const hint = form(page).getByText(
+    "Only tracks the distance to the target weight.",
+  )
+  const pace = form(page).getByRole("radiogroup", {
+    name: "Deadline or pace",
+  })
+
+  await expect(hint).toBeVisible()
+  const before = await pace.boundingBox()
+
+  await pace.getByRole("radio", { name: "Pace" }).click()
+  await expect(hint).toHaveCount(0)
+  expect((await pace.boundingBox())!.y).toBe(before!.y)
+})
+
 test("Maintain asks for a tolerance and hides the pace", async ({ page }) => {
   const mock = await mockGoalApi(page)
 
