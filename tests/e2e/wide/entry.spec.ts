@@ -573,7 +573,8 @@ test("a page that starts or stops scrolling doesn't move the header", async ({
 
   expect(await scrolls()).toBe(false)
   await openEntry(page, STORED_DATE)
-  expect(await scrolls()).toBe(true)
+  // The joint's scale opens by height, so the page gets taller after the record loads.
+  await expect.poll(scrolls).toBe(true)
   expect(await box(cancel)).toEqual(resting)
 
   // A dialog locks the scroll, which must not take the scrollbar's width twice.
