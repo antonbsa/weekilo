@@ -44,11 +44,6 @@ export function getMeasurementCount(): number {
   return count
 }
 
-export function clearMeasurements(): void {
-  executeSql("DELETE FROM measurements;")
-  console.log("Cleared local measurements.")
-}
-
 export function executeSql(sql: string): void {
   const tempDirectory = mkdtempSync(join(tmpdir(), "weekilo-local-db-"))
   const sqlFile = join(tempDirectory, "commands.sql")

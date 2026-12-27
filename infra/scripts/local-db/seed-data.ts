@@ -5,6 +5,7 @@ import {
   startOfMondayWeek,
   toIsoDate,
 } from "./dates"
+import type { JointPain } from "../../../contracts/measurements"
 import type { SeedMeasurement } from "./types"
 
 // Fixed lists keep sleep and disposition varied, not monotonic, and deterministic by dayIndex.
@@ -12,6 +13,12 @@ const previousWeekSleepHours = [7.5, 6.2, 8.1, 6.8, 7.0, 8.4, 7.3]
 const previousWeekDispositions = [3, 4, 5, 2, 4, 5, 3]
 const currentWeekSleepHours = [6.9, 7.7, 6.0, 8.5, 7.2, 6.5, 7.8]
 const currentWeekDispositions = [4, 3, 2, 5, 4, 1, 5]
+const notes = [
+  "Slept late",
+  "Long walk after dinner",
+  "Ate out, more salt than usual",
+  "Leg day",
+]
 
 export function buildDefaultSeedMeasurements(
   today: Date,
@@ -50,6 +57,7 @@ function previousWeekMeasurements(
       waistCm: roundMetric(83 + weeksAgo - dayIndex * 0.1),
       sleepHours: previousWeekSleepHours[rotated],
       disposition: previousWeekDispositions[rotated],
+      ...dayEvents(weeksAgo, dayIndex),
     }
   })
 }
@@ -71,6 +79,7 @@ function currentWeekMeasurements(
       waistCm: roundMetric(83 - dayIndex * 0.1),
       sleepHours: currentWeekSleepHours[dayIndex],
       disposition: currentWeekDispositions[dayIndex],
+      ...dayEvents(0, dayIndex),
     }
 
     if (dayIndex === 1) {
@@ -81,11 +90,51 @@ function currentWeekMeasurements(
         waistCm: null,
         sleepHours: null,
         disposition: null,
+        alcohol: null,
       }
     }
 
     return measurement
   })
+}
+
+/** Energy and sick are left out on purpose: enabled but never recorded, they show the empty state of a line and of an event metric. */
+function dayEvents(
+  weeksAgo: number,
+  dayIndex: number,
+): Pick<SeedMeasurement, "alcohol" | "jointPain" | "offProtocol" | "notes"> {
+  const jointPain: JointPain = {}
+
+  if (dayIndex === 0 || dayIndex === 3) {
+    jointPain.kneeRight = dayIndex === 0 ? 2 : 3
+  }
+
+  if (dayIndex === 2 && weeksAgo % 2 === 0) {
+    jointPain.lowerBack = 1 + ((weeksAgo / 2) % 4)
+  }
+
+  return {
+    alcohol: alcoholLevel(weeksAgo, dayIndex),
+    jointPain,
+    offProtocol: dayIndex === 6 && weeksAgo % 2 === 1 ? true : null,
+    notes:
+      dayIndex === 0 || dayIndex === 4
+        ? notes[(weeksAgo * 2 + (dayIndex === 0 ? 0 : 1)) % notes.length]
+        : null,
+  }
+}
+
+/** A little on Fridays, moderate on Saturdays and a lot on one Saturday in four. */
+function alcoholLevel(weeksAgo: number, dayIndex: number): number {
+  if (dayIndex === 4) {
+    return 1
+  }
+
+  if (dayIndex === 5) {
+    return weeksAgo % 4 === 1 ? 3 : 2
+  }
+
+  return 0
 }
 
 function roundMetric(value: number): number {
