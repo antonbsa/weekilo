@@ -14,3 +14,8 @@ export function useWaterQueueEntries(): readonly WaterQueueEntry[] {
     [all, userId],
   )
 }
+
+/** Drops a queued Water change, as the failed state offers. */
+export function useDiscardWaterChange() {
+  return (id: string) => waterQueue.discard(id)
+}

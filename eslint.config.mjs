@@ -153,16 +153,16 @@ const NO_REACT_IN_LIB = {
   ],
   message: "lib/ holds pure logic without React (ADR 0061).",
 }
-const ROUTES_USE_HOOKS_MESSAGE =
-  "Routes read and write server data through the per-resource hooks in @/hooks (ADR 0059)."
-const NO_QUERY_CLIENT_IN_ROUTES = {
+const SCREENS_USE_HOOKS_MESSAGE =
+  "Routes and components read and write server data through the per-resource hooks in @/hooks (ADR 0059)."
+const NO_QUERY_CLIENT_IN_SCREENS = {
   name: "@tanstack/react-query",
   importNames: ["useQueryClient"],
-  message: ROUTES_USE_HOOKS_MESSAGE,
+  message: SCREENS_USE_HOOKS_MESSAGE,
 }
-const NO_API_VALUE_IMPORT_IN_ROUTES = {
+const NO_API_VALUE_IMPORT_IN_SCREENS = {
   group: ["@/api/*"],
-  message: ROUTES_USE_HOOKS_MESSAGE,
+  message: SCREENS_USE_HOOKS_MESSAGE,
   allowTypeImports: true,
 }
 
@@ -237,12 +237,32 @@ export default [
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
-          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_ROUTES],
+          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
           patterns: [
             NO_API_SRC_IMPORT,
             WEB_CONTRACTS_TYPE_ONLY,
             NO_RELATIVE_WEB_IMPORT,
-            NO_API_VALUE_IMPORT_IN_ROUTES,
+            NO_API_VALUE_IMPORT_IN_SCREENS,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Same restrictions as apps/web/src/**, plus the ban on reaching server data without a hook.
+    files: ["apps/web/src/components/**"],
+    // It drops the stored cache after a render failure, when no hook can be trusted to run.
+    ignores: ["apps/web/src/components/shell/crash-screen.tsx"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
+          patterns: [
+            NO_API_SRC_IMPORT,
+            WEB_CONTRACTS_TYPE_ONLY,
+            NO_RELATIVE_WEB_IMPORT,
+            NO_API_VALUE_IMPORT_IN_SCREENS,
           ],
         },
       ],
@@ -273,12 +293,12 @@ export default [
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
-          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_ROUTES],
+          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
           patterns: [
             NO_API_SRC_IMPORT,
             WEB_CONTRACTS_TYPE_ONLY,
             NO_RELATIVE_WEB_IMPORT,
-            NO_API_VALUE_IMPORT_IN_ROUTES,
+            NO_API_VALUE_IMPORT_IN_SCREENS,
             NO_REACT_IN_LIB,
           ],
         },

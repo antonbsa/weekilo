@@ -183,8 +183,6 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Exceptions**:
   - `apps/web/src/main.tsx`: wires the query client and loads the queues at start.
   - `apps/web/src/components/shell/crash-screen.tsx`: drops the stored cache after a render failure, when no hook can be trusted to run.
-  - `apps/web/src/hooks/use-session-user.ts`: refreshes what a direct height save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
-  - `apps/web/src/hooks/use-water.ts`: refreshes what a direct Water settings save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
 
 ## Offline writes go through a device queue
 

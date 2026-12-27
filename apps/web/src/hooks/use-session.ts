@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import {
   queryOptions,
   useQuery,
@@ -74,6 +75,17 @@ export const sessionQueryOptions = queryOptions({
   queryKey: queryKeys.sessionUser,
   staleTime: Infinity,
 })
+
+/** Drops the cache when nobody is signed in: whatever the last user's held must not show to the next one on this device. */
+export function useResetCacheWhenSignedOut(status: SessionStatus) {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      resetSessionCache(queryClient)
+    }
+  }, [queryClient, status])
+}
 
 export function useSession() {
   const queryClient = useQueryClient()

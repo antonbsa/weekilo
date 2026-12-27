@@ -8,9 +8,9 @@ import { PageTitle } from "@/components/page-title"
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useSevenDayRecords } from "@/hooks/use-measurements"
-import { useSessionUser } from "@/hooks/use-session-user"
+import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
-import { useSaveWaterSettings, useWaterContainers } from "@/hooks/use-water"
+import { useWaterContainers } from "@/hooks/use-water"
 import { getTodayIsoDate } from "@/lib/date-format"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { formatDisplayNumber } from "@/lib/number-format"
@@ -36,7 +36,7 @@ export function WaterSettingsScreen() {
   const enabled = user?.waterEnabled === true
   const containers = useWaterContainers(enabled)
   const records = useSevenDayRecords(getTodayIsoDate())
-  const saveProfile = useSaveWaterSettings()
+  const saveProfile = useUpdateProfile()
   const [editing, setEditing] = useState<Editing>(null)
 
   function open(next: Editing) {

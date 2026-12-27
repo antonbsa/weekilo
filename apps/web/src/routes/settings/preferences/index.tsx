@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/page-title"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useLanguage } from "@/hooks/use-language"
-import { useSaveHeight, useSessionUser } from "@/hooks/use-session-user"
+import { useSessionUser, useUpdateProfile } from "@/hooks/use-session-user"
 import { useToast } from "@/hooks/use-toast"
 import { useUnits } from "@/hooks/use-units"
 import {
@@ -44,7 +44,7 @@ export function PreferencesScreen() {
   const user = useSessionUser().data ?? null
   const units = useUnits()
   const [isHeightDialogOpen, setIsHeightDialogOpen] = useState(false)
-  const saveHeight = useSaveHeight()
+  const saveHeight = useUpdateProfile()
   const isSavingHeight = saveHeight.isPending
   const themePreference = useSyncExternalStore(
     subscribeToTheme,
@@ -54,12 +54,15 @@ export function PreferencesScreen() {
     useState(getCalendarWeekStart)
 
   function handleSaveHeight(heightCm: number) {
-    saveHeight.mutate(heightCm, {
-      onSuccess: () => {
-        setIsHeightDialogOpen(false)
-        toast.showSuccess(t("settings.height.saved"))
+    saveHeight.mutate(
+      { heightCm },
+      {
+        onSuccess: () => {
+          setIsHeightDialogOpen(false)
+          toast.showSuccess(t("settings.height.saved"))
+        },
       },
-    })
+    )
   }
 
   function openHeightDialog() {

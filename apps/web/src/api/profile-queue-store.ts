@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { del, get, set } from "idb-keyval"
 
-import { ApiError } from "@errors"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { isValidWaterWindow } from "@domain/water"
 import type { SessionUser, UpdateProfileRequest } from "@contracts/auth"
@@ -11,7 +10,12 @@ import {
   updateProfile,
 } from "@/api/auth"
 import { createFallbackApiError, isNetworkError } from "@/api/client"
-import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
+import {
+  invalidateMeasurementData,
+  queryKeys,
+  resetSessionCache,
+} from "@/api/query-keys"
+import { judge } from "@/lib/outbox-sync"
 import {
   needsServerAnswer,
   ProfileQueue,
@@ -35,6 +39,45 @@ const WATER_FIELDS = [
   "waterTargetMl",
   "waterStopTime",
 ] satisfies (keyof UpdateProfileRequest)[]
+
+/** Refreshes what other screens derive from the saved fields, once the server has them. */
+async function refreshAffected(
+  queryClient: QueryClient,
+  saved: UpdateProfileRequest,
+) {
+  // The server picks the containers and today's water goes with the settings.
+  if (WATER_FIELDS.some((field) => field in saved)) {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.water })
+  }
+
+  // BMI on every screen comes from the height.
+  if ("heightCm" in saved) {
+    await invalidateMeasurementData(queryClient)
+  }
+}
+
+/** Shows `saved` as the signed-in user, except for fields changed since `before`: their own save is still on its way. */
+function showSaved(
+  queryClient: QueryClient,
+  before: SessionUser,
+  saved: SessionUser,
+) {
+  queryClient.setQueryData<SessionUser | null>(
+    queryKeys.sessionUser,
+    (cached) =>
+      cached?.id === saved.id
+        ? {
+            ...saved,
+            ...Object.fromEntries(
+              Object.entries(cached).filter(
+                ([field, value]) =>
+                  value !== before[field as keyof SessionUser],
+              ),
+            ),
+          }
+        : cached,
+  )
+}
 
 let inFlight: Promise<void> | null = null
 
@@ -64,30 +107,22 @@ async function send(queryClient: QueryClient, userId: string) {
     await profileQueue.settle(sent)
     queryClient.setQueryData(queryKeys.sessionUser, profileQueue.applyTo(user))
 
-    // The server picks the containers and today's water goes with the settings.
-    if (WATER_FIELDS.some((field) => field in sent.patch)) {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.water })
-    }
-
-    // BMI on every screen comes from the height.
-    if ("heightCm" in sent.patch) {
-      await invalidateMeasurementData(queryClient)
-    }
+    await refreshAffected(queryClient, sent.patch)
 
     // An edit made while this one was on its way has no other trigger until the next open, resume or reconnect.
     if (profileQueue.getSnapshot()) {
       await send(queryClient, userId)
     }
   } catch (error) {
-    // A refusal never succeeds on replay: the server's profile wins. A 401, a network error or a 5xx stays queued for the next open, resume or reconnect.
-    if (
-      error instanceof ApiError &&
-      error.statusCode >= 400 &&
-      error.statusCode < 500 &&
-      error.statusCode !== 401
-    ) {
+    const verdict = judge(error)
+
+    if (verdict.kind === "failed") {
+      // The server's profile wins.
       await profileQueue.settle(sent)
       await queryClient.invalidateQueries({ queryKey: queryKeys.sessionUser })
+    } else if (verdict.kind === "stop" && verdict.outcome === "unauthorized") {
+      // The queue stays; the login screen counts what waits for the next sign-in.
+      resetSessionCache(queryClient)
     }
   }
 }
@@ -132,57 +167,75 @@ async function requireConfirmedSession(
   }
 }
 
+async function finishDirect(
+  queryClient: QueryClient,
+  before: SessionUser,
+  update: UpdateProfileRequest,
+  user: SessionUser,
+) {
+  showSaved(queryClient, before, user)
+  await refreshAffected(queryClient, update)
+
+  return user
+}
+
 /**
  * Saves profile fields. Offline, before the session is confirmed, or behind edits already queued, or after a network error, the edit is queued, applied to the cached user and sent on reconnect.
- * Turning Water on for the first time is never queued: it waits for the confirmation instead. `queued` tells the caller the server has not seen it yet.
+ * Turning Water on for the first time is never queued: it waits for the confirmation instead.
+ * Updates the cached user, and resolves once what a direct save affects is fresh; a queued one refreshes it when sent.
  */
 export async function saveProfile(
   queryClient: QueryClient,
   update: UpdateProfileRequest,
   signal?: AbortSignal,
-): Promise<{ queued: boolean; user: SessionUser }> {
+): Promise<SessionUser> {
   await profileQueueLoaded
 
-  const cached = queryClient.getQueryData<SessionUser | null>(
+  const before = queryClient.getQueryData<SessionUser | null>(
     queryKeys.sessionUser,
   )
 
-  if (!cached) {
+  if (!before) {
     throw new Error("No signed-in user to save the profile for")
   }
 
-  if (needsServerAnswer(update, cached)) {
-    await requireConfirmedSession(queryClient, cached.id)
+  if (needsServerAnswer(update, before)) {
+    await requireConfirmedSession(queryClient, before.id)
+
+    let user: SessionUser
 
     try {
-      const user = await updateProfile(update, signal)
-
-      return { queued: false, user: profileQueue.applyTo(user) }
+      user = await updateProfile(update, signal)
     } catch (error) {
       throw isNetworkError(error)
         ? createFallbackApiError("SAVE_PROFILE_FAILED")
         : error
     }
+
+    return finishDirect(queryClient, before, update, profileQueue.applyTo(user))
   }
 
-  if (canSendWrites(cached.id) && !profileQueue.getSnapshot()) {
-    try {
-      return { queued: false, user: await updateProfile(update, signal) }
-    } catch (error) {
+  if (canSendWrites(before.id) && !profileQueue.getSnapshot()) {
+    const user = await updateProfile(update, signal).catch((error) => {
       if (!isNetworkError(error)) {
         throw error
       }
+    })
+
+    if (user) {
+      return finishDirect(queryClient, before, update, user)
     }
   }
 
-  const next = { ...cached, ...update }
+  const next = { ...before, ...update }
 
   assertWaterWindow(next)
-  await profileQueue.queue(cached.id, update)
+  await profileQueue.queue(before.id, update)
+  showSaved(queryClient, before, next)
 
   if (navigator.onLine) {
-    flushProfileQueue(queryClient, cached.id).catch(() => undefined)
+    flushProfileQueue(queryClient, before.id).catch(() => undefined)
   }
 
-  return { queued: true, user: next }
+  return next
 }

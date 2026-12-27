@@ -122,7 +122,7 @@ describe("before the server confirms the restored user", () => {
   it("keeps a profile edit on the device", async () => {
     await expect(
       app.saveProfile(queryClient, { heightCm: 180 }),
-    ).resolves.toMatchObject({ queued: true, user: { heightCm: 180 } })
+    ).resolves.toMatchObject({ heightCm: 180 })
 
     expect(writes).toEqual([])
   })
@@ -161,7 +161,7 @@ describe("turning Water on for the first time", () => {
 
     answerSession("u1")
 
-    await expect(saved).resolves.toMatchObject({ queued: false })
+    await saved
     expect(writes).toEqual([
       { body: { waterEnabled: true }, method: "PATCH", path: "/api/me" },
     ])
@@ -187,9 +187,10 @@ describe("after the confirmation", () => {
     await expect(
       app.saveMeasurementOfDate(queryClient, DATE, input),
     ).resolves.toBe("sent")
-    await expect(
-      app.saveProfile(queryClient, { heightCm: 180 }),
-    ).resolves.toMatchObject({ queued: false })
+    await app.saveProfile(queryClient, { heightCm: 180 })
+
+    expect(app.profileQueue.getSnapshot()).toBeNull()
+    expect(writes).toHaveLength(2)
   })
 
   it("sends an edit made while the queued one is on its way", async () => {
