@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { GoalRepository } from "../../apps/api/src/db/repositories/goals"
+import { UserRepository } from "../../apps/api/src/db/repositories/users"
 import type { WebPushResult } from "../../apps/api/src/features/push/web-push"
+import { runDailyReminder } from "../../apps/api/src/features/reminders/daily-reminder"
 import { runWaterReminder } from "../../apps/api/src/features/reminders/water-reminder"
 import { runWeeklySummary } from "../../apps/api/src/features/reminders/weekly-summary"
+import { MAX_API_TOKENS_PER_USER } from "../../domain/api-token"
+import { suggestedWaterTargetMl } from "../../domain/water"
 import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
@@ -296,6 +301,30 @@ describe("per-user data", () => {
     ).toEqual([{ user_id: "ana" }, { user_id: "bia" }])
   })
 
+  it("sends the daily reminder to each user's own device only", async () => {
+    const { sqlite, env } = setup()
+    const send = vi.fn<
+      (device: { endpoint: string }, payload: string) => Promise<WebPushResult>
+    >(async () => ({ status: "ok" }))
+
+    sqlite.exec("UPDATE users SET reminder_time = '09:00' WHERE id = 'ana'")
+
+    for (const userId of ["ana", "bia"]) {
+      sqlite
+        .prepare(
+          "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, daily_reminder) VALUES (?, ?, ?, 'p', 'a', 't', 1)",
+        )
+        .run(userId, userId, `https://fcm.googleapis.com/${userId}`)
+    }
+
+    // 09:00 in São Paulo.
+    await runDailyReminder(env, new Date("2026-06-10T12:00:00.000Z"), { send })
+
+    expect(send.mock.calls.map(([device]) => device.endpoint)).toEqual([
+      "https://fcm.googleapis.com/ana",
+    ])
+  })
+
   it("counts only each user's own water and container in the water reminder", async () => {
     const { sqlite, env } = setup()
     const send = vi.fn<
@@ -557,9 +586,32 @@ describe("per-user data", () => {
     expect(biaContainers.items).toEqual([])
     expect((await biaToday()).logs).toEqual([])
 
+    // Ana's 500 ml are not Bia's to remove from.
+    const removal = await readBody(
+      await send(bia, "PUT", "/api/water/logs/removal", {
+        ...log,
+        amountMl: -100,
+      }),
+      "PUT /api/water/logs/:id",
+      400,
+    )
+
+    expect(removal.code).toBe("WATER_TOTAL_BELOW_ZERO")
+
     // The same id is Bia's own log, and deleting hers leaves Ana's.
-    await send(bia, "PUT", "/api/water/logs/same-id", { ...log, amountMl: 200 })
-    await send(bia, "DELETE", "/api/water/logs/same-id")
+    const biaLog = await readBody(
+      await send(bia, "PUT", "/api/water/logs/same-id", {
+        ...log,
+        amountMl: 200,
+      }),
+      "PUT /api/water/logs/:id",
+      200,
+    )
+
+    expect(biaLog.log.amountMl).toBe(200)
+    expect((await send(bia, "DELETE", "/api/water/logs/same-id")).status).toBe(
+      200,
+    )
 
     const anaToday = await readBody(
       await request(ana, "/api/water/today"),
@@ -569,5 +621,164 @@ describe("per-user data", () => {
 
     expect(anaToday.totalMl).toBe(500)
     expect((await biaToday()).totalMl).toBe(0)
+  })
+
+  it("bounds a goal's start by the caller's own first record and closed goals", async () => {
+    const { ana, insertMeasurement, request, sqlite } = setup()
+    const minStart = async () =>
+      (await readBody(await request(ana, "/api/goal"), "GET /api/goal", 200))
+        .minStart
+
+    insertMeasurement("bia", { date: "2026-06-01", weight_kg: 90 })
+    sqlite.exec(
+      "INSERT INTO goals (id, user_id, type, target_weight_kg, start_weight_kg, start_date, end_date, created_at, updated_at) VALUES ('bia-closed', 'bia', 'lose', 80, 90, '2026-06-01', '2026-06-09', 't', 't')",
+    )
+
+    expect(await minStart()).toEqual({
+      date: "2026-06-08",
+      reason: "first_weight",
+    })
+  })
+
+  it("changes no goal through another user's repository, even with its id", async () => {
+    const { ana, env, request, sqlite } = setup()
+    const goalRows = () => sqlite.prepare("SELECT * FROM goals").all()
+
+    await request(ana, "/api/goal", {
+      body: JSON.stringify({ type: "lose", targetWeightKg: 55 }),
+      headers: { "content-type": "application/json" },
+      method: "PUT",
+    })
+
+    const [goal] = await new GoalRepository(env.DB, "ana").list()
+    const before = goalRows()
+    const biaGoals = new GoalRepository(env.DB, "bia")
+
+    await biaGoals.overwrite(goal.id, { ...goal, targetWeightKg: 70 })
+
+    expect(await biaGoals.end(goal.id, "2026-06-10")).toBe(false)
+    expect(await biaGoals.delete(goal.id)).toBe(false)
+    expect(goalRows()).toEqual(before)
+  })
+
+  it("sets Water up from the caller's own weight and containers", async () => {
+    const { ana, bia, request } = setup()
+    const enableWater = async (cookie: string) =>
+      (
+        await readBody(
+          await request(cookie, "/api/me", {
+            body: JSON.stringify({ waterEnabled: true }),
+            headers: { "content-type": "application/json" },
+            method: "PATCH",
+          }),
+          "PATCH /api/me",
+          200,
+        )
+      ).user.waterTargetMl
+    const countContainers = async (cookie: string) =>
+      (
+        await readBody(
+          await request(cookie, "/api/water/containers"),
+          "GET /api/water/containers",
+          200,
+        )
+      ).items.length
+
+    expect(await enableWater(ana)).toBe(suggestedWaterTargetMl(60))
+    expect(await enableWater(bia)).toBe(suggestedWaterTargetMl(91))
+    expect(await countContainers(bia)).toBe(await countContainers(ana))
+    expect(await countContainers(bia)).toBeGreaterThan(0)
+  })
+
+  it("moves only the caller's default container", async () => {
+    const { ana, request, sqlite } = setup()
+    const defaults = () =>
+      sqlite
+        .prepare(
+          "SELECT id FROM water_containers WHERE is_default = 1 ORDER BY id",
+        )
+        .all()
+        .map((row) => row.id)
+
+    for (const userId of ["ana", "bia"]) {
+      for (const [name, isDefault] of [
+        ["bottle", 1],
+        ["cup", 0],
+      ] as const) {
+        sqlite
+          .prepare(
+            "INSERT INTO water_containers (id, user_id, name, capacity_ml, is_default, created_at, updated_at) VALUES (?, ?, ?, 500, ?, 't', 't')",
+          )
+          .run(`${userId}-${name}`, userId, name, isDefault)
+      }
+    }
+
+    const setDefault = (id: string) =>
+      request(ana, `/api/water/containers/${id}/default`, { method: "PUT" })
+
+    expect((await setDefault("ana-cup")).status).toBe(200)
+    expect((await setDefault("bia-cup")).status).toBe(404)
+    expect(defaults()).toEqual(["ana-cup", "bia-bottle"])
+  })
+
+  it("applies the token limit and the unique name to each account alone", async () => {
+    const { ana, bia, request } = setup()
+    const create = async (cookie: string, name: string) => {
+      const response = await request(cookie, "/api/tokens", {
+        body: JSON.stringify({ name }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+
+      return response.status === 201
+        ? "created"
+        : (await readBody(response, "POST /api/tokens", 400)).code
+    }
+
+    for (let index = 1; index <= MAX_API_TOKENS_PER_USER; index++) {
+      expect(await create(ana, `token ${index}`)).toBe("created")
+    }
+
+    expect(await create(bia, "token 1")).toBe("created")
+    expect(await create(bia, "token 1")).toBe("DUPLICATE_API_TOKEN_NAME")
+  })
+
+  it("reads, updates, signs in and deletes one account without touching the other", async () => {
+    const { ana, env, request, sqlite } = setup()
+    const users = new UserRepository(env.DB)
+    const profile = (name: string) => ({
+      provider: "github",
+      providerUserId: "1",
+      displayName: name,
+      email: "ana@example.com",
+    })
+    const bia = () =>
+      sqlite.prepare("SELECT * FROM users WHERE id = 'bia'").get()
+    const before = bia()
+
+    sqlite.exec(
+      "INSERT INTO user_identities (provider, provider_user_id, user_id, email, created_at) VALUES ('google', '1', 'ana', 'ana@example.com', 't')",
+    )
+
+    await request(ana, "/api/me", {
+      body: JSON.stringify({ heightCm: 171 }),
+      headers: { "content-type": "application/json" },
+      method: "PATCH",
+    })
+    // The first sign-in links the identity by email, the second finds it.
+    expect((await users.upsertFromProfile(profile("Linked"), "en")).id).toBe(
+      "ana",
+    )
+    expect((await users.upsertFromProfile(profile("Known"), "en")).id).toBe(
+      "ana",
+    )
+    expect(bia()).toEqual(before)
+    expect((await users.getById("bia"))?.displayName).toBe("bia")
+
+    await users.delete("ana")
+
+    expect(sqlite.prepare("SELECT id FROM users").all()).toEqual([
+      { id: "bia" },
+    ])
   })
 })

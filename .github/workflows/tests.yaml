@@ -60,6 +60,9 @@ jobs:
       - name: Unit and API tests
         run: npm run test:unit
 
+      - name: Check every user filter has a test
+        run: npm run check-user-filters
+
   # The suite is CPU-bound at 2 workers per runner, so it scales by splitting tests across runners.
   e2e:
     name: E2E tests (shard ${{ matrix.shard }}/2)
