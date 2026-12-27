@@ -9,7 +9,7 @@ Weekilo is a personal, mobile-first tracker for daily bioimpedance records and w
 - Every behavior change ships with tests under root `tests/`.
 - CI runs every suite on the pull request, so check locally only what the change can break: typecheck, lint, `npm run test:unit` and the E2E specs of the screens it touches. The cases that need the whole E2E suite are in [Run the checks](docs/guides/run-the-checks.md); run it once, after the last review fix, and after a failure rerun only what failed. This replaces the "full test suite" step of any skill.
 - Filter E2E by path: `npm run test:e2e -- tests/e2e/<name>.spec.ts`. Playwright matches a bare word such as `water` against the absolute path, so in a worktree with that word in its name the whole suite runs and passes as if filtered. Adding `--list` shows how many tests a filter selects.
-- After opening or updating a pull request, reply with its link right away and watch its checks in a background command, reporting the result when it ends.
+- After opening or updating a pull request, reply with its link right away and watch its checks in a background command: `sleep 20; gh pr checks <number> --watch --interval 30`, with nothing after it, so the completion notice carries its exit code (the `sleep` gives GitHub time to register the checks). On exit 0, report that the checks passed from the notice alone; on any other code, read that command's output and report what failed.
 - A user-visible change adds its entry, written as a user outcome, under `Unreleased` in `CHANGELOG.md` in the same pull request.
 
 ## Documentation
