@@ -3,11 +3,15 @@ import { describe, expect, it } from "vitest"
 import {
   formatImportResultMessage,
   getImportAction,
-  describeImportErrorGroup,
   groupImportErrors,
 } from "../../apps/web/src/routes/settings/data/lib/csv-import-summary"
 import { translate, type Translate } from "../../domain/messages"
-import type { CsvImportPreview } from "../../contracts/measurements"
+import type { Language } from "../../contracts/auth"
+import type {
+  CsvImportPreview,
+  CsvImportRowError,
+  CsvRowErrorCode,
+} from "../../contracts/measurements"
 
 const t: Translate = (key, params) => translate("pt-BR", key, params)
 
@@ -86,51 +90,73 @@ describe("getImportAction", () => {
 })
 
 describe("groupImportErrors", () => {
-  it("groups by column and message in file order, keeping every row", () => {
-    const groups = groupImportErrors([
-      { column: "Data", message: "Data inválida.", row: 2, value: "13/05" },
-      { column: "Sono", message: "Número inválido.", row: 2, value: "6-7" },
-      { column: "Data", message: "Data inválida.", row: 3, value: "14/05" },
-      { column: "Cintura", message: "Número inválido.", row: 4, value: "x" },
-    ])
-
-    expect(
-      groups.map((group) => [
-        group.column,
-        group.message,
-        group.errors.map((error) => error.row),
-      ]),
-    ).toEqual([
-      ["Data", "Data inválida.", [2, 3]],
-      ["Sono", "Número inválido.", [2]],
-      ["Cintura", "Número inválido.", [4]],
-    ])
-  })
-})
-
-describe("describeImportErrorGroup", () => {
-  const describeGroup = (column: string, message: string) =>
-    describeImportErrorGroup({ column, errors: [], message })
-
-  it("keeps a reason that already names the column as the title", () => {
-    expect(
-      describeGroup("Data", "Data inválida. Use DD/MM/AAAA ou AAAA-MM-DD."),
-    ).toEqual({ hint: "Use DD/MM/AAAA ou AAAA-MM-DD.", title: "Data inválida" })
-    expect(describeGroup("Peso", "Peso obrigatório.")).toEqual({
-      hint: "",
-      title: "Peso obrigatório",
-    })
+  const error = (
+    code: CsvRowErrorCode,
+    column: string,
+    row: number,
+    params?: CsvImportRowError["params"],
+  ): CsvImportRowError => ({
+    code,
+    column,
+    message: "",
+    params,
+    row,
+    value: "",
   })
 
-  it("prefixes the column when the reason does not name it", () => {
+  const read = (language: Language, ...errors: CsvImportRowError[]) =>
+    groupImportErrors(language, errors).map(({ errors, hint, title }) => [
+      title,
+      hint,
+      errors.map(({ row }) => row),
+    ])
+
+  it("groups by column, code and params in file order, keeping every row", () => {
     expect(
-      describeGroup(
-        "Disposição",
-        "Fora do limite. Use um número inteiro de 1 a 5.",
+      read(
+        "pt-BR",
+        error("DATE_INVALID", "Data", 2),
+        error("NUMBER_INVALID", "Sono", 2),
+        error("DATE_INVALID", "Data", 3),
+        error("NUMBER_INVALID", "Cintura", 4),
+        error("DATE_REPEATED", "Data", 5, { row: 2 }),
+        error("DATE_REPEATED", "Data", 6, { row: 4 }),
+        error("DATE_REPEATED", "Data", 7, { row: 2 }),
       ),
-    ).toEqual({
-      hint: "Use um número inteiro de 1 a 5.",
-      title: "Disposição: fora do limite",
+    ).toEqual([
+      ["Data inválida", "Use DD/MM/AAAA ou AAAA-MM-DD.", [2, 3]],
+      [
+        "Sono: número inválido",
+        "Use apenas dígitos, com ponto ou vírgula decimal.",
+        [2],
+      ],
+      [
+        "Cintura: número inválido",
+        "Use apenas dígitos, com ponto ou vírgula decimal.",
+        [4],
+      ],
+      ["Data repetida", "Já aparece na linha 2.", [5, 7]],
+      ["Data repetida", "Já aparece na linha 4.", [6]],
+    ])
+  })
+
+  it("names the column and the limits in the account's language", () => {
+    const outOfRange = error("INTEGER_OUT_OF_RANGE", "energy", 2, {
+      max: 5,
+      min: 1,
     })
+
+    expect(read("en", outOfRange)).toEqual([
+      ["energy: out of range", "Use a whole number from 1 to 5.", [2]],
+    ])
+    expect(read("es", outOfRange)).toEqual([
+      ["energy: fuera del límite", "Usa un número entero de 1 a 5.", [2]],
+    ])
+  })
+
+  it("has no hint when the title says it all", () => {
+    expect(read("en", error("WEIGHT_REQUIRED", "Peso", 2))).toEqual([
+      ["Weight required", null, [2]],
+    ])
   })
 })

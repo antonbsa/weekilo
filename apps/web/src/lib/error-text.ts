@@ -51,7 +51,7 @@ export type EveryErrorCodeHasText = Assert<
 >
 
 /** Params arrive raw and locale-neutral; the text shows numbers in the language's decimal notation, dates in its order and metrics by their catalog name. */
-function formatParams(
+export function formatErrorParams(
   language: Language,
   params: ErrorParams,
 ): Record<string, string | number> {
@@ -90,7 +90,7 @@ export function resolveErrorText(
   const prefix = known ? `error.${code}` : "error.GENERIC_ERROR"
   // The server states weights in kg; the web passes `unit` when it shows another one.
   const formatted = known
-    ? { unit: "kg", ...formatParams(language, params) }
+    ? { unit: "kg", ...formatErrorParams(language, params) }
     : {}
 
   return {

@@ -1,5 +1,6 @@
 import type { MeasurementRepository } from "../../db/repositories/measurements"
 import { JOINT_PAIN_LIMIT, isJointPainLevel } from "@domain/joints"
+import { translate } from "@domain/messages"
 import {
   isWithinMeasurementLimit,
   MEASUREMENT_LIMITS,
@@ -33,6 +34,8 @@ type CsvColumn = {
 }
 
 type LimitedField = keyof typeof MEASUREMENT_LIMITS
+
+type RowErrorReason = Pick<CsvImportRowError, "code" | "params">
 
 export type CsvAnalysis = {
   ignoredColumns: string[]
@@ -103,21 +106,13 @@ export function analyzeMeasurementsCsv(
     }
 
     const errors: CsvImportRowError[] = []
-    const addError = (column: CsvColumn, message: string) =>
-      errors.push({
-        column: column.header,
-        message,
-        row: rowNumber,
-        value: row[column.index] ?? "",
-      })
+    const addError = (column: CsvColumn, reason: RowErrorReason) =>
+      errors.push(
+        rowError(reason, rowNumber, column.header, row[column.index] ?? ""),
+      )
 
     if (row.length < headers.length) {
-      errors.push({
-        column: "",
-        message: "A linha tem menos colunas que o cabeçalho.",
-        row: rowNumber,
-        value: "",
-      })
+      errors.push(rowError({ code: "ROW_TOO_SHORT" }, rowNumber, "", ""))
       recordInvalid(analysis, errors)
       continue
     }
@@ -136,12 +131,9 @@ export function analyzeMeasurementsCsv(
     const date = parseCsvDate(rawDate)
 
     if (!date) {
-      addError(
-        dateColumn,
-        rawDate === ""
-          ? "Data obrigatória."
-          : "Data inválida. Use DD/MM/AAAA ou AAAA-MM-DD.",
-      )
+      addError(dateColumn, {
+        code: rawDate === "" ? "DATE_REQUIRED" : "DATE_INVALID",
+      })
     }
 
     if (!hasValues) {
@@ -156,15 +148,17 @@ export function analyzeMeasurementsCsv(
 
     const parsed = parseRowValues(columns, cell, addError)
 
-    if (date && firstRowOfDate.has(date)) {
-      addError(
-        dateColumn,
-        `Data repetida. Já aparece na linha ${firstRowOfDate.get(date)}.`,
-      )
+    const repeatedRow = date ? firstRowOfDate.get(date) : undefined
+
+    if (repeatedRow !== undefined) {
+      addError(dateColumn, {
+        code: "DATE_REPEATED",
+        params: { row: repeatedRow },
+      })
     }
 
     if (date && cell(weightColumn) === "" && !existingDates.has(date)) {
-      addError(weightColumn, "Peso obrigatório.")
+      addError(weightColumn, { code: "WEIGHT_REQUIRED" })
     }
 
     if (errors.length > 0 || !date) {
@@ -296,6 +290,22 @@ function missingColumnError(label: string, canonicalHeader: string) {
   })
 }
 
+function rowError(
+  { code, params }: RowErrorReason,
+  row: number,
+  column: string,
+  value: string,
+): CsvImportRowError {
+  return {
+    code,
+    column,
+    message: translate("en", `settings.import.error.${code}.title`, { column }),
+    params,
+    row,
+    value,
+  }
+}
+
 /** Spreadsheets often end rows with extra delimiters; blank cells past the header are dropped, anything else still counts as a mismatch. */
 function recordInvalid(analysis: CsvAnalysis, errors: CsvImportRowError[]) {
   analysis.invalidRowCount += 1
@@ -305,7 +315,7 @@ function recordInvalid(analysis: CsvAnalysis, errors: CsvImportRowError[]) {
 function parseRowValues(
   columns: CsvColumn[],
   cell: (column: CsvColumn) => string,
-  addError: (column: CsvColumn, message: string) => void,
+  addError: (column: CsvColumn, reason: RowErrorReason) => void,
 ): {
   createdAt?: string
   fields: ImportedMeasurementRow["fields"]
@@ -339,10 +349,10 @@ function parseRowValues(
         if (level !== null && isJointPainLevel(level)) {
           jointPain[jointOfCsvField(column.field) as JointKey] = level
         } else {
-          addError(
-            column,
-            `Fora do limite. Use um número inteiro de ${JOINT_PAIN_LIMIT.min} a ${JOINT_PAIN_LIMIT.max}.`,
-          )
+          addError(column, {
+            code: "INTEGER_OUT_OF_RANGE",
+            params: { max: JOINT_PAIN_LIMIT.max, min: JOINT_PAIN_LIMIT.min },
+          })
         }
 
         break
@@ -354,7 +364,7 @@ function parseRowValues(
         const timestamp = parseTimestamp(text)
 
         if (timestamp === null) {
-          addError(column, "Data e hora inválidas.")
+          addError(column, { code: "TIMESTAMP_INVALID" })
         } else {
           result[column.field as "createdAt" | "updatedAt"] = timestamp
         }
@@ -366,17 +376,14 @@ function parseRowValues(
         if (parseCsvFlag(text)) {
           fields[column.field] = true
         } else {
-          addError(
-            column,
-            "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
-          )
+          addError(column, { code: "FLAG_INVALID" })
         }
 
         break
       case "number": {
         const value = parseNumericCell(column.field, text)
 
-        if (typeof value === "string") {
+        if (typeof value !== "number") {
           addError(column, value)
         } else if (column.field === "weightKg") {
           result.weightKg = value
@@ -398,14 +405,17 @@ function parseRowValues(
   return result
 }
 
-/** The number or a Portuguese error message. */
-function parseNumericCell(field: CsvField, text: string): number | string {
+/** The number, or why the cell holds none. */
+function parseNumericCell(
+  field: CsvField,
+  text: string,
+): number | RowErrorReason {
   const parsed = parseCsvNumber(text, {
     thousandsDot: field === "restingMetabolismKcal",
   })
 
   if (parsed === null) {
-    return "Número inválido. Use apenas dígitos, com ponto ou vírgula decimal."
+    return { code: "NUMBER_INVALID" }
   }
 
   if (!isLimitedField(field)) {
@@ -421,9 +431,10 @@ function parseNumericCell(field: CsvField, text: string): number | string {
   const { max, min } = MEASUREMENT_LIMITS[field]
   const isInteger = "integer" in MEASUREMENT_LIMITS[field]
 
-  return isInteger
-    ? `Fora do limite. Use um número inteiro de ${min} a ${max}.`
-    : `Fora do limite. Use um valor de ${min} a ${max}.`
+  return {
+    code: isInteger ? "INTEGER_OUT_OF_RANGE" : "OUT_OF_RANGE",
+    params: { max, min },
+  }
 }
 
 function isLimitedField(field: CsvField): field is LimitedField {

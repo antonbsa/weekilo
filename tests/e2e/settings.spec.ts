@@ -452,7 +452,13 @@ const PREVIEW = {
   counts: { created: 2, invalid: 1, noMeasurement: 1, updated: 1 },
   ignoredColumns: ["IMC"],
   invalidRows: [
-    { column: "Sono", message: "Número inválido.", row: 5, value: "6-7" },
+    {
+      code: "NUMBER_INVALID",
+      column: "Sono",
+      message: "",
+      row: 5,
+      value: "6-7",
+    },
   ],
   period: { from: "2026-06-25", to: "2026-06-28" },
   updatedDates: ["2026-06-28"],
@@ -505,7 +511,9 @@ test("choosing a file shows the preview and writes nothing until confirmed", asy
   await expect(dialog(page)).toContainText("Período: 25/06/2026 a 28/06/2026")
   await expect(dialog(page)).toContainText("Colunas ignoradas: IMC")
   await expect(
-    dialog(page).getByRole("button", { name: "Sono: número inválido 1 linha" }),
+    dialog(page).getByRole("button", {
+      name: /^Sono: número inválido .* 1 linha$/,
+    }),
   ).toBeVisible()
   await expect(
     dialog(page).getByRole("button", {
@@ -531,8 +539,9 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
     ...PREVIEW,
     counts: { created: 2, invalid: 40, noMeasurement: 0, updated: 0 },
     invalidRows: Array.from({ length: 40 }, (_, index) => ({
+      code: "DATE_INVALID",
       column: "Data",
-      message: "Data inválida. Use DD/MM/AAAA ou AAAA-MM-DD.",
+      message: "",
       row: index + 2,
       value: `${index + 1}/05`,
     })),
@@ -561,6 +570,26 @@ test("each preview group opens its full list in a sheet", async ({ page }) => {
   await expect(sheet).toHaveCount(0)
   await expect(dialog(page)).toBeVisible()
   await expect(group).toBeFocused()
+})
+
+test("the preview explains invalid rows in the account's language", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockProfile(page, { language: "es" })
+  await mockPreview(page)
+  await page.goto("/settings/data")
+  await page.locator('input[type="file"]').setInputFiles({
+    buffer: Buffer.from("Data,Peso"),
+    mimeType: "text/csv",
+    name: "history.csv",
+  })
+
+  await expect(
+    page.getByRole("dialog", { name: "Importar CSV" }).getByRole("button", {
+      name: "Sono: número no válido Usa solo dígitos, con punto o coma decimal. 1 fila",
+    }),
+  ).toBeVisible()
 })
 
 test("cancelling the preview leaves the data unchanged", async ({ page }) => {

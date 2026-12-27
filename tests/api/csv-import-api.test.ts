@@ -101,10 +101,17 @@ describe("POST /api/import/csv/preview", () => {
       counts: { created: 1, invalid: 2, noMeasurement: 1, updated: 1 },
       ignoredColumns: ["IMC"],
       invalidRows: [
-        { column: "Data", message: "Data obrigatória.", row: 3, value: "" },
         {
+          code: "DATE_REQUIRED",
+          column: "Data",
+          message: "Date required",
+          row: 3,
+          value: "",
+        },
+        {
+          code: "NUMBER_INVALID",
           column: "Sono",
-          message: expect.stringContaining("Número inválido"),
+          message: "Sono: invalid number",
           row: 5,
           value: "6-7",
         },
@@ -173,8 +180,8 @@ describe("POST /api/import/csv/preview", () => {
       counts: { created: 0, invalid: 1, noMeasurement: 0, updated: 1 },
       invalidRows: [
         {
+          code: "WEIGHT_REQUIRED",
           column: "weight_kg",
-          message: "Peso obrigatório.",
           row: 3,
           value: "",
         },
@@ -391,7 +398,7 @@ describe("POST /api/import/csv", () => {
     ])
   })
 
-  it("rejects an unrecognized flag value in the preview, naming the accepted ones", async () => {
+  it("rejects an unrecognized flag value in the preview, by code", async () => {
     const { env } = setup()
     const response = await post(
       env,
@@ -404,7 +411,7 @@ describe("POST /api/import/csv", () => {
       "sick",
       "energy",
     ])
-    expect(body.invalidRows[0]?.message).toContain("1, true, sim ou x")
+    expect(body.invalidRows[0]?.code).toBe("FLAG_INVALID")
   })
 
   it("imports a clean file without skipInvalid", async () => {

@@ -201,15 +201,20 @@ describe("analyzeMeasurementsCsv", () => {
     expect(analysis.validRows[1]?.fields).toEqual({})
   })
 
-  it("reports row, original header, value and a Portuguese reason", () => {
+  it("reports row, original header, value and a code", () => {
     expect(analysis.invalidRows).toEqual([
-      { column: "Data", message: "Data obrigatória.", row: 4, value: "" },
-      {
+      expect.objectContaining({
+        code: "DATE_REQUIRED",
+        column: "Data",
+        row: 4,
+        value: "",
+      }),
+      expect.objectContaining({
+        code: "NUMBER_INVALID",
         column: "Sono",
-        message: expect.stringContaining("Número inválido"),
         row: 6,
         value: "6-7",
-      },
+      }),
     ])
   })
 })
@@ -228,12 +233,13 @@ describe("row classification", () => {
 
     expect(result.validRows.map((row) => row.weightKg)).toEqual([72, 74])
     expect(result.invalidRows).toEqual([
-      {
+      expect.objectContaining({
+        code: "DATE_REPEATED",
         column: "Data",
-        message: "Data repetida. Já aparece na linha 2.",
+        params: { row: 2 },
         row: 3,
         value: "10/6/2026",
-      },
+      }),
     ])
   })
 
@@ -243,7 +249,12 @@ describe("row classification", () => {
     expect(result.validRows).toEqual([])
     expect(result.noMeasurementCount).toBe(0)
     expect(result.invalidRows).toEqual([
-      { column: "weight_kg", message: "Peso obrigatório.", row: 2, value: "" },
+      expect.objectContaining({
+        code: "WEIGHT_REQUIRED",
+        column: "weight_kg",
+        row: 2,
+        value: "",
+      }),
     ])
   })
 
@@ -272,10 +283,15 @@ describe("row classification", () => {
     )
 
     expect(
-      result.invalidRows.map((error) => [error.row, error.column]),
+      result.invalidRows.map(({ code, column, params, row }) => [
+        row,
+        column,
+        code,
+        params,
+      ]),
     ).toEqual([
-      [2, "weight_kg"],
-      [3, "disposition"],
+      [2, "weight_kg", "OUT_OF_RANGE", { max: 300, min: 20 }],
+      [3, "disposition", "INTEGER_OUT_OF_RANGE", { max: 5, min: 1 }],
     ])
   })
 
@@ -312,7 +328,7 @@ describe("row classification", () => {
     })
   })
 
-  it("makes an unrecognized flag cell an invalid row naming the accepted values", () => {
+  it("makes an unrecognized flag cell an invalid row", () => {
     const result = analyze(
       "date,weight_kg,off_protocol",
       "2026-06-10,72,nao",
@@ -320,13 +336,31 @@ describe("row classification", () => {
     )
 
     expect(result.invalidRowCount).toBe(2)
-    expect(result.invalidRows[0]).toEqual({
+    expect(result.invalidRows[0]).toMatchObject({
+      code: "FLAG_INVALID",
       column: "off_protocol",
-      message:
-        "Valor inválido. Use 1, true, sim ou x para marcar, ou deixe a célula vazia.",
       row: 2,
       value: "nao",
     })
+  })
+
+  it("codes a bad date and a bad timestamp", () => {
+    const result = analyze(
+      "date,weight_kg,created_at",
+      "10/06,72,",
+      "2026-06-11,72,ontem",
+    )
+
+    expect(result.invalidRows.map((error) => error.code)).toEqual([
+      "DATE_INVALID",
+      "TIMESTAMP_INVALID",
+    ])
+  })
+
+  it("still sends the English title that web builds before codes read", () => {
+    const result = analyze("date,weight_kg,waist_cm", "2026-06-10,72,abc")
+
+    expect(result.invalidRows[0]?.message).toBe("waist_cm: invalid number")
   })
 
   it("reads the joint pain columns into a sparse jointPain map", () => {
@@ -355,7 +389,10 @@ describe("row classification", () => {
       [3, "joint_pain_knee_right"],
       [4, "joint_pain_knee_right"],
     ])
-    expect(result.invalidRows[0]?.message).toContain("1 a 5")
+    expect(result.invalidRows[0]).toMatchObject({
+      code: "INTEGER_OUT_OF_RANGE",
+      params: { max: 5, min: 1 },
+    })
   })
 
   it("counts a row with only joint pain as a measurement", () => {
@@ -393,8 +430,8 @@ describe("row classification", () => {
     expect(result.ignoredColumns).toEqual([])
     expect(result.invalidRows).toEqual([
       expect.objectContaining({
+        code: "ROW_TOO_SHORT",
         row: 3,
-        message: "A linha tem menos colunas que o cabeçalho.",
       }),
     ])
   })
