@@ -8,16 +8,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { trackHeightClass } from "@/routes/home/components/track-height-class"
-import type { TrackMode } from "@/routes/home/lib/track-geometry"
+import {
+  trackHeightClass,
+  trackNameTopClass,
+} from "@/routes/home/components/track-height-class"
+import type { TrackKind, TrackMode } from "@/routes/home/lib/track-geometry"
 import { cn } from "@/lib/utils"
-
-/** The name keeps its place at the top while the row grows or shrinks; centering it would make it jump with the height. */
-const nameTopClass: Record<TrackMode, string> = {
-  dim: "pt-track-name",
-  open: "pt-3",
-  row: "pt-3",
-}
 
 /** Numbers that a row swaps when it changes size: they fade in, except on the first render. Key them by the mode. */
 export const trackSwapClass =
@@ -42,6 +38,7 @@ export function TrackRow({
   footer,
   icon,
   isTall = false,
+  kind,
   label,
   mode,
   onToggle,
@@ -54,6 +51,7 @@ export function TrackRow({
   /** Under the chart while expanded. */
   footer?: ReactNode
   icon: MetricIconKey
+  kind: TrackKind
   label: string
   mode: TrackMode
   onToggle: () => void
@@ -89,7 +87,7 @@ export function TrackRow({
       <div
         className={cn(
           "flex overflow-hidden transition-all duration-200 ease-chart",
-          trackHeightClass[mode],
+          trackHeightClass[kind][mode],
           !isOpen && "cursor-pointer hover:bg-muted/50 active:bg-muted",
         )}
       >
@@ -100,7 +98,7 @@ export function TrackRow({
             className={cn(
               "flex items-start rounded-md pl-4 text-left transition-all duration-200 ease-chart outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
               isOpen ? "min-h-tap active:opacity-60" : "h-full",
-              mode === "row" && isTall ? "pt-1" : nameTopClass[mode],
+              mode === "row" && isTall ? "pt-1" : trackNameTopClass[mode],
             )}
             onClick={toggle}
             type="button"
