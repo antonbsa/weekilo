@@ -91,7 +91,7 @@
   "settings.import.rows_other": "{count} linhas",
   "settings.import.row": "Linha {row}",
   "settings.import.importing": "Importando",
-  "settings.import.confirm": "Confirmar",
+  "settings.import.confirm": "Importar",
   "settings.import.skipInvalid": "Pular inválidas e importar",
   "settings.import.measurements_one": "{count} medida importada",
   "settings.import.measurements_other": "{count} medidas importadas",

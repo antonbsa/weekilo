@@ -91,7 +91,7 @@
   "settings.import.rows_other": "{count} rows",
   "settings.import.row": "Row {row}",
   "settings.import.importing": "Importing",
-  "settings.import.confirm": "Confirm",
+  "settings.import.confirm": "Import",
   "settings.import.skipInvalid": "Skip invalid and import",
   "settings.import.measurements_one": "{count} measurement imported",
   "settings.import.measurements_other": "{count} measurements imported",

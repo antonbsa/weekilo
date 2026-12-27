@@ -582,7 +582,7 @@ test("cancelling the preview leaves the data unchanged", async ({ page }) => {
   expect(imports).toBe(0)
 })
 
-test("a file without invalid rows offers Confirmar", async ({ page }) => {
+test("a file without invalid rows offers Importar", async ({ page }) => {
   await mockApi(page)
   await mockPreview(page, {
     ...PREVIEW,
@@ -594,7 +594,7 @@ test("a file without invalid rows offers Confirmar", async ({ page }) => {
   await importCsv(page)
 
   await expect(
-    dialog(page).getByRole("button", { name: "Confirmar" }),
+    dialog(page).getByRole("button", { exact: true, name: "Importar" }),
   ).toBeVisible()
 })
 
@@ -615,7 +615,7 @@ test("the write action is hidden when no row would be written", async ({
     dialog(page).getByRole("button", { name: "Cancelar" }),
   ).toBeVisible()
   await expect(
-    dialog(page).getByRole("button", { name: /importar|Confirmar/ }),
+    dialog(page).getByRole("button", { name: /importar/i }),
   ).toHaveCount(0)
 })
 
