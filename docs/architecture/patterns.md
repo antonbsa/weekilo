@@ -20,7 +20,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: `domain/` holds rules, limits and calculations as functions of their arguments: no clock, I/O, framework or zod. It imports only itself and, as types, `contracts/`; `contracts/` may import domain values to build its schemas.
 - **Scope**: `domain/**`, `contracts/**`
 - **Source**: this register, a practice every file follows
-- **Check**: none
+- **Check**: none, partly `eslint.config.mjs`, which covers what `domain/` imports but not a clock or I/O
 - **Revisit when**: a domain function needs a value, not a type, from `contracts/`.
 - **Exceptions**: none
 
@@ -167,7 +167,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: A `lib/` file imports no React, no hook, no component and no `api/` module, so a unit test calls it directly.
 - **Scope**: `apps/web/src/lib/**`, `apps/web/src/routes/**/lib/**`
 - **Source**: [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none, partly `eslint.config.mjs`
+- **Check**: none, partly `eslint.config.mjs`, which covers React and `api/` but not `@/hooks` or `@/components`
 - **Revisit when**: a third `lib/` file needs an `api/` module.
 - **Exceptions**:
   - `apps/web/src/lib/push-device.ts`: deletes this device's subscription on the server as part of turning push off.

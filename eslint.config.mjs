@@ -153,6 +153,12 @@ const NO_REACT_IN_LIB = {
   ],
   message: "lib/ holds pure logic without React (ADR 0061).",
 }
+const NO_API_VALUE_IMPORT_IN_LIB = {
+  group: ["@/api/*"],
+  message:
+    "lib/ holds logic a unit test calls directly: the caller passes in what comes from api/ (ADR 0061).",
+  allowTypeImports: true,
+}
 const SCREENS_USE_HOOKS_MESSAGE =
   "Routes and components read and write server data through the per-resource hooks in @/hooks (ADR 0059)."
 const NO_QUERY_CLIENT_IN_SCREENS = {
@@ -163,6 +169,32 @@ const NO_QUERY_CLIENT_IN_SCREENS = {
 const NO_API_VALUE_IMPORT_IN_SCREENS = {
   group: ["@/api/*"],
   message: SCREENS_USE_HOOKS_MESSAGE,
+  allowTypeImports: true,
+}
+
+// Flat config replaces rule options, so every entry for apps/web/src builds on the same restrictions.
+const webImports = ({ paths = [], patterns = [] } = {}) => [
+  "error",
+  {
+    paths: [...WEB_BARREL_IMPORTS, ...paths],
+    patterns: [
+      NO_API_SRC_IMPORT,
+      WEB_CONTRACTS_TYPE_ONLY,
+      NO_RELATIVE_WEB_IMPORT,
+      ...patterns,
+    ],
+  },
+]
+const DOMAIN_IS_PURE_MESSAGE =
+  "domain/ is pure: it imports only itself and, as types, contracts/ (docs/architecture/patterns.md)."
+const NO_PACKAGE_IMPORT_IN_DOMAIN = {
+  selector:
+    ":matches(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^[^.]/]",
+  message: DOMAIN_IS_PURE_MESSAGE,
+}
+const DOMAIN_CONTRACTS_TYPE_ONLY = {
+  group: ["**/contracts/**"],
+  message: DOMAIN_IS_PURE_MESSAGE,
   allowTypeImports: true,
 }
 
@@ -207,17 +239,7 @@ export default [
     files: ["apps/web/src/**"],
     rules: {
       "no-restricted-imports": "off",
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: WEB_BARREL_IMPORTS,
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            NO_RELATIVE_WEB_IMPORT,
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": webImports(),
       "no-restricted-syntax": ["error", ...WEB_SYNTAX],
       "no-restricted-globals": [
         "error",
@@ -230,84 +252,57 @@ export default [
     },
   },
   {
-    // Flat config replaces rule options, so the apps/web/src entries are repeated.
     files: ["apps/web/src/routes/**"],
     rules: {
       "no-restricted-syntax": ["error", ...WEB_SYNTAX, NO_RAW_BUTTON_IN_ROUTES],
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            NO_RELATIVE_WEB_IMPORT,
-            NO_API_VALUE_IMPORT_IN_SCREENS,
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": webImports({
+        paths: [NO_QUERY_CLIENT_IN_SCREENS],
+        patterns: [NO_API_VALUE_IMPORT_IN_SCREENS],
+      }),
     },
   },
   {
-    // Same restrictions as apps/web/src/**, plus the ban on reaching server data without a hook.
     files: ["apps/web/src/components/**"],
     // It drops the stored cache after a render failure, when no hook can be trusted to run.
     ignores: ["apps/web/src/components/shell/crash-screen.tsx"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            NO_RELATIVE_WEB_IMPORT,
-            NO_API_VALUE_IMPORT_IN_SCREENS,
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": webImports({
+        paths: [NO_QUERY_CLIENT_IN_SCREENS],
+        patterns: [NO_API_VALUE_IMPORT_IN_SCREENS],
+      }),
     },
   },
   {
-    // Same restrictions as apps/web/src/**, plus the React ban.
+    // Shared and route lib/ alike; must follow the routes entry.
     files: ["apps/web/src/**/lib/**"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: WEB_BARREL_IMPORTS,
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            NO_RELATIVE_WEB_IMPORT,
-            NO_REACT_IN_LIB,
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": webImports({
+        patterns: [NO_API_VALUE_IMPORT_IN_LIB, NO_REACT_IN_LIB],
+      }),
     },
   },
   {
-    // Same restrictions as apps/web/src/routes/**, plus the React ban; must follow the entry above.
-    files: ["apps/web/src/routes/**/lib/**"],
+    // Turning push off deletes this device's subscription on the server.
+    files: ["apps/web/src/lib/push-device.ts"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: [...WEB_BARREL_IMPORTS, NO_QUERY_CLIENT_IN_SCREENS],
-          patterns: [
-            NO_API_SRC_IMPORT,
-            WEB_CONTRACTS_TYPE_ONLY,
-            NO_RELATIVE_WEB_IMPORT,
-            NO_API_VALUE_IMPORT_IN_SCREENS,
-            NO_REACT_IN_LIB,
-          ],
-        },
-      ],
+      "@typescript-eslint/no-restricted-imports": webImports({
+        patterns: [NO_REACT_IN_LIB],
+      }),
     },
   },
   {
     files: ["apps/web/src/api/**"],
     rules: { "no-restricted-globals": "off" },
+  },
+  {
+    files: ["domain/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", NO_PACKAGE_IMPORT_IN_DOMAIN],
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { patterns: [DOMAIN_CONTRACTS_TYPE_ONLY] },
+      ],
+    },
   },
   {
     files: ["apps/api/src/**"],
