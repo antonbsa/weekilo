@@ -19,6 +19,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - With weight in pounds or lengths in inches, a week's average is now the same on Home and in Trends. It could differ by 0.1.
 - When your session has ended and only a setting is waiting to sync, the app now shows the sign-in screen and keeps the setting, instead of leaving it waiting without saying why.
 - A day or a setting saved right after opening the app waits until the app knows which account is signed in, so it can't land in another account used on the same device.
+- A measurement saved or deleted offline counts right away in the button that logs or edits today, in the "previous" values of the form and in the calendar's marks.
 - On a computer or a tablet in landscape, names no longer move on Home when the week's charts finish loading.
 - On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.
 

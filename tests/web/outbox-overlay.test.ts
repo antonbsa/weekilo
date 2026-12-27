@@ -5,7 +5,9 @@ import {
   hasPendingChangeIn,
   overlayHistoryWeeks,
   overlayLookup,
+  overlayPreviousRecord,
   overlayRecentRecords,
+  overlayRecordedDays,
   overlayTrendPoints,
 } from "../../apps/web/src/lib/outbox-overlay"
 import type { HistoryWeek } from "../../contracts/history"
@@ -262,5 +264,91 @@ describe("overlayTrendPoints", () => {
     expect(overlayTrendPoints(points, [entry({ op: "delete" })], 180)).toBe(
       points,
     )
+  })
+})
+
+describe("overlayPreviousRecord", () => {
+  const records = [record("2026-06-07", 81), record("2026-06-09", 80)]
+
+  it("keeps the latest record before the date, itself, without queued changes", () => {
+    expect(overlayPreviousRecord(records, [], "2026-06-12")).toBe(records[1])
+    expect(overlayPreviousRecord(records, [], "2026-06-09")).toBe(records[0])
+    expect(overlayPreviousRecord([], [], "2026-06-12")).toBeNull()
+  })
+
+  it("takes a queued save when it is the latest before the date", () => {
+    const saves = [
+      entry({ date: "2026-06-08", input: { weightKg: 70 } }),
+      entry({ date: "2026-06-10", input: { sleepHours: 7, weightKg: 79 } }),
+      entry({ date: "2026-06-12", input: { weightKg: 60 } }),
+    ]
+
+    expect(overlayPreviousRecord(records, saves, "2026-06-12")).toMatchObject({
+      date: "2026-06-10",
+      sleepHours: 7,
+      weightKg: 79,
+    })
+    expect(overlayPreviousRecord([], saves, "2026-06-10")).toMatchObject({
+      date: "2026-06-08",
+    })
+  })
+
+  it("shows a queued save's values over the stored record of its date", () => {
+    const save = entry({ date: "2026-06-09", input: { weightKg: 70 } })
+
+    expect(overlayPreviousRecord(records, [save], "2026-06-12")?.weightKg).toBe(
+      70,
+    )
+  })
+
+  it("skips a record with a queued delete", () => {
+    const deletion = entry({ date: "2026-06-09", op: "delete" })
+
+    expect(overlayPreviousRecord(records, [deletion], "2026-06-12")).toBe(
+      records[0],
+    )
+  })
+
+  it("ignores failed changes, which never sync by themselves", () => {
+    const failed = [
+      entry({ date: "2026-06-09", op: "delete", status: "failed" }),
+      entry({ date: "2026-06-10", status: "failed" }),
+    ]
+
+    expect(overlayPreviousRecord(records, failed, "2026-06-12")).toBe(
+      records[1],
+    )
+  })
+})
+
+describe("overlayRecordedDays", () => {
+  const month = { from: "2026-06-01", to: "2026-06-30" }
+
+  it("adds the month's queued saves and drops its queued deletes", () => {
+    const days = overlayRecordedDays(
+      ["2026-06-07", "2026-06-09"],
+      [
+        entry({ date: "2026-05-31" }),
+        entry({ date: "2026-06-09", op: "delete" }),
+        entry({ date: "2026-06-10" }),
+        entry({ date: "2026-07-01" }),
+      ],
+      month,
+    )
+
+    expect([...days]).toEqual(["2026-06-07", "2026-06-10"])
+  })
+
+  it("ignores failed changes", () => {
+    const days = overlayRecordedDays(
+      ["2026-06-09"],
+      [
+        entry({ date: "2026-06-09", op: "delete", status: "failed" }),
+        entry({ date: "2026-06-10", status: "failed" }),
+      ],
+      month,
+    )
+
+    expect([...days]).toEqual(["2026-06-09"])
   })
 })

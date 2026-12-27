@@ -23,6 +23,9 @@ export type MarkedWeek = Omit<HistoryWeek, "measurements"> & {
 
 export type MarkedTrendPoint = TrendPoint & { pending?: true }
 
+/** The values Entry's "previous" hints read; both a listed record and a Trends point carry them. */
+export type PreviousRecord = Omit<TrendPoint, "bmi">
+
 /** The id a record shown only from the outbox carries; it never reaches the server. */
 export const pendingRecordId = (date: string) => `pending:${date}`
 
@@ -100,6 +103,60 @@ export function overlayLookup(
     heightCm: lookup?.heightCm ?? heightCm,
     item: measurementFromEntry(entry, lookup?.item ?? null),
   }
+}
+
+/** The latest record before `date` with pending changes in place; failed ones never sync by themselves, so they don't count. */
+export function overlayPreviousRecord(
+  records: readonly PreviousRecord[],
+  entries: readonly OutboxEntry[],
+  date: string,
+): PreviousRecord | null {
+  const byDate = new Map(records.map((record) => [record.date, record]))
+
+  for (const entry of entries) {
+    if (entry.status !== "pending") {
+      continue
+    }
+
+    if (entry.op === "delete") {
+      byDate.delete(entry.date)
+    } else {
+      byDate.set(entry.date, measurementFromEntry(entry, null))
+    }
+  }
+
+  return (
+    [...byDate.values()]
+      .filter((record) => record.date < date)
+      .sort(byDateDescending)[0] ?? null
+  )
+}
+
+/** A month's recorded days with its pending saves added and its pending deletes removed; failed changes don't count. */
+export function overlayRecordedDays(
+  days: readonly string[],
+  entries: readonly OutboxEntry[],
+  month: { from: string; to: string },
+): ReadonlySet<string> {
+  const recorded = new Set(days)
+
+  for (const entry of entries) {
+    if (
+      entry.status !== "pending" ||
+      entry.date < month.from ||
+      entry.date > month.to
+    ) {
+      continue
+    }
+
+    if (entry.op === "delete") {
+      recorded.delete(entry.date)
+    } else {
+      recorded.add(entry.date)
+    }
+  }
+
+  return recorded
 }
 
 const byDateDescending = (a: { date: string }, b: { date: string }) =>

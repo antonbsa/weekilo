@@ -25,8 +25,11 @@ import { useOutboxEntries, useOutboxEntry } from "@/hooks/use-outbox"
 import { useSessionUser } from "@/hooks/use-session-user"
 import {
   overlayLookup,
+  overlayPreviousRecord,
   overlayRecentRecords,
+  overlayRecordedDays,
   overlayTrendPoints,
+  type PreviousRecord,
 } from "@/lib/outbox-overlay"
 import {
   deleteMeasurementOfDate,
@@ -67,14 +70,25 @@ export function recordedDaysQuery(monthStart: string) {
   }
 }
 
-/** Days with a record in the given month; empty while loading, when the lookup fails or when disabled. */
+/** Days with a record in the given month, pending changes included; empty when disabled, and only the pending saves while loading or when the lookup fails. */
 export function useRecordedDays(
   monthStart: string,
   enabled = true,
 ): ReadonlySet<string> {
   const { data } = useQuery({ ...recordedDaysQuery(monthStart), enabled })
+  const entries = useOutboxEntries()
 
-  return useMemo(() => (data ? new Set(data) : EMPTY_SET), [data])
+  return useMemo(
+    () =>
+      enabled
+        ? overlayRecordedDays(
+            data ?? [],
+            entries,
+            getMonthRange(parseIsoDate(monthStart)),
+          )
+        : EMPTY_SET,
+    [data, enabled, entries, monthStart],
+  )
 }
 
 const EMPTY_SET: ReadonlySet<string> = new Set()
@@ -88,8 +102,8 @@ export type RegistrationData = {
   measurement: Measurement | null
   /** True when offline with nothing cached for the date: the form opens blank, though a record may exist on the server. */
   mayAlreadyExist: boolean
-  /** Latest record before `date`, used only for the "anterior" hints. */
-  previous: ListedMeasurement | null
+  /** Latest record before `date`, pending changes included, used only for the "anterior" hints. */
+  previous: PreviousRecord | null
 }
 
 // Keeps prefetched neighbours from being refetched on every effect run.
@@ -123,6 +137,7 @@ export function useRegistrationData(date: string): {
   const { language } = useLanguage()
   const lookup = useQuery(lookupQuery(date))
   const previous = useQuery(previousQuery(date))
+  const entries = useOutboxEntries()
   const entry = useOutboxEntry(date)
   const sessionHeightCm = useSessionUser().data?.heightCm ?? null
   // Offline with nothing cached the form opens blank instead of failing; a record may exist, which the sync catches as a conflict.
@@ -132,6 +147,26 @@ export function useRegistrationData(date: string): {
   // The hint is optional, so a failed lookup must not block the form.
   const previousItems =
     previous.data ?? (previous.isError ? NO_PREVIOUS : undefined)
+  // The previous query holds one record, so the stored history stands in when that one is to be deleted or never loaded.
+  const needsHistory =
+    previousItems === NO_PREVIOUS ||
+    entries.some(
+      (item) =>
+        item.op === "delete" &&
+        item.status === "pending" &&
+        item.date === previousItems?.[0]?.date,
+    )
+  const history = useQuery({
+    enabled: needsHistory,
+    queryFn: getTrends,
+    queryKey: queryKeys.trends,
+  })
+  const previousRecords =
+    (needsHistory ? history.data?.points : undefined) ?? previousItems
+  const previousRecord = useMemo(
+    () => overlayPreviousRecord(previousRecords ?? [], entries, date),
+    [date, entries, previousRecords],
+  )
 
   // Stable while the query data is unchanged: the screen resets the form when this reference changes.
   const data = useMemo<RegistrationData | null>(() => {
@@ -146,7 +181,7 @@ export function useRegistrationData(date: string): {
       heightCm: shown?.heightCm ?? null,
       mayAlreadyExist: isOfflineUncached,
       measurement: shown?.item ?? null,
-      previous: previousItems[0] ?? null,
+      previous: previousRecord,
     }
   }, [
     date,
@@ -154,6 +189,7 @@ export function useRegistrationData(date: string): {
     isOfflineUncached,
     lookupData,
     previousItems,
+    previousRecord,
     sessionHeightCm,
   ])
 

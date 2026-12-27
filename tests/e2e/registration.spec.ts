@@ -1349,6 +1349,77 @@ test("deleting offline queues the delete and sends it on reconnect", async ({
   await expect.poll(() => state.deletedIds).toEqual([existingMeasurement.id])
 })
 
+test("offline changes show in the central button, the hints and the calendar", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
+  await mockApi(page, { records: [previousMeasurement, existingMeasurement] })
+  const net = await simulateNetwork(page)
+  const strip = page.locator("[data-slot=sync-strip]")
+  const day = (name: string) =>
+    page.getByRole("button", { name: new RegExp(`June ${name}, 2026`) })
+
+  // Moves inside the app, since a reload can come before the cache is stored.
+  await openEntry(page, "2026-06-12")
+  await expect(page.getByText("previous: 72.0")).toBeVisible()
+  await openDateSheet(page)
+  await day("10th").click()
+  await expect(field(page, "Weight")).toHaveValue("72.0")
+
+  net.offline = true
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+  await expect(strip).toContainText("1 change")
+  await centralButton(page).click()
+  await expect(page.getByText("previous: 72.6")).toBeVisible()
+  await openDateSheet(page)
+  await expect(day("9th")).toHaveAccessibleName(/has a measurement$/)
+  await expect(day("10th")).not.toHaveAccessibleName(/has a measurement/)
+
+  await day("11th").click()
+  await expect(page).toHaveURL("/entry?date=2026-06-11")
+  await expectEntryLoaded(page)
+  await field(page, "Weight").pressSequentially("900")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(strip).toContainText("2 changes")
+  await centralButton(page).click()
+  await expect(page.getByText("previous: 90.0")).toBeVisible()
+  await openDateSheet(page)
+  await expect(day("11th")).toHaveAccessibleName(/has a measurement$/)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Choose a date" })).toHaveCount(
+    0,
+  )
+
+  await field(page, "Weight").pressSequentially("731")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL("/")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Edit today's measurement",
+  )
+})
+
+test("today's record deleted offline turns the central button back to logging", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 10, 12))
+  await mockApi(page, { records: [existingMeasurement] })
+  const net = await simulateNetwork(page)
+
+  await openEntry(page, EXISTING_DATE)
+  net.offline = true
+  await page.getByRole("button", { name: "Delete measurement" }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+
+  await expect(page).toHaveURL("/")
+  await expect(page.locator("[data-slot=sync-strip]")).toContainText("1 change")
+  await expect(centralButton(page)).toHaveAttribute(
+    "aria-label",
+    "Log measurement",
+  )
+})
+
 test("entry on a date with nothing cached opens blank offline and queues the save", async ({
   page,
 }) => {
