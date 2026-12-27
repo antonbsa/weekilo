@@ -196,7 +196,7 @@ An index: each row shows the current state and opens the screen that changes it,
 
 1. What the user follows: "Meta" ("Perder · 72,0 kg", or "Definir" without a goal; disabled offline) opens the Meta page; "Água" shows the daily target, or "Desativada" while Water is off, even with a target stored; "Lembretes" shows the weigh-in time, "Só água", "Só resumo semanal" or "Água e resumo semanal" with the daily reminder off, or "Desativados"; "Campos do registro" shows "N de 12".
 2. The rest: "Preferências", with "Altura, idioma, unidades e tema" below the label, replaced by "Informe sua altura para calcular o IMC." while the height is missing; "Importar e exportar"; and "Agentes de IA", with the number of tokens when there is any.
-3. The account actions in danger, alone in the last card: "Sair", which asks for confirmation, and "Excluir conta", which opens its screen.
+3. The account actions in danger, alone in the last card: "Sair", which asks for confirmation ("Sair do Weekilo?", with a text only when unsynced changes would be lost), and "Excluir conta", which opens its screen.
 
 Each subscreen sits inside the tab layout, so the Settings tab stays current, and has a round back link ("Voltar", to Settings) and the row's name as its title. Status feedback uses toasts (for example "CSV exportado", "24 medidas importadas"), not in-flow callouts.
 

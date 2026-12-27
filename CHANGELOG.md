@@ -20,6 +20,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - In Trends, tapping anywhere on "% / kg" switches to the other unit.
 - The waist field stands out when a week has passed since your last waist measurement, and goes back to normal after two weeks or once you fill it in.
 - The goal form no longer repeats itself: only "None" explains what it does, and the goal's start has no separate heading.
+- Logging out asks once, and only adds a warning when changes haven't synced yet.
 - When something fails to load, the message says only what failed, above its "Try again" button, and an unexpected error no longer asks you to check logs.
 - The waist field shows your last waist measurement and how many days ago you took it, even when the previous day has none.
 

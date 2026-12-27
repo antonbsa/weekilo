@@ -658,7 +658,9 @@ test("logout asks for confirmation and returns to the login screen", async ({
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
 
-  await expect(dialog).toContainText("Deseja encerrar a sessão atual?")
+  await expect(dialog).toBeVisible()
+  // With nothing left to sync, the title is the whole question.
+  await expect(dialog.locator("p")).toHaveCount(0)
   await dialog.getByRole("button", { name: "Sair", exact: true }).click()
 
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
