@@ -14,11 +14,7 @@ import type { BatchItem } from "drizzle-orm/batch"
 
 import { isJointKey, recordedJointPain } from "@domain/joints"
 import type { JointPain, Measurement } from "@contracts/measurements"
-import type {
-  CreateMeasurementInput,
-  ImportedMeasurementRow,
-  UpdateMeasurementByDateInput,
-} from "../../types"
+import type { ImportedMeasurementRow, SaveMeasurementInput } from "../../types"
 import { columnsWithout, createDb, type Db, excluded } from "../client"
 import { measurementJointPain, measurements } from "../schema"
 
@@ -74,34 +70,28 @@ export class MeasurementRepository {
     this.now = options.now ?? (() => new Date())
   }
 
-  async create(input: CreateMeasurementInput): Promise<Measurement> {
+  /** Creates the date's record or replaces every value of the stored one, which keeps its id and creation time. */
+  async save(date: string, input: SaveMeasurementInput): Promise<Measurement> {
     const timestamp = this.currentTimestamp()
-    const row: MeasurementRow = {
-      id: this.createId(),
-      date: input.date,
-      ...toColumns(input),
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    }
+    const columns = { ...toColumns(input), updatedAt: timestamp }
     const jointPain = recordedJointPain(input.jointPain)
 
-    await this.db.batch([
-      this.db.insert(measurements).values({ ...row, userId: this.userId }),
-      ...this.jointPainInserts(row.date, jointPain),
-    ])
-
-    return mapMeasurementRow(row, jointPain)
-  }
-
-  async updateByDate(
-    date: string,
-    input: UpdateMeasurementByDateInput,
-  ): Promise<Measurement | null> {
-    await this.db.batch([
+    // One upsert, since a save sent twice at once finds no record both times.
+    const [[row]] = await this.db.batch([
       this.db
-        .update(measurements)
-        .set({ ...toColumns(input), updatedAt: this.currentTimestamp() })
-        .where(this.ownedOn(date)),
+        .insert(measurements)
+        .values({
+          ...columns,
+          id: this.createId(),
+          userId: this.userId,
+          date,
+          createdAt: timestamp,
+        })
+        .onConflictDoUpdate({
+          target: [measurements.userId, measurements.date],
+          set: columns,
+        })
+        .returning(selectedColumns),
       this.db
         .delete(measurementJointPain)
         .where(
@@ -113,10 +103,10 @@ export class MeasurementRepository {
               .where(this.ownedOn(date)),
           ),
         ),
-      ...this.jointPainInserts(date, recordedJointPain(input.jointPain)),
+      ...this.jointPainInserts(date, jointPain),
     ])
 
-    return this.getByDate(date)
+    return mapMeasurementRow(row, jointPain)
   }
 
   async getByDate(date: string): Promise<Measurement | null> {
@@ -366,14 +356,14 @@ export class MeasurementRepository {
 }
 
 /**
- * Every column a create or an update writes. Requiring all of them means a field added to one write path can't be forgotten in the other:
- * a partial `.set()` would compile and leave the field frozen on edit.
+ * Every column a save writes, on a new record and on an existing one. Requiring all of them means a new field can't be forgotten:
+ * a partial `.set()` would compile and leave it frozen on edit.
  */
 type WrittenColumns = Required<
   Omit<MeasurementRow, "id" | "date" | "createdAt" | "updatedAt">
 >
 
-function toColumns(input: UpdateMeasurementByDateInput): WrittenColumns {
+function toColumns(input: SaveMeasurementInput): WrittenColumns {
   return {
     weightKg: input.weightKg,
     bodyFatPercentage: input.bodyFatPercentage ?? null,

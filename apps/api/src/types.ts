@@ -1,8 +1,4 @@
-import type {
-  JointPainInput,
-  Measurement,
-  MeasurementInput,
-} from "@contracts/measurements"
+import type { JointPainInput, MeasurementInput } from "@contracts/measurements"
 
 import type { RequestRepositories } from "./http/request-repositories"
 import type { User } from "./db/repositories/users"
@@ -25,14 +21,11 @@ export type AppBindings = {
  * A measurement write: only the weight is required, since the repository defaults the other fields to null.
  * The joint map is the parsed one, where a null map has already become `{}`, so it is typed without null.
  */
-export type UpdateMeasurementByDateInput = Partial<
+export type SaveMeasurementInput = Partial<
   Omit<MeasurementInput, "jointPain">
 > & {
   jointPain?: JointPainInput
 } & Pick<MeasurementInput, "weightKg">
-
-export type CreateMeasurementInput = UpdateMeasurementByDateInput &
-  Pick<Measurement, "date">
 
 export type AppEnv = {
   Bindings: AppBindings
@@ -50,7 +43,7 @@ export type AppEnv = {
 export type ImportedMeasurementRow = {
   createdAt?: string
   date: string
-  fields: Omit<UpdateMeasurementByDateInput, "weightKg">
+  fields: Omit<SaveMeasurementInput, "weightKg">
   updatedAt: string
   weightKg?: number
 }

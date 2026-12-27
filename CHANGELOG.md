@@ -16,6 +16,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - A setting you change while an earlier one is still syncing is no longer lost when the earlier one is refused.
 - A Maintain goal no longer suggests another type when your weight is exactly at the edge of its range.
 - When a goal can't be saved because of your current weight, the message shows it in pounds if you use pounds.
+- Two changes to your water sent at the same moment, such as from two devices, can no longer take the day's total below 0.
+- Saving a new day or a goal twice at the same moment no longer shows an error.
 - The CSV import preview explains invalid rows in your account's language. The reasons were always in Portuguese.
 - With weight in pounds or lengths in inches, a week's average is now the same on Home and in Trends. It could differ by 0.1.
 - When your session has ended and only a setting is waiting to sync, the app now shows the sign-in screen and keeps the setting, instead of leaving it waiting without saying why.

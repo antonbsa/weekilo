@@ -68,12 +68,11 @@ export class GoalRepository {
     return rows.map(mapGoalRow)
   }
 
+  /** Opens the user's goal, or replaces the one a concurrent save opened first. */
   async insert(goal: NewGoal): Promise<Goal> {
-    const created = { ...goal, endDate: null, id: this.createId() }
+    const [row] = await this.openGoal(goal)
 
-    await this.insertGoal(created)
-
-    return created
+    return mapGoalRow(row)
   }
 
   /** Replaces the targets, start date and start references of the active goal, keeping its id. */
@@ -92,11 +91,12 @@ export class GoalRepository {
     endDate: string,
     goal: NewGoal,
   ): Promise<Goal> {
-    const created = { ...goal, endDate: null, id: this.createId() }
+    const [, [row]] = await this.db.batch([
+      this.endGoal(id, endDate),
+      this.openGoal(goal),
+    ])
 
-    await this.db.batch([this.endGoal(id, endDate), this.insertGoal(created)])
-
-    return created
+    return mapGoalRow(row)
   }
 
   /** Returns false when the user has no goal with this id. */
@@ -122,15 +122,26 @@ export class GoalRepository {
       .where(and(eq(goals.id, id), eq(goals.userId, this.userId)))
   }
 
-  private insertGoal(goal: Goal) {
+  /** An upsert, since a save sent twice at once finds no active goal both times and a user can have only one. */
+  private openGoal(goal: NewGoal) {
     const timestamp = this.now().toISOString()
 
-    return this.db.insert(goals).values({
-      ...goal,
-      userId: this.userId,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    })
+    return this.db
+      .insert(goals)
+      .values({
+        ...goal,
+        endDate: null,
+        id: this.createId(),
+        userId: this.userId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })
+      .onConflictDoUpdate({
+        target: goals.userId,
+        targetWhere: isNull(goals.endDate),
+        set: { ...goal, updatedAt: timestamp },
+      })
+      .returning(goalColumns)
   }
 }
 
