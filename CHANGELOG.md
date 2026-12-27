@@ -13,6 +13,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- A setting you change while an earlier one is still syncing is no longer lost when the earlier one is refused.
 - A Maintain goal no longer suggests another type when your weight is exactly at the edge of its range.
 - When a goal can't be saved because of your current weight, the message shows it in pounds if you use pounds.
 - The CSV import preview explains invalid rows in your account's language. The reasons were always in Portuguese.

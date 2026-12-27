@@ -265,7 +265,7 @@ describe("eslint", { timeout: 30_000 }, () => {
     ['import type { Goal } from "../contracts/goals"', false],
     ['import { addDays } from "./date"', false],
   ])("judges %s in domain/", async (line, isRejected) => {
-    const rules = await lintedRules("domain/x.ts", `${line}\n`)
+    const rules = await lintedRules("domain/date.ts", `${line}\n`)
 
     expect(
       rules.some((rule) =>
@@ -284,6 +284,124 @@ describe("eslint", { timeout: 30_000 }, () => {
     expect(
       await lintedRules("apps/web/src/routes/home/components/x.tsx", code),
     ).not.toContain("@typescript-eslint/no-restricted-imports")
+  })
+
+  /** Whether the lint refuses `code` at `filename` by one of the banned syntaxes or globals. */
+  async function isRefused(filename: string, code: string) {
+    const rules = await lintedRules(filename, `${code}\n`)
+
+    return rules.some((rule) =>
+      ["no-restricted-globals", "no-restricted-syntax"].includes(rule),
+    )
+  }
+
+  it.each([
+    ["new Date()", true],
+    ["Date()", true],
+    ["Date.now()", true],
+    ["Math.random()", true],
+    ["performance.now()", true],
+    ['fetch("/api/goal")', true],
+    ["(1.5).toLocaleString()", true],
+    ["new Date(0)", false],
+    ["Math.round(1.5)", false],
+  ])("judges %s in domain/ and contracts/", async (code, refused) => {
+    for (const filename of ["domain/date.ts", "contracts/goals.ts"]) {
+      expect(await isRefused(filename, `export const x = ${code}`)).toBe(
+        refused,
+      )
+    }
+  })
+
+  it.each([
+    ["value.toFixed(1)", true],
+    ["value.toLocaleString()", true],
+    ["value.toLocaleDateString(language)", true],
+    ["new Intl.NumberFormat(language)", true],
+    ['Intl.DateTimeFormat("en").format(value)', true],
+    ["Intl.DateTimeFormat().resolvedOptions().timeZone", false],
+  ])("judges %s in a screen", async (code, refused) => {
+    expect(
+      await isRefused(
+        "apps/web/src/routes/home/x.ts",
+        `export const x = ${code}`,
+      ),
+    ).toBe(refused)
+  })
+
+  it("lets only the format modules build a formatter", async () => {
+    const code = "export const x = new Intl.NumberFormat(language)"
+
+    for (const name of ["date", "number"]) {
+      const filename = `apps/web/src/lib/${name}-format.ts`
+
+      expect(await isRefused(filename, code)).toBe(false)
+      expect(await isRefused(filename, "export const x = n.toFixed(1)")).toBe(
+        true,
+      )
+    }
+  })
+
+  it.each([
+    ["<p>Saved</p>", true],
+    ["<p>Água {total}</p>", true],
+    ['<p>{"Saved"}</p>', true],
+    ['<p>{done ? "Saved" : null}</p>', true],
+    [`<p>{\`Total \${total}\`}</p>`, true],
+    ['<img alt="Chart" />', true],
+    ['<nav aria-label="Main" />', true],
+    ['<Field label={done ? "Weight" : other} />', true],
+    ['<p>{t("entry.saved")}</p>', false],
+    ['<nav aria-label={t("nav.main")} />', false],
+    ['<p className="text-sm">{total} · {"—"}</p>', false],
+    ["<p>Weekilo</p>", false],
+    ["<span>ml</span>", false],
+    ['<span>{metric ? "cm" : "ft"}</span>', false],
+    ["<code>claude mcp add</code>", false],
+  ])("judges the text in %s", async (jsx, refused) => {
+    for (const folder of ["components", "routes/home"]) {
+      expect(
+        await isRefused(
+          `apps/web/src/${folder}/x.tsx`,
+          `export const x = ${jsx}`,
+        ),
+      ).toBe(refused)
+    }
+  })
+
+  it.each([
+    ["console.error(error)", true],
+    ['console.error("failed", err)', true],
+    ["console.error({ error })", true],
+    ["console.error({ job, cause: error })", true],
+    [`console.error(\`failed: \${error}\`)`, true],
+    ["console.error(JSON.stringify(error))", true],
+    ["deps.log({ error })", true],
+    ["console.error({ error: describeError(error) })", false],
+    ["deps.log({ error: describeError(error), job })", false],
+    [`console.error(\`\${error.name}: \${error.message}\`)`, false],
+  ])("judges the log %s in the API", async (code, refused) => {
+    // The second one has its own list, for the code that builds repositories.
+    for (const filename of ["app.ts", "features/reminders/daily-reminder.ts"]) {
+      expect(await isRefused(`apps/api/src/${filename}`, code)).toBe(refused)
+    }
+  })
+
+  it.each([
+    "apps/api/src/app.ts",
+    "domain/date.ts",
+    "tests/api/units.test.ts",
+    "tests/e2e/fixtures.ts",
+  ])("refuses a promise nobody awaits in %s", async (filename) => {
+    const code =
+      "async function save() {}\n\nexport function x() {\n  save()\n}\n"
+
+    expect(await lintedRules(filename, code)).toContain(
+      "@typescript-eslint/no-floating-promises",
+    )
+    expect(
+      await lintedRules(filename, code.replace("  save()", "  return save()")),
+    ).not.toContain("@typescript-eslint/no-floating-promises")
   })
 
   /** Lints `code` as if it lived at `filename` and returns the ids of the rules it breaks. */
@@ -410,8 +528,8 @@ describe("eslint", { timeout: 30_000 }, () => {
 
   // The db folder has its own rule options, which could drop the ban.
   it.each([
-    "apps/api/src/features/goals/sample.ts",
-    "apps/api/src/db/repositories/sample.ts",
+    "apps/api/src/features/goals/routes.ts",
+    "apps/api/src/db/repositories/goals.ts",
   ])(
     "makes %s import root shared code through the aliases",
     async (filename) => {

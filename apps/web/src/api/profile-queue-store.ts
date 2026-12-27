@@ -108,22 +108,26 @@ async function send(queryClient: QueryClient, userId: string) {
     queryClient.setQueryData(queryKeys.sessionUser, profileQueue.applyTo(user))
 
     await refreshAffected(queryClient, sent.patch)
-
-    // An edit made while this one was on its way has no other trigger until the next open, resume or reconnect.
-    if (profileQueue.getSnapshot()) {
-      await send(queryClient, userId)
-    }
   } catch (error) {
     const verdict = judge(error)
 
-    if (verdict.kind === "failed") {
-      // The server's profile wins.
-      await profileQueue.settle(sent)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.sessionUser })
-    } else if (verdict.kind === "stop" && verdict.outcome === "unauthorized") {
-      // The queue stays; the login screen counts what waits for the next sign-in.
-      resetSessionCache(queryClient)
+    if (verdict.kind !== "failed") {
+      if (verdict.kind === "stop" && verdict.outcome === "unauthorized") {
+        // The queue stays; the login screen counts what waits for the next sign-in.
+        resetSessionCache(queryClient)
+      }
+
+      return
     }
+
+    // The server's profile wins.
+    await profileQueue.settle(sent)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.sessionUser })
+  }
+
+  // An edit made while this one was on its way has no other trigger until the next open, resume or reconnect.
+  if (profileQueue.getSnapshot()) {
+    await send(queryClient, userId)
   }
 }
 
@@ -136,7 +140,7 @@ export function flushProfileQueue(queryClient: QueryClient, userId: string) {
   return inFlight
 }
 
-/** A queued patch the server refuses is dropped whole, so the Water window is checked before queueing. */
+/** A refused send drops every field in it, so the Water window is checked before queueing. */
 function assertWaterWindow(user: SessionUser) {
   if (
     user.waterEnabled &&
