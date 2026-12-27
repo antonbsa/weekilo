@@ -234,6 +234,7 @@ export function EventTrack({
         )
       }
       icon={key}
+      kind="event"
       isTall={weekJoints.length > 0}
       label={metric.label(t)}
       mode={mode}

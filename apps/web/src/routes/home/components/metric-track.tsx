@@ -186,6 +186,7 @@ export function MetricTrack({
         </>
       }
       icon={metricKey}
+      kind="average"
       label={label}
       mode={mode}
       onToggle={onToggle}
