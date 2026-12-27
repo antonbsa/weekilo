@@ -48,6 +48,46 @@ const ASCII_ELLIPSIS = [
   },
 ]
 
+const NO_LOCALE_METHODS = {
+  selector:
+    "MemberExpression[property.name=/^toLocale(String|DateString|TimeString)$/]",
+  message:
+    "Numbers and dates follow the account's language: use lib/number-format.ts and lib/date-format.ts in the web, which take the language first.",
+}
+// `Intl.DateTimeFormat()` with no argument only reads the device's time zone.
+const NO_OWN_FORMATTER = {
+  selector:
+    ":matches(NewExpression, CallExpression)[callee.object.name='Intl'][arguments.length>0]",
+  message: NO_LOCALE_METHODS.message,
+}
+const NO_TO_FIXED = {
+  selector: "MemberExpression[property.name='toFixed']",
+  message: NO_LOCALE_METHODS.message,
+}
+
+const TEXT_MESSAGE =
+  "Text a user reads goes through t() from useLanguage(); a literal shows up untranslated in the other languages."
+const TEXT_PROPS =
+  "/^(alt|aria-(description|label|placeholder|roledescription|valuetext)|description|hint|label|message|placeholder|title)$/"
+// The brand and the unit symbols read the same in every language.
+const LETTERS =
+  "[value=/\\p{L}/u]:not([value=/^\\s*(Weekilo|cm|ft|in|kg|lb|ml)\\s*$/])"
+/** Selects the literal text `parent` renders: directly, or through a template, a condition or a fallback. */
+const literalTextIn = (parent) =>
+  [
+    `${parent} > Literal${LETTERS}`,
+    `${parent} > TemplateLiteral > TemplateElement[value.raw=/\\p{L}/u]`,
+    `${parent} > :matches(ConditionalExpression, LogicalExpression) > Literal${LETTERS}`,
+  ].join(", ")
+const NO_LITERAL_TEXT = [
+  `:not(JSXElement[openingElement.name.name='code']) > JSXText${LETTERS}`,
+  literalTextIn(":matches(JSXElement, JSXFragment) > JSXExpressionContainer"),
+  `JSXAttribute[name.name=${TEXT_PROPS}] > Literal${LETTERS}`,
+  literalTextIn(
+    `JSXAttribute[name.name=${TEXT_PROPS}] > JSXExpressionContainer`,
+  ),
+].map((selector) => ({ selector, message: TEXT_MESSAGE }))
+
 // Vite's dev optimizer pre-bundles a whole barrel (MBs over the LAN); the build tree-shakes it.
 const WEB_BARREL_IMPORTS = [
   {
@@ -60,7 +100,7 @@ const WEB_BARREL_IMPORTS = [
       'Import each locale from its own path: "react-day-picker/locale/en-US", "react-day-picker/locale/es" or "react-day-picker/locale/pt-BR".',
   },
 ]
-const WEB_SYNTAX = [
+const WEB_SYNTAX_BASE = [
   {
     selector: `Literal[value=/${ARBITRARY_VALUE}/]`,
     message: ARBITRARY_VALUE_MESSAGE,
@@ -70,20 +110,38 @@ const WEB_SYNTAX = [
     message: ARBITRARY_VALUE_MESSAGE,
   },
   ...ASCII_ELLIPSIS,
+  ...NO_LITERAL_TEXT,
+  NO_LOCALE_METHODS,
+  NO_TO_FIXED,
   {
     selector: "MemberExpression[property.name='randomUUID']",
     message:
       "crypto.randomUUID is undefined over plain HTTP (dev:lan on a phone): use newUuid() from @/lib/uuid.",
   },
 ]
+const WEB_SYNTAX = [...WEB_SYNTAX_BASE, NO_OWN_FORMATTER]
 const NO_RAW_BUTTON_IN_ROUTES = {
   selector: "JSXOpeningElement[name.name='button']",
   message:
     "Routes use a shared button (SettingsRow, Button, IconButton, OptionRow); docs/product/design-system.md says which. An exception is disabled in place with its reason.",
 }
+const LOG_CALL =
+  "CallExpression:matches([callee.object.name='console'], [callee.property.name='log'], [callee.name='log'])"
+const CAUGHT_ERROR = "Identifier[name=/^(cause|e|err|error)$/]"
+const NO_RAW_ERROR_IN_LOGS = {
+  selector: [
+    `${LOG_CALL} > ${CAUGHT_ERROR}`,
+    `${LOG_CALL} Property > ${CAUGHT_ERROR}.value`,
+    `${LOG_CALL} TemplateLiteral > ${CAUGHT_ERROR}`,
+    `${LOG_CALL} CallExpression:matches([callee.name='String'], [callee.property.name='stringify']) > ${CAUGHT_ERROR}`,
+  ].join(", "),
+  message:
+    "A failed query carries its bound parameters (measurements, emails, token hashes): log describeError(error) from db/describe-error.ts.",
+}
 // Selectors every api file gets.
 const API_SYNTAX = [
   ...ASCII_ELLIPSIS,
+  NO_RAW_ERROR_IN_LOGS,
   {
     selector:
       "CallExpression[callee.property.name='json'][arguments.1.value>=400]",
@@ -192,11 +250,52 @@ const NO_PACKAGE_IMPORT_IN_DOMAIN = {
     ":matches(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^[^.]/]",
   message: DOMAIN_IS_PURE_MESSAGE,
 }
+const NO_CLOCK_MESSAGE =
+  "domain/ and contracts/ are functions of their arguments: take the instant or the local date as a parameter (docs/architecture/patterns.md)."
+const NO_CLOCK = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: NO_CLOCK_MESSAGE,
+  },
+  {
+    selector: "CallExpression[callee.name='Date']",
+    message: NO_CLOCK_MESSAGE,
+  },
+  {
+    selector:
+      "MemberExpression:matches([object.name='Date'][property.name='now'], [object.name='performance'], [object.name='Math'][property.name='random'])",
+    message: NO_CLOCK_MESSAGE,
+  },
+]
+const NO_IO_GLOBALS = [
+  "console",
+  "crypto",
+  "document",
+  "fetch",
+  "localStorage",
+  "navigator",
+  "process",
+  "setInterval",
+  "setTimeout",
+  "window",
+].map((name) => ({ name, message: "domain/ and contracts/ do no I/O." }))
 const DOMAIN_CONTRACTS_TYPE_ONLY = {
   group: ["**/contracts/**"],
   message: DOMAIN_IS_PURE_MESSAGE,
   allowTypeImports: true,
 }
+
+// A promise nobody awaits loses its error, and in a test it lets a failing assertion pass.
+const promisesAwaited = (files, project) => ({
+  files,
+  languageOptions: {
+    parserOptions: { project, tsconfigRootDir: __dirname },
+  },
+  rules: {
+    "@typescript-eslint/no-floating-promises": "error",
+    "@typescript-eslint/no-misused-promises": "error",
+  },
+})
 
 export default [
   {
@@ -295,9 +394,26 @@ export default [
     rules: { "no-restricted-globals": "off" },
   },
   {
+    // The two modules every number and date goes through.
+    files: ["apps/web/src/lib/{date,number}-format.ts"],
+    rules: { "no-restricted-syntax": ["error", ...WEB_SYNTAX_BASE] },
+  },
+  {
+    files: ["{contracts,domain}/**/*.ts"],
+    rules: {
+      "no-restricted-globals": ["error", ...NO_IO_GLOBALS],
+      "no-restricted-syntax": ["error", ...NO_CLOCK, NO_LOCALE_METHODS],
+    },
+  },
+  {
     files: ["domain/**/*.ts"],
     rules: {
-      "no-restricted-syntax": ["error", NO_PACKAGE_IMPORT_IN_DOMAIN],
+      "no-restricted-syntax": [
+        "error",
+        ...NO_CLOCK,
+        NO_LOCALE_METHODS,
+        NO_PACKAGE_IMPORT_IN_DOMAIN,
+      ],
       "@typescript-eslint/no-restricted-imports": [
         "error",
         { patterns: [DOMAIN_CONTRACTS_TYPE_ONLY] },
@@ -354,4 +470,8 @@ export default [
       ],
     },
   },
+  promisesAwaited(["apps/api/src/**/*.ts"], "apps/api/tsconfig.json"),
+  promisesAwaited(["{contracts,domain}/**/*.ts"], "tsconfig.json"),
+  promisesAwaited(["tests/{api,infra,web}/**/*.ts"], "tests/tsconfig.json"),
+  promisesAwaited(["tests/{e2e,e2e-api}/**/*.ts"], "tests/e2e/tsconfig.json"),
 ]

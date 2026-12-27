@@ -20,7 +20,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: `domain/` holds rules, limits and calculations as functions of their arguments: no clock, I/O, framework or zod. It imports only itself and, as types, `contracts/`; `contracts/` may import domain values to build its schemas.
 - **Scope**: `domain/**`, `contracts/**`
 - **Source**: this register, a practice every file follows
-- **Check**: none, partly `eslint.config.mjs`, which covers what `domain/` imports but not a clock or I/O
+- **Check**: `eslint.config.mjs`
 - **Revisit when**: a domain function needs a value, not a type, from `contracts/`.
 - **Exceptions**: none
 
@@ -206,6 +206,6 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: Text a user sees, notifications included, is a key in `domain/locales/` read through `t()` or `translate`. The web formats numbers and dates with `lib/number-format.ts` and `lib/date-format.ts`.
 - **Scope**: `apps/web/src/**`, `apps/api/src/features/reminders/**`, `domain/locales/**`
 - **Source**: [ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)
-- **Check**: none, partly `infra/scripts/check-i18n.mjs`
+- **Check**: none, partly `eslint.config.mjs`, which covers JSX text and formatting but not a toast or a string built in a variable, and `infra/scripts/check-i18n.mjs`
 - **Revisit when**: a fourth language is added, or a catalog passes 1,500 keys.
 - **Exceptions**: none

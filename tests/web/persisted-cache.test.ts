@@ -182,7 +182,7 @@ describe("persisted cache", () => {
     const persister = await save(source)
     const stored = persister.stored()!
 
-    persister.persistClient({
+    await persister.persistClient({
       ...stored,
       timestamp: Date.now() - 400 * 86_400_000,
     })
