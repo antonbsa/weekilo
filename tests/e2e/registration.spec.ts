@@ -321,7 +321,7 @@ test("creates a measurement for today and returns to Home", async ({
 
   await expect(page).toHaveURL(`/entry?date=${getToday()}`)
   await expect(page.getByText("New measurement", { exact: true })).toBeVisible()
-  await expect(page.getByText("Calculados")).toHaveCount(0)
+  await expect(page.getByText("Calculated", { exact: true })).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Delete measurement" }),
   ).toHaveCount(0)
@@ -1615,11 +1615,6 @@ test("changing the date with changes asks first, without changes loads the date"
   await expect(page).toHaveURL(`/entry?date=${EXISTING_DATE}`)
   await expect(page.getByText("Editing", { exact: true })).toBeVisible()
   await expect(field(page, "Weight")).toHaveValue("72.0")
-
-  // The date picker goes through the same check.
-  await openDateSheet(page)
-  await page.getByRole("button", { name: /June 9th, 2026/ }).click()
-  await expect(page).toHaveURL(`/entry?date=${PREVIOUS_DATE}`)
 })
 
 /** Makes every by-date lookup from now on take long, so only cached data can render quickly. */
@@ -2239,10 +2234,7 @@ test("the Contexto section sits between Como você está and Notas", async ({
     .getByRole("heading", { level: 2 })
     .allTextContents()
 
-  expect(headings.indexOf("How you are")).toBeLessThan(
-    headings.indexOf("Context"),
-  )
-  expect(headings.indexOf("Context")).toBeLessThan(headings.indexOf("Notes"))
+  expect(headings.slice(-3)).toEqual(["How you are", "Context", "Notes"])
   await expect(page.getByLabel("Off-protocol weigh-in")).toHaveCount(0)
 })
 

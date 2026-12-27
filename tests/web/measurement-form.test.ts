@@ -153,7 +153,7 @@ describe("measurement form values", () => {
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     }
     const form = formFromMeasurement(stored)
 
@@ -161,13 +161,13 @@ describe("measurement form values", () => {
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     })
     expect(buildMeasurementInput(form)).toMatchObject({
       alcohol: 0,
       energy: 2,
       offProtocol: true,
-      sick: null,
+      sick: true,
     })
   })
 

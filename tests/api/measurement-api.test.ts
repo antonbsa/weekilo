@@ -24,7 +24,7 @@ type MeasurementRow = {
 }
 
 describe("measurement api", () => {
-  it("returns null for a missing measurement date", async () => {
+  it("answers 404 for a date without a measurement", async () => {
     const env = createEnv()
     const response = await app.request(
       "/api/measurements/by-date/2026-06-10",
