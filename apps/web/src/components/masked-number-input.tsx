@@ -178,6 +178,12 @@ export function MaskedNumberInput({
 
           setTimeout(moveCaretToEnd, 0)
         }}
+        onMouseDown={(event) => {
+          // A quick second tap is a double click, which selects the value and brings the drag handles back.
+          if (event.detail > 1 && isTouchScreen()) {
+            event.preventDefault()
+          }
+        }}
         onPaste={handlePaste}
         onPointerDown={(event) => {
           tappedWhileFocused.current =

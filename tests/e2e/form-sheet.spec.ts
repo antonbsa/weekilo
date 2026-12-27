@@ -368,8 +368,17 @@ test.describe("on a phone", () => {
 
     await capacity.tap()
     await expect(highlightOf(capacity)).toBeVisible()
+    // Taps this close count as a double click, which would select the value natively.
+    await capacity.evaluate((el: HTMLInputElement) =>
+      el.addEventListener("dblclick", () => {
+        el.dataset.selectedOnDoubleTap = String(
+          el.selectionEnd! - el.selectionStart!,
+        )
+      }),
+    )
     await capacity.tap()
     await expect(highlightOf(capacity)).toHaveCount(0)
+    await expect(capacity).toHaveAttribute("data-selected-on-double-tap", "0")
     await page.keyboard.press("Backspace")
     await expect(capacity).toHaveValue("50")
     await page.keyboard.type("7")
