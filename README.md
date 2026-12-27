@@ -8,6 +8,12 @@
 
 <p align="center">A personal, mobile-first PWA for logging daily body metrics from a bioimpedance scale and tracking weekly progress through simple averages and comparisons.</p>
 
+<p align="center">
+  <a href="https://github.com/antonbsa/weekilo/actions/workflows/main-checks.yaml"><img src="https://img.shields.io/github/actions/workflow/status/antonbsa/weekilo/main-checks.yaml?branch=main&label=CI" alt="CI status"></a>
+  <a href="https://github.com/antonbsa/weekilo/releases/latest"><img src="https://img.shields.io/github/v/release/antonbsa/weekilo" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/antonbsa/weekilo" alt="MIT license"></a>
+</p>
+
 Weekilo replaces a spreadsheet: log the morning's scale readings in a few taps on the phone, then see how this week compares with the last one without calculating anything. It is built for one person, on purpose, and is not a generic fitness platform.
 
 | Home                                 | Entry                                  | History                                    | Trends                                   |
