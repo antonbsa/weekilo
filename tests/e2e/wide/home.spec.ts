@@ -974,6 +974,52 @@ test("the card fits its column when the first records arrive after an empty Home
   }
 })
 
+for (const { expanded, path, waterEnabled } of [
+  { expanded: "no metric", path: "/", waterEnabled: false },
+  { expanded: "weight", path: "/trends", waterEnabled: true },
+]) {
+  test(`the card shrinks with the window, with ${expanded} expanded`, async ({
+    page,
+  }) => {
+    const sizes = [1200, 1024].map((width) => ({ height: 720, width }))
+    const widths = async () => ({
+      card: (await card(page).boundingBox())?.width,
+      plot: (await page.getByTestId("metric-track-chart").first().boundingBox())
+        ?.width,
+      sideways: await page
+        .getByRole("main")
+        .evaluate((main) => main.scrollWidth - main.clientWidth),
+    })
+    const loaded: Awaited<ReturnType<typeof widths>>[] = []
+
+    await mockHome(page, { waterEnabled })
+
+    for (const size of sizes) {
+      await page.setViewportSize(size)
+      await openHome(page, path)
+      loaded.push(await widths())
+    }
+
+    await page.setViewportSize({ height: 720, width: 1400 })
+    await openHome(page, path)
+
+    for (const [index, size] of sizes.entries()) {
+      await page.setViewportSize(size)
+      await expect.poll(widths).toEqual({ ...loaded[index], sideways: 0 })
+    }
+
+    const box = await chart(page, "weightKg").boundingBox()
+
+    if (!box) {
+      throw new Error("The chart has no box.")
+    }
+
+    // Today sits at the right end of the plot, left of the 52px scale.
+    await page.mouse.move(box.x + box.width - 52, box.y + box.height / 2)
+    await expect(pointedDay(page)).toHaveText("Fri, Nov 13")
+  })
+}
+
 for (const path of ["/", "/trends"]) {
   test(`loading keeps the final heights on ${path}`, async ({ page }) => {
     let release = () => {}
