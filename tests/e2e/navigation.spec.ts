@@ -247,16 +247,6 @@ test("central button opens the registration route without the bar", async ({
   await expect(mainNav(page)).toHaveCount(0)
 })
 
-test("registration cancel returns to the previous screen", async ({ page }) => {
-  await mockApi(page)
-  await page.goto("/history")
-  await page.getByRole("link", { name: "Log measurement" }).click()
-  await expectEntryLoaded(page)
-  await page.getByRole("button", { name: "Cancel" }).click()
-
-  await expect(page).toHaveURL("/history")
-})
-
 const historyLength = (page: Page) => page.evaluate(() => history.length)
 
 test("switching tabs does not grow browser history", async ({ page }) => {

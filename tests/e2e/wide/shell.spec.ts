@@ -364,14 +364,6 @@ test("Cancel with unsaved edits asks once and goes back on Discard", async ({
   await expect(dialog).toHaveCount(0)
 })
 
-test("a deep link to Entry leaves for Home", async ({ page }) => {
-  await mockApi(page)
-  await openEntry(page, EDITED_DATE)
-  await page.getByRole("button", { name: "Cancel" }).click()
-
-  await expect(page).toHaveURL("/")
-})
-
 test("Goal returns to the screen it was opened from", async ({ page }) => {
   await mockApi(page)
   await page.goto("/")

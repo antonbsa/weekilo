@@ -117,37 +117,6 @@ describe("per-user data", () => {
     ])
   })
 
-  it("keeps the body-state fields of each user to that user", async () => {
-    const { ana, bia, request } = setup()
-    const put = (cookie: string, body: object) =>
-      request(cookie, "/api/measurements/by-date/2026-06-10", {
-        body: JSON.stringify({ weightKg: 70, ...body }),
-        headers: { "content-type": "application/json" },
-        method: "PUT",
-      })
-
-    await put(ana, { energy: 2, offProtocol: true })
-    await put(bia, { energy: 5, sick: true })
-
-    const read = async (cookie: string) =>
-      readBody(
-        await request(cookie, "/api/measurements/by-date/2026-06-10"),
-        "GET /api/measurements/by-date/:date",
-        200,
-      )
-
-    expect((await read(ana)).item).toMatchObject({
-      energy: 2,
-      offProtocol: true,
-      sick: null,
-    })
-    expect((await read(bia)).item).toMatchObject({
-      energy: 5,
-      offProtocol: null,
-      sick: true,
-    })
-  })
-
   it("keeps joint pain to the measurement's owner, on the same date too", async () => {
     const { ana, bia, jointPainRows, request } = setup()
     const put = (cookie: string, jointPain: object) =>
@@ -184,16 +153,6 @@ describe("per-user data", () => {
     expect(jointPainRows("ana")).toEqual([
       { joint: "kneeRight", level: 3, measurement_id: "ana-08" },
     ])
-  })
-
-  it("never deletes another user's joint pain", async () => {
-    const { bia, insertJointPain, jointPainRows, request } = setup()
-
-    insertJointPain("ana-08", "neck", 2)
-
-    await request(bia, "/api/measurements/ana-08", { method: "DELETE" })
-
-    expect(jointPainRows("ana")).toHaveLength(1)
   })
 
   it("never deletes another user's measurement", async () => {

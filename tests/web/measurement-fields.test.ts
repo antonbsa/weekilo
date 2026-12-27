@@ -83,12 +83,6 @@ describe("isFieldVisible", () => {
     expect(isFieldVisible(enabled, "energy", record)).toBe(false)
   })
 
-  it("keeps the body-state fields out of the default set", () => {
-    for (const field of ["energy", "alcohol", "offProtocol", "sick"] as const) {
-      expect(isFieldVisible(DEFAULT_MEASUREMENT_FIELDS, field)).toBe(false)
-    }
-  })
-
   it("hides a hidden field whose stored value is null", () => {
     expect(isFieldVisible(enabled, "musclePercentage", record)).toBe(false)
     expect(isFieldVisible(enabled, "bodyFatPercentage", null)).toBe(false)

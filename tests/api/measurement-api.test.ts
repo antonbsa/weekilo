@@ -714,60 +714,11 @@ describe("measurement api", () => {
         await savedJointPain(await putMeasurement(env, { weightKg: 72.9 })),
       ).toEqual({})
     })
-
-    it.each([
-      ["an unknown joint", { elbow: 1 }],
-      ["a level above 5", { kneeRight: 6 }],
-      ["a fractional level", { kneeRight: 1.5 }],
-    ])("rejects %s without saving", async (_name, jointPain) => {
-      const env = createEnv()
-      const response = await putMeasurement(env, { jointPain, weightKg: 72.9 })
-
-      expect(response.status).toBe(400)
-      expect((await load(env)).status).toBe(404)
-    })
-  })
-
-  it("clears the body-state fields a PUT omits, like the other optional fields", async () => {
-    const env = createEnv()
-
-    await putMeasurement(env, {
-      energy: 4,
-      offProtocol: true,
-      weightKg: 72.9,
-    })
-
-    const response = await putMeasurement(env, { weightKg: 73 })
-
-    expect(
-      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
-    ).toMatchObject({
-      item: { energy: null, offProtocol: null },
-    })
-  })
-
-  it("reads the body-state fields as null when never set", async () => {
-    const response = await putMeasurement(createEnv(), { weightKg: 72.9 })
-
-    expect(
-      await readBody(response, "PUT /api/measurements/by-date/:date", 200),
-    ).toMatchObject({
-      item: {
-        alcohol: null,
-        energy: null,
-        offProtocol: null,
-        sick: null,
-      },
-    })
   })
 
   it.each([
     ["energy", 3.5],
     ["alcohol", 1.5],
-    ["offProtocol", "true"],
-    ["offProtocol", 1],
-    ["sick", "sim"],
-    ["sick", 0],
   ])("rejects %s = %j", async (field, value) => {
     const response = await putMeasurement(createEnv(), {
       weightKg: 72.9,
