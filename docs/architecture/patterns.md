@@ -4,7 +4,7 @@
 
 The patterns in force: where code goes and what may depend on what. Each source holds the why.
 
-Last audit: none
+Last audit: 8bd8db3c (2026-12-27)
 
 ## Each app imports only itself and the shared root code
 
@@ -45,7 +45,7 @@ Last audit: none
 
 ## Request input is parsed by a schema where it enters
 
-- **Rule**: Bodies, queries and path params are parsed with `parseBody`, `parseQuery` or `parseInput`, which turn a failure into the API's own error code. Code past that point trusts the value.
+- **Rule**: Bodies and queries are parsed with `parseBody`, `parseQuery` or `parseInput`, which turn a failure into the API's own error code. A date in a path or query may instead be checked with `isDateOnly` and `createValidationError`, in the route or in the function it shares with MCP or the collector. Ids are lookup keys and need no schema. Code past that point trusts the value.
 - **Scope**: `apps/api/src/features/**`, `apps/api/src/http/request-validation.ts`
 - **Source**: [API guidance](../../apps/api/AGENTS.md)
 - **Check**: none
@@ -79,7 +79,7 @@ Last audit: none
 - **Scope**: `apps/api/src/**`
 - **Source**: [ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md), [ADR 0017](../decisions/0017-plan-serverless-postgres-migration-v2.md)
 - **Check**: `eslint.config.mjs`
-- **Revisit when**: the move to Postgres is dropped, or one read needs tables of three repositories.
+- **Revisit when**: an ADR supersedes 0017, or the same join appears in two repositories.
 - **Exceptions**: none
 
 ## The schema file is the only definition of the database
@@ -93,7 +93,7 @@ Last audit: none
 
 ## Requests use repositories bound to their user
 
-- **Rule**: A handler reads repositories from `c.get("repositories")`, built for the authenticated user, and every query on user data filters by that user. Only code with no request user builds a repository itself.
+- **Rule**: A handler reads repositories from `c.get("repositories")`, built for the authenticated user, and every query on user data filters by that user. Only code with no request user builds a repository itself. `users` and `pushSubscriptions` are not bound: a handler passes them the request's user id, and their `list…Candidates` methods, which read every account, are for the scheduled jobs.
 - **Scope**: `apps/api/src/**`
 - **Source**: [ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)
 - **Check**: none, partly `eslint.config.mjs` and `tests/api/user-isolation.test.ts`
@@ -136,13 +136,14 @@ Last audit: none
 
 ## Derived values are computed, never stored
 
-- **Rule**: BMI, fat and muscle in kg, weekly averages, variations and goal progress are computed from the stored records on each read. The server owns the weekly averages, and the web marks them as waiting while a change is pending instead of recomputing them.
+- **Rule**: BMI, fat and muscle in kg, weekly averages, variations and goal progress are computed from the stored records on each read. The server owns the averages of Home's weeks and of History, and the web marks them as waiting while a change is pending instead of recomputing them; Trends averages the raw points it reads. An average is taken over stored values and converted to the account's units after.
 - **Scope**: `apps/api/src/**`, `apps/web/src/lib/**`, `domain/**`
 - **Source**: [Architecture overview](overview.md), [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)
 - **Check**: none
-- **Revisit when**: a read of the full history takes over 100 ms of Worker CPU time or 1 MB of response.
+- **Revisit when**: an account passes 2,000 measurements, or a request fails on the Worker's CPU limit.
 - **Exceptions**:
   - `apps/api/src/features/goals/save-goal.ts`: stores a goal's starting values, so a later edit of a record doesn't move its start.
+  - `apps/web/src/lib/trend-metrics.ts`: converts each day before averaging, until [#354](https://github.com/antonbsa/weekilo/issues/354).
 
 ## Every web route folder has the same layout
 
@@ -174,22 +175,35 @@ Last audit: none
 
 ## Server data goes through per-resource hooks
 
-- **Rule**: `api/<resource>.ts` holds the fetchers and `api/query-keys.ts` the keys. Only the hooks in `hooks/` call them and own cache updates and invalidation; routes and components call the hooks.
+- **Rule**: `api/<resource>.ts` holds the fetchers and `api/query-keys.ts` the keys. Only the hooks in `hooks/` call them; routes and components call the hooks. A write with a device queue updates and invalidates the cache in its `api/` store, for the direct and the queued path alike; hooks own every other cache update.
 - **Scope**: `apps/web/src/**`
-- **Source**: [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md), [ADR 0037](../decisions/0037-use-tanstack-query-for-server-state.md)
+- **Source**: [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md), [ADR 0037](../decisions/0037-use-tanstack-query-for-server-state.md), [ADR 0077](../decisions/0077-let-a-write-with-a-queue-own-its-cache-updates.md)
 - **Check**: none, partly `eslint.config.mjs`
 - **Revisit when**: a screen needs data with no React component mounted.
 - **Exceptions**:
   - `apps/web/src/main.tsx`: wires the query client and loads the queues at start.
   - `apps/web/src/components/shell/crash-screen.tsx`: drops the stored cache after a render failure, when no hook can be trusted to run.
+  - `apps/web/src/hooks/use-session-user.ts`: refreshes what a direct height save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
+  - `apps/web/src/hooks/use-water.ts`: refreshes what a direct Water settings save affects, until [#355](https://github.com/antonbsa/weekilo/issues/355).
 
 ## Offline writes go through a device queue
 
-- **Rule**: A write that must work offline goes through its store in `api/` (`measurement-writes.ts` over `outbox-store.ts`, `water-queue-store.ts`, `profile-queue-store.ts`), never a fetcher called from a hook. The queue and sync logic sit in `lib/`, and a queue sends only after the server confirms the user.
+- **Rule**: A write that must work offline goes through its store in `api/` (`measurement-writes.ts` over `outbox-store.ts`, `water-queue-store.ts`, `profile-queue-store.ts`), never a fetcher called from a hook. The queue and sync logic sit in `lib/`, and no such write leaves the device, directly or from the queue, before the server confirms the user.
 - **Scope**: `apps/web/src/api/**`, `apps/web/src/hooks/**`, `apps/web/src/lib/**`
-- **Source**: [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)
+- **Source**: [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0076](../decisions/0076-hold-every-queueable-write-until-the-session-is-confirmed.md)
 - **Check**: none
 - **Revisit when**: a fourth kind of write has to work offline.
+- **Exceptions**:
+  - `apps/web/src/api/outbox-store.ts`: sends a direct write before the confirmation, until [#352](https://github.com/antonbsa/weekilo/issues/352).
+  - `apps/web/src/api/profile-queue-store.ts`: does the same, until [#352](https://github.com/antonbsa/weekilo/issues/352).
+
+## API responses outlive a deploy
+
+- **Rule**: A response field is removed or renamed only in a release after the one whose web build stopped reading it. A change to the shape of a persisted response raises `PERSIST_FORMAT_VERSION` in the same pull request.
+- **Scope**: `contracts/**`, `apps/web/src/api/persist.ts`, `apps/web/src/api/query-keys.ts`
+- **Source**: [ADR 0078](../decisions/0078-keep-api-responses-readable-by-the-previous-web-build.md)
+- **Check**: none
+- **Revisit when**: a deploy breaks an open tab or a stored cache, or the web and the API stop deploying together.
 - **Exceptions**: none
 
 ## User-visible text comes from the catalogs

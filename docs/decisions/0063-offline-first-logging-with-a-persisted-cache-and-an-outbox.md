@@ -2,7 +2,7 @@
 status: Accepted
 area: product
 amends: ["0050"]
-amended-by: ["0064"]
+amended-by: ["0064", "0076"]
 ---
 
 # 0063 — Offline-first Logging with a Persisted Cache and an Outbox

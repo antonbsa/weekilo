@@ -47,7 +47,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0064, 0072
 - [0057 — Per-account Weight and Length Units](0057-per-account-weight-and-length-units.md) · Accepted
 - [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053 · amended by 0073
-- [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064
+- [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064, 0076
 - [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063 · amended by 0072
 - [0069 — Rename the App to Weekilo](0069-rename-the-app-to-weekilo.md) · Accepted · amended by 0070
 - [0070 — Use the Weekilo Name for Internal Identifiers](0070-use-the-weekilo-name-for-internal-identifiers.md) · Accepted · amends 0069
@@ -71,6 +71,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0047 — Read-only Collector Endpoint Authorized by Personal Tokens](0047-read-only-collector-endpoint-authorized-by-personal-tokens.md) · Accepted · amended by 0048
 - [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056
 - [0060 — Drizzle for D1 Queries and Generated Migrations](0060-drizzle-for-d1-queries-and-generated-migrations.md) · Accepted · amends 0045
+- [0078 — Keep API Responses Readable by the Previous Web Build](0078-keep-api-responses-readable-by-the-previous-web-build.md) · Accepted
 
 ### Web
 
@@ -86,12 +87,14 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0039 — Compute Weekly Variation in the UI](0039-compute-weekly-variation-in-the-ui.md) · Accepted
 - [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034 · amended by 0065, 0066, 0075
 - [0056 — English Base Language with pt-BR and es Translations](0056-english-base-language-with-pt-br-and-es-translations.md) · Accepted · amends 0022, 0038, 0043, 0048
-- [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037 · amended by 0061
+- [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037 · amended by 0061, 0077
 - [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
 - [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066
 - [0066 — Compose Forms with One Inset and Gap Scale](0066-compose-forms-with-one-inset-and-gap-scale.md) · Accepted · amends 0051, 0065
 - [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033
 - [0075 — Highlight the Waist Card When a Week Passes](0075-highlight-the-waist-card-when-a-week-passes.md) · Accepted · amends 0051
+- [0076 — Hold Every Queueable Write Until the Session Is Confirmed](0076-hold-every-queueable-write-until-the-session-is-confirmed.md) · Accepted · amends 0063
+- [0077 — Let a Write with a Queue Own Its Cache Updates](0077-let-a-write-with-a-queue-own-its-cache-updates.md) · Accepted · amends 0059
 
 ### Delivery
 

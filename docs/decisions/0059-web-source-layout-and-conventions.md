@@ -2,7 +2,7 @@
 status: Accepted
 area: web
 amends: ["0037"]
-amended-by: ["0061"]
+amended-by: ["0061", "0077"]
 ---
 
 # 0059 — Organize the Web Source by Route with Shared Conventions
