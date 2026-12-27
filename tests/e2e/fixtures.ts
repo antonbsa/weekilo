@@ -12,7 +12,7 @@ import type {
 
 import type { WeekEventDays } from "../../contracts/dashboard"
 
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test"
 
@@ -40,6 +40,10 @@ export const noEventDays: WeekEventDays = {
 }
 
 /** The `GET /api/auth/session` body for a signed-in user, stored in the zone the browser reports so the app sends no zone sync. */
+/** The highlight the app draws over a masked number field on a touch screen. */
+export const highlightOf = (field: Locator) =>
+  field.locator("xpath=following-sibling::*[@data-slot='input-highlight']")
+
 export const signedInSession: SessionResponse = {
   user: {
     displayName: "Ana",

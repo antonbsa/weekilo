@@ -70,7 +70,7 @@ function HeightForm({
   const error = validateHeightDigits(digits, lengthUnit, t)
   const shownError = showError && error ? error : saveError
   const isImperial = lengthUnit === "in"
-  const inputClassName = cn("h-control text-right tabular-nums", inputClass)
+  const inputClassName = cn("h-control", inputClass)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

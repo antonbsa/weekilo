@@ -6,6 +6,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Changed
 
+- On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
 - On a computer or a tablet in landscape, the charts of weight, body fat, muscle, waist, sleep, mood and energy on Home are taller, so you can see how they change without opening each one.
 
 ### Fixed

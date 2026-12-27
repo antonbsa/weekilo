@@ -60,6 +60,13 @@
   top: calc((1em - 1cap) / 2);
 }
 
+/* Draws `data-value` as generated content, which sizes an element like its text without adding it to the page's text. */
+@utility content-data-value {
+  &::before {
+    content: attr(data-value);
+  }
+}
+
 /* Suppresses the iOS long-press callout (Tailwind has no utility for it). */
 @utility touch-callout-none {
   -webkit-touch-callout: none;

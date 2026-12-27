@@ -11,6 +11,7 @@ import {
   signedInSession,
   test,
   noEventDays,
+  highlightOf,
 } from "./fixtures"
 import { expectEntryLoaded, openEntry } from "./open-entry"
 
@@ -463,7 +464,7 @@ test("masks typing, deleting and pasting in numeric fields", async ({
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true })
 
-  test("tapping a filled measurement or its label selects the value to replace", async ({
+  test("tapping a filled measurement or its label highlights the value to replace", async ({
     page,
   }) => {
     await mockApi(page, { records: [existingMeasurement] })
@@ -471,20 +472,63 @@ test.describe("on a phone", () => {
 
     const weight = field(page, "Weight")
     const value = await weight.inputValue()
-    const selected = () =>
-      weight.evaluate((el: HTMLInputElement) =>
-        el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
-      )
 
     await weight.tap()
-    await expect.poll(selected).toBe(value)
+    await expect(highlightOf(weight)).toBeVisible()
     await page.getByLabel("Notes").tap()
+    await expect(highlightOf(weight)).toHaveCount(0)
     await expect(weight).toHaveValue(value)
 
     await page.locator('label[for="field-weightKg"]').tap()
-    await expect.poll(selected).toBe(value)
+    await expect(highlightOf(weight)).toBeVisible()
     await page.keyboard.type("731")
     await expect(weight).toHaveValue("73.1")
+  })
+
+  test("the automatic advance and the keyboard's arrows highlight a filled field", async ({
+    page,
+  }) => {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+    const bodyFat = field(page, "Body fat")
+
+    await weight.tap()
+    await page.keyboard.type("1005")
+    await expect(bodyFat).toBeFocused()
+    await expect(highlightOf(bodyFat)).toBeVisible()
+
+    // The arrows move focus as Tab does.
+    await page.keyboard.press("Shift+Tab")
+    await expect(weight).toBeFocused()
+    await expect(highlightOf(weight)).toBeVisible()
+    await expect(highlightOf(bodyFat)).toHaveCount(0)
+  })
+
+  test("pasting replaces a highlighted value", async ({ page }) => {
+    await mockApi(page, { records: [existingMeasurement] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+
+    await weight.tap()
+    await expect(highlightOf(weight)).toBeVisible()
+    await paste(page, "Weight", "72.0")
+    await expect(highlightOf(weight)).toHaveCount(0)
+    await page.keyboard.press("Backspace")
+    await expect(weight).toHaveValue("7.2")
+  })
+
+  test("an empty field shows no highlight", async ({ page }) => {
+    await mockApi(page, { records: [] })
+    await openEntry(page, EXISTING_DATE)
+
+    const weight = field(page, "Weight")
+
+    await weight.tap()
+    await expect(weight).toBeFocused()
+    await expect(highlightOf(weight)).toHaveCount(0)
   })
 })
 

@@ -117,10 +117,11 @@ export function NumberField({
             aria-invalid={error ? true : undefined}
             className={cn(
               inputClass,
-              "h-control border-transparent px-3 text-right tabular-nums",
+              "h-control border-transparent px-3",
               due ? "bg-due-input" : "bg-muted",
-              onStep ? "w-field-sm px-2" : "w-field",
+              onStep && "px-2",
             )}
+            containerClassName={onStep ? "w-field-sm" : "w-field"}
             decimals={config.decimals}
             digits={digits}
             id={id}

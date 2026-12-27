@@ -39,7 +39,7 @@ export function MlField({
         <MaskedNumberInput
           aria-describedby={`${id}-hint ${id}-error`}
           aria-invalid={error ? true : undefined}
-          className={cn(inputClass, "h-control text-right tabular-nums")}
+          className={cn(inputClass, "h-control")}
           decimals={0}
           digits={digits}
           id={id}
