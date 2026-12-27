@@ -24,6 +24,7 @@ flowchart LR
 
 - **Preview** deploys on every merge to `main`. It does not wait for the checks running on `main` alongside it.
 - **Production** deploys when a GitHub release is published. If the tagged commit passed the checks on `main`, it goes straight on; if they failed, the deploy stops; if they are still running, it waits; if there is no result, it runs them first. Then the pipeline checks the secrets, records a database bookmark in its summary, applies pending migrations and deploys. Migrations are generated from the schema and applied by the pipeline in each environment ([ADR 0060](../decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md), [ADR 0045](../decisions/0045-timestamp-prefixed-d1-migrations.md)).
+- **Credentials stay with their environment.** The Cloudflare and backup secrets sit in GitHub environments that accept only `main` or a version tag, so a workflow changed on another branch can't read them ([configuration](../reference/configuration.md#github-actions)).
 - **A deploy never half-runs.** A failed check, a missing secret or a failed migration stops the job before the deploy; deploys of one environment queue and are never cancelled mid-run.
 
 ### Backups

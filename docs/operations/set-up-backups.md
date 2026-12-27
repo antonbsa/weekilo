@@ -7,7 +7,7 @@ Use this page once, to make the daily encrypted D1 export to Backblaze B2 work (
 - A Backblaze account and the `age` CLI (`age-keygen`).
 - Admin access to the GitHub repository and `gh` authenticated.
 - A password manager to store the private key.
-- The `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets already set ([Set up preview](set-up-preview.md)); the token needs D1 edit permission.
+- The `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets already set in the `backup` environment ([Set up preview](set-up-preview.md)); the token needs D1 edit permission.
 
 ## Steps
 
@@ -22,7 +22,7 @@ Use this page once, to make the daily encrypted D1 export to Backblaze B2 work (
 4. **Retention.** On the bucket card, open **Lifecycle Settings**, choose **Use custom lifecycle rules** and add one rule with an empty **File Name Prefix**, **Days Till Hide** `30` and **Days Till Delete** `1`. Each dump has its own name, so this hides it 30 days after upload and deletes it a day later.
 5. **Application key.** Open **Application Keys → Add a New Application Key**. Name it `weekilo-backup-github`, set **Allow access to Bucket(s)** to the backup bucket only and **Type of Access** to **Read and Write**, and leave the file name prefix and duration empty. Copy the `keyID` and `applicationKey` right away: the console shows the application key only once.
 6. **Daily caps.** Open **Caps & Alerts** and set the daily caps for storage, download bandwidth, Class B and Class C transactions to `$0`, so usage stays within the free allowance and an overrun returns `403` instead of billing. Add an alert email if you want a warning before a cap is hit.
-7. **GitHub.** In **Settings → Secrets and variables → Actions**, add the secrets `B2_KEY_ID` (the `keyID`) and `B2_APPLICATION_KEY` (the `applicationKey`), and on the **Variables** tab `B2_BUCKET` (the bucket name), `B2_ENDPOINT` (the endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com`) and `B2_REGION` (the region part of the endpoint, such as `us-west-004`).
+7. **GitHub.** Add the secrets `B2_KEY_ID` (the `keyID`) and `B2_APPLICATION_KEY` (the `applicationKey`) to the `backup` environment, with `gh secret set <NAME> --env backup`. In **Settings → Secrets and variables → Actions**, add on the **Variables** tab `B2_BUCKET` (the bucket name), `B2_ENDPOINT` (the endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com`) and `B2_REGION` (the region part of the endpoint, such as `us-west-004`).
 8. **First run.** Enable the workflow and dispatch it once.
 
    ```sh

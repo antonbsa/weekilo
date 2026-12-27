@@ -53,6 +53,7 @@ jobs:
     needs: [main-checks, code-quality, tests]
     # Skipped checks (already green on main) must not skip the deploy, while a failed or cancelled one still blocks it.
     if: ${{ !failure() && !cancelled() }}
+    environment: production
     # Deploys queue instead of overlapping, and one is never cancelled mid-migration.
     concurrency:
       group: deploy-production
