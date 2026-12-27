@@ -199,7 +199,7 @@ async function mockHome(
       },
     }),
   )
-  await page.route("**/api/goal/history", (route) =>
+  await page.route("**/api/goals", (route) =>
     json(route, { items: goal ? [goal] : [] }),
   )
   await page.route("**/api/measurements?*", (route) =>
@@ -738,6 +738,9 @@ test("averages, weekly table and goal line equal the ones in narrow Trends", asy
         .getByRole("button", { name: "View weekly averages as a table" })
         .click()
     }
+
+    // Without it, "no line" on both sides would pass as equal.
+    expect(narrow.get("weightKg")?.hasGoal).toBe(true)
 
     await page.setViewportSize(WIDER)
     await page.goto("/")
