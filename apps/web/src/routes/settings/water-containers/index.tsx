@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Navigate } from "react-router"
 
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
+import { LoadError } from "@/components/load-error"
 import { PageTitle } from "@/components/page-title"
 import { BackLink } from "@/routes/settings/components/back-link"
 import { Card } from "@/components/ui/card"
@@ -16,7 +17,7 @@ import {
   useUpdateWaterContainer,
   useWaterContainers,
 } from "@/hooks/use-water"
-import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { containerChoices } from "@/lib/water-containers"
 import { ChoiceRow } from "@/routes/settings/components/choice-row"
 import { SettingsSection } from "@/routes/settings/components/settings-row"
@@ -110,9 +111,11 @@ export function WaterContainersScreen() {
         title={t("settings.water.containerSizes")}
       >
         {containers.isError && containers.data === undefined ? (
-          <p className="py-3 text-sm text-destructive" role="alert">
-            {formatApiErrorMessage(language, containers.error)}
-          </p>
+          <LoadError
+            className="py-3"
+            message={formatLoadErrorMessage(language, containers.error)}
+            onRetry={() => containers.refetch()}
+          />
         ) : (
           <ContainerList
             containers={items}

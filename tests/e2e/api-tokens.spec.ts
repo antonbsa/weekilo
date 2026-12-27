@@ -145,6 +145,28 @@ test("a name the user already has is flagged while typing and blocks creation", 
   await expect(submit).toBeEnabled()
 })
 
+test("a token list that fails to load offers to try again", async ({
+  page,
+}) => {
+  await mockTokensApi(page, [summary("t1", "Claude")])
+
+  let failing = true
+
+  await page.route("**/api/tokens", (route) =>
+    failing ? json(route, {}, 500) : route.fallback(),
+  )
+  await page.goto("/settings/ai-agents")
+
+  const alert = page.getByRole("alert")
+
+  await expect(alert).toContainText("Não foi possível carregar os tokens.", {
+    timeout: 15_000,
+  })
+  failing = false
+  await alert.getByRole("button", { name: "Tentar novamente" }).click()
+  await expect(page.getByText("Claude", { exact: true })).toBeVisible()
+})
+
 test("at three tokens creation is replaced by a message until one is revoked", async ({
   page,
 }) => {

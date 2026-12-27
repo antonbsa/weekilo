@@ -397,6 +397,42 @@ test("containers that fail to load show the error, not an empty list", async ({
 
   await expect(page.getByRole("alert")).toContainText("Could not load water.")
   await expect(page.getByRole("button", { name: "Add container" })).toBeHidden()
+
+  await page.unroute("**/api/water/containers")
+  await page.route("**/api/water/containers", (route) =>
+    json(route, { items: containers }),
+  )
+  await page.getByRole("button", { name: "Try again" }).click()
+  await expect(
+    page.getByRole("button", { name: "Add container" }),
+  ).toBeVisible()
+})
+
+test("a water card that fails to load offers Try again at the loaded height", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let failing = true
+
+  await page.route("**/api/water/today", (route) =>
+    failing ? json(route, {}, 500) : route.fallback(),
+  )
+  await page.goto("/")
+
+  await expect(card(page).getByRole("alert")).toHaveText(
+    "Could not load water.",
+    { timeout: 15_000 },
+  )
+  await expect(card(page).locator('[data-slot="skeleton"]')).toHaveCount(0)
+  const failed = await card(page).boundingBox()
+
+  failing = false
+  await card(page).getByRole("button", { name: "Try again" }).click()
+  await expect(
+    card(page).getByRole("button", { name: "Adjust today's water" }),
+  ).toBeVisible()
+  expect((await card(page).boundingBox())!.height).toBe(failed!.height)
 })
 
 test.describe("on a phone", () => {

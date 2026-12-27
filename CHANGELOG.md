@@ -27,6 +27,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- When water, its containers or your API tokens fail to load, there is a "Try again" button, and the message in Home's water card is no longer cut off.
 - Going back or forward to another screen no longer throws away what you typed in Entry or Goal without asking first, even while it is being saved.
 - If a save fails after you left the screen, the app tells you instead of staying silent.
 - A day you delete stays deleted when an earlier save of it reached the server but the connection dropped before the app heard back. Saving that day again no longer reports a conflict with your own save.
