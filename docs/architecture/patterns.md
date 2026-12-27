@@ -96,7 +96,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: A handler reads repositories from `c.get("repositories")`, built for the authenticated user, and every query on user data filters by that user. Only code with no request user builds a repository itself. `users` and `pushSubscriptions` are not bound: a handler passes them the request's user id, and their `list…Candidates` methods, which read every account, are for the scheduled jobs.
 - **Scope**: `apps/api/src/**`
 - **Source**: [ADR 0044](../decisions/0044-multi-user-accounts-with-oauth-sign-in.md)
-- **Check**: none, partly `eslint.config.mjs` and `tests/api/user-isolation.test.ts`
+- **Check**: none, partly `eslint.config.mjs`, `tests/api/user-isolation.test.ts` and `infra/scripts/check-user-filters.mjs`
 - **Revisit when**: an account can read another account's data, such as sharing or an admin role.
 - **Exceptions**:
   - `apps/api/src/features/auth/oauth-flow.ts`: creates the user, so none is signed in yet.

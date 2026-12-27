@@ -112,4 +112,51 @@ describe("sqlite D1 fake", () => {
       await d1.prepare("SELECT display_name FROM users WHERE id = 'a'").first(),
     ).toEqual({ display_name: "A" })
   })
+
+  it("refuses more than the 100 bound parameters D1 allows", async () => {
+    const d1 = setup()
+    const selectIn = (count: number) =>
+      d1
+        .prepare(
+          `SELECT id FROM users WHERE id IN (${Array(count).fill("?").join(", ")})`,
+        )
+        .bind(...Array(count).fill("a"))
+        .all()
+
+    expect((await selectIn(100)).results).toEqual([{ id: "a" }])
+    await expect(selectIn(101)).rejects.toThrow("too many SQL variables")
+  })
+
+  it("lets concurrent callers interleave between two calls", async () => {
+    const d1 = setup()
+    const steps: string[] = []
+    const readThenWrite = async (caller: string) => {
+      await d1.prepare("SELECT id FROM users").all()
+      steps.push(`${caller} read`)
+      await d1.prepare("UPDATE users SET display_name = 'Q'").run()
+      steps.push(`${caller} wrote`)
+    }
+
+    await Promise.all([readThenWrite("1"), readThenWrite("2")])
+
+    expect(steps).toEqual(["1 read", "2 read", "1 wrote", "2 wrote"])
+  })
+
+  it("batch() lets no other call in between its statements", async () => {
+    const d1 = setup()
+    const rename = (name: string) =>
+      d1.prepare("UPDATE users SET display_name = ? WHERE id = 'a'").bind(name)
+    const failing = d1.batch([
+      rename("batch"),
+      d1.prepare("SELECT abs('x', 1)"),
+    ])
+    const other = rename("other").run()
+
+    await expect(failing).rejects.toThrow()
+    await other
+
+    expect(
+      await d1.prepare("SELECT display_name FROM users WHERE id = 'a'").first(),
+    ).toEqual({ display_name: "other" })
+  })
 })

@@ -16,6 +16,12 @@ Use this page before opening a pull request. CI runs every tier on a pull reques
    npm run test:unit
    ```
 
+   When you touched `apps/api/src/db/repositories` or the user-isolation tests, also check that a test covers every user filter. It removes one filter at a time, in memory, and takes about 20 seconds.
+
+   ```sh
+   npm run check-user-filters
+   ```
+
 2. Run the browser flows of the screens you changed (`tests/e2e`, against a mocked API), by path.
 
    ```sh
@@ -60,6 +66,7 @@ Every command exits 0.
 | --------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `EBADENGINE` on any `npm` command                                           | Wrong Node version                                            | `nvm use`.                                                                     |
 | Vitest fails with `Timeout calling "onTaskUpdate"` though every test passed | Probably an overloaded machine                                | Run it again with fewer workers: `npm run test:unit -- --maxWorkers=4`.        |
+| `check-user-filters` reports `no isolation test fails without this filter`  | A repository filters by user and no test notices its absence  | Add a case to `tests/api/user-isolation.test.ts`.                              |
 | An E2E run stops because its port is already used                           | Another run holds the E2E port (5174 or 8788)                 | Pick a free one: `E2E_PORT=<port>`, or `E2E_API_PORT=<port>` for the real API. |
 | A filtered E2E run executes the whole suite                                 | The filter is a bare word that is also in the checkout's path | Filter by path, such as `tests/e2e/water.spec.ts`.                             |
 | `npm run check-docs` reports a broken link                                  | A page moved or a heading changed                             | Fix the link it names, or run `npm run docs:index` for the ADR index.          |
