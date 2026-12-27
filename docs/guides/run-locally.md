@@ -16,7 +16,7 @@ Use this page to get the API Worker, the web app and a local D1 database running
    npm install
    ```
 
-2. Apply the local migrations and seed the default measurements. It seeds only when the local `measurements` table is empty, so it is safe to repeat. `npm run dev` never does this for you.
+2. Apply the local migrations and seed the default data, with every feature turned on for the dev user. It seeds only when the local `measurements` table is empty, so it is safe to repeat. `npm run dev` never does this for you.
 
    ```sh
    npm run db:setup
@@ -32,7 +32,7 @@ To run one side only, use `npm run dev:api` or `npm run dev:web`. `npm run dev:l
 
 ## Check
 
-The first output line names the URL, `http://localhost:5173` by default. Open it and tap **Sign in as dev**: it signs in as the local seed user, and Home shows the seeded measurements. The API answers on `http://localhost:8787`, and Vite proxies `/api` and `/mcp` to it.
+The first output line names the URL, `http://localhost:5173` by default. Open it and tap **Sign in as dev**: it signs in as the local seed user, and Home shows the seeded measurements, goal and water. The API answers on `http://localhost:8787`, and Vite proxies `/api` and `/mcp` to it.
 
 When another checkout already holds a port, both move up by 10 together (5183/8797, then 5193/8807, skipping the E2E ports 5174/8788), and each worktree has its own local D1.
 

@@ -39,9 +39,9 @@ import {
 } from "@/routes/home/lib/track-geometry"
 
 const PLOT: Record<TrackMode, TrackPlot> = {
-  dim: { bottom: 11, height: TRACK_HEIGHT.dim, top: 11 },
-  open: { bottom: 24, height: TRACK_HEIGHT.open, top: 34 },
-  row: { bottom: 14, height: TRACK_HEIGHT.row, top: 14 },
+  dim: { bottom: 11, height: TRACK_HEIGHT.average.dim, top: 11 },
+  open: { bottom: 24, height: TRACK_HEIGHT.average.open, top: 34 },
+  row: { bottom: 14, height: TRACK_HEIGHT.average.row, top: 14 },
 }
 /** Keeps the marks at the ends of the plot from being cut. */
 const CLIP_PAD = 6

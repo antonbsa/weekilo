@@ -26,9 +26,9 @@ import {
 } from "@/routes/home/lib/track-geometry"
 
 const PLOT: Record<TrackMode, TrackPlot> = {
-  dim: { bottom: 7, height: TRACK_HEIGHT.dim, top: 9 },
-  open: { bottom: 18, height: TRACK_HEIGHT.open, top: 20 },
-  row: { bottom: 8, height: TRACK_HEIGHT.row, top: 12 },
+  dim: { bottom: 7, height: TRACK_HEIGHT.event.dim, top: 9 },
+  open: { bottom: 18, height: TRACK_HEIGHT.event.open, top: 20 },
+  row: { bottom: 8, height: TRACK_HEIGHT.event.row, top: 12 },
 }
 const MAX_BAR_GAP = 4
 const BAR_GAP_SHARE = 0.12

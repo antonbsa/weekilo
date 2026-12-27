@@ -1,11 +1,13 @@
 /** `row` when no metric is expanded, `dim` while another one is. */
 export type TrackMode = "dim" | "open" | "row"
 
+/** A metric read by its average, or counted in days. */
+export type TrackKind = "average" | "event"
+
 /** Chart heights, the same as the row heights in tokens.css. */
-export const TRACK_HEIGHT: Record<TrackMode, number> = {
-  dim: 48,
-  open: 264,
-  row: 72,
+export const TRACK_HEIGHT: Record<TrackKind, Record<TrackMode, number>> = {
+  average: { dim: 48, open: 264, row: 112 },
+  event: { dim: 48, open: 264, row: 72 },
 }
 
 /** The size of a chart and the room above and below its marks. */

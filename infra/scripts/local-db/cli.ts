@@ -1,9 +1,7 @@
 import { parseSeedOptions, type SeedOptions } from "./dates"
-import { buildDefaultSeedMeasurements } from "./seed-data"
-import { buildSeedSql } from "./seed-sql"
+import { buildDefaultSeedData, buildResetSql, buildSeedSql } from "./seed-sql"
 import {
   applyLocalMigrations,
-  clearMeasurements,
   executeSql,
   getMeasurementCount,
 } from "./wrangler"
@@ -26,7 +24,7 @@ function main(): void {
     const count = getMeasurementCount()
     if (count > 0) {
       console.log(
-        `Local D1 already has ${count} measurement(s). Skipping seed.`,
+        `Local D1 already has ${count} measurement(s). Skipping seed; \`npm run db:reset\` replaces them and turns everything on for the dev user.`,
       )
       return
     }
@@ -37,7 +35,10 @@ function main(): void {
 
   if (command === "reset") {
     applyLocalMigrations()
-    clearMeasurements()
+    executeSql(buildResetSql())
+    console.log(
+      "Cleared local measurements and the dev user's data and settings.",
+    )
     seed(options)
     return
   }
@@ -46,9 +47,11 @@ function main(): void {
 }
 
 function seed({ today, previousWeeks }: SeedOptions): void {
-  const measurements = buildDefaultSeedMeasurements(today, previousWeeks)
-  executeSql(buildSeedSql(measurements))
-  console.log(`Seeded ${measurements.length} local mocked measurement(s).`)
+  const data = buildDefaultSeedData(today, previousWeeks)
+  executeSql(buildSeedSql(data))
+  console.log(
+    `Seeded ${data.measurements.length} local mocked measurement(s), plus a goal and water where the dev user had none.`,
+  )
 }
 
 function isCommand(value: string | undefined): value is Command {

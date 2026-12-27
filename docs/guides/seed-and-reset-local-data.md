@@ -1,6 +1,6 @@
 # Seed And Reset Local Data
 
-Use this page to change the measurements in your local database: reseed them, wipe them, or query them. It never touches deployed data. The seed's shape and flags are in [`infra/scripts/local-db/README.md`](../../infra/scripts/local-db/README.md).
+Use this page to change the data in your local database: reseed it, take it back to the defaults, or query it. It never touches deployed data. The seed's shape and flags are in [`infra/scripts/local-db/README.md`](../../infra/scripts/local-db/README.md).
 
 ## Prerequisites
 
@@ -8,13 +8,13 @@ Use this page to change the measurements in your local database: reseed them, wi
 
 ## Steps
 
-1. Add or update the default mocked measurements. They belong to the dev user that **Sign in as dev** uses, which the seed creates when missing, with every optional field and Water turned on unless you already changed them in Settings.
+1. Add or update the default mocked data. It belongs to the dev user that **Sign in as dev** uses, which the seed creates when missing, with everything usable from the start: every optional field, Water with logs, and a goal. What you already changed in Settings, and goals or water you already have, stay. Energy and sick are on but never recorded, to show the empty states.
 
    ```sh
    npm run db:seed
    ```
 
-2. Or clear the local measurements and seed them again. **Destructive:** `db:reset` deletes every local measurement first. It is local-only.
+2. Or go back to the full default, for example after testing something specific. **Destructive:** `db:reset` first deletes every local measurement and the dev user's goals, water logs, containers and choices in Settings. You stay signed in, and API tokens are kept. It is local-only.
 
    ```sh
    npm run db:reset
@@ -41,12 +41,13 @@ Use this page to change the measurements in your local database: reseed them, wi
 
 ## Check
 
-The query returns the row count you expect, and History shows the seeded weeks. After a reset with `--today <date>`, the latest week ends on that date.
+The query returns the row count you expect, History shows the seeded weeks, and Home shows the goal and Water. After a reset with `--today <date>`, the latest week ends on that date.
 
 ## When It Fails
 
-| Symptom                                   | Cause                                              | Fix                                                                 |
-| ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------- |
-| The query errors with `no such table`     | The migrations were never applied to this local D1 | Run `npm run db:setup`.                                             |
-| The seed adds nothing                     | `db:setup` seeds only an empty table               | Use `npm run db:seed`, or `npm run db:reset` to start over.         |
-| The query shows no rows in a new worktree | Each worktree has its own local D1                 | Run `npm run db:setup` there first ([Run locally](run-locally.md)). |
+| Symptom                                   | Cause                                                                    | Fix                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| The query errors with `no such table`     | The migrations were never applied to this local D1                       | Run `npm run db:setup`.                                             |
+| The seed adds nothing                     | `db:setup` seeds only an empty table                                     | Use `npm run db:seed`, or `npm run db:reset` to start over.         |
+| The dev user has no goal, or Water is off | The database was seeded before the seed filled them, or you changed them | Run `npm run db:reset`.                                             |
+| The query shows no rows in a new worktree | Each worktree has its own local D1                                       | Run `npm run db:setup` there first ([Run locally](run-locally.md)). |

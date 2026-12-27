@@ -1020,6 +1020,93 @@ for (const { expanded, path, waterEnabled } of [
   })
 }
 
+const AVERAGE_ROWS = METRICS.map(() => 112)
+const EVENT_ROWS = EVENTS.map(() => 72)
+
+/** Each row's height, and how far down it the name sits, loaded or loading. */
+const measureRows = (page: Page) =>
+  page
+    .locator('[data-track], [data-slot="loading-track"]')
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const content = row.children[0]
+        const name = content.querySelector("svg")?.parentElement
+
+        return {
+          height: content.getBoundingClientRect().height,
+          nameTop:
+            (name?.getBoundingClientRect().top ?? 0) -
+            content.getBoundingClientRect().top,
+        }
+      }),
+    )
+
+test("averaged rows are taller than event rows, in every period", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+
+  const periods = page
+    .getByRole("radiogroup", { name: "Period" })
+    .getByRole("radio")
+
+  await expect(periods).toHaveCount(5)
+
+  for (const option of await periods.all()) {
+    await option.click()
+    await expect(option).toBeChecked()
+    await expect
+      .poll(async () => (await measureRows(page)).map(({ height }) => height))
+      .toEqual([...AVERAGE_ROWS, ...EVENT_ROWS])
+
+    for (const key of METRICS) {
+      const svg = chart(page, key).getByTestId("metric-track-chart")
+
+      await expect(svg).toHaveAttribute("height", "112")
+    }
+  }
+})
+
+test("the averaged rows fit together under the header in a 900px tall window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1024 })
+  await mockHome(page)
+  await openHome(page)
+
+  const top = (await card(page).boundingBox())?.y ?? 0
+  const last = await track(page, "energy").boundingBox()
+
+  expect((last?.y ?? Infinity) + (last?.height ?? 0) - top).toBeLessThanOrEqual(
+    900,
+  )
+})
+
+test("the pointed value and the extremes stay inside an averaged row", async ({
+  page,
+}) => {
+  await mockHome(page)
+  await openHome(page)
+  await rail(page).focus()
+  await page.keyboard.press("ArrowLeft")
+
+  for (const key of METRICS) {
+    const outside = await chart(page, key).evaluate((element) => {
+      const row = element.getBoundingClientRect()
+
+      // A text's box has the font's line spacing above the digits, which may cross the edge by a pixel or two.
+      return [...element.querySelectorAll("text")].filter((text) => {
+        const box = text.getBoundingClientRect()
+
+        return box.top < row.top - 2 || box.bottom > row.bottom
+      }).length
+    })
+
+    expect(outside).toBe(0)
+  }
+})
+
 for (const path of ["/", "/trends"]) {
   test(`loading keeps the final heights on ${path}`, async ({ page }) => {
     let release = () => {}
@@ -1035,11 +1122,22 @@ for (const path of ["/", "/trends"]) {
     )
 
     const loading = await card(page).boundingBox()
+    const loadingRows = await measureRows(page)
 
     await expect(card(page)).toHaveAttribute("aria-busy", "true")
     release()
     await expect(page.getByTestId("metric-track-chart").first()).toBeVisible()
     expect((await card(page).boundingBox())?.height).toBe(loading?.height)
+
+    const loadedRows = await measureRows(page)
+
+    expect(loadedRows.map(({ height }) => height)).toEqual(
+      loadingRows.map(({ height }) => height),
+    )
+    // An event row's numbers can take a third line, which moves its name up.
+    expect(loadedRows.slice(0, METRICS.length)).toEqual(
+      loadingRows.slice(0, METRICS.length),
+    )
   })
 }
 

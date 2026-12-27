@@ -40,12 +40,16 @@ import { cn } from "@/lib/utils"
 import { DayRail } from "@/routes/home/components/day-rail"
 import { EventTrack } from "@/routes/home/components/event-track"
 import { MetricTrack } from "@/routes/home/components/metric-track"
-import { trackHeightClass } from "@/routes/home/components/track-height-class"
+import {
+  trackHeightClass,
+  trackNameTopClass,
+} from "@/routes/home/components/track-height-class"
 import { WeekDays } from "@/routes/home/components/week-days"
 import { useDayCursor } from "@/routes/home/hooks/use-day-cursor"
 import { getTimeAxis } from "@/routes/home/lib/time-axis"
 import {
   FALLBACK_CHART_WIDTH,
+  type TrackKind,
   type TrackMode,
 } from "@/routes/home/lib/track-geometry"
 import {
@@ -242,6 +246,7 @@ function WeekTracksCard({
             ) : (
               <LoadingTrack
                 key={key}
+                kind="average"
                 label={label(t)}
                 metric={key}
                 mode={modeOf(key)}
@@ -279,6 +284,7 @@ function WeekTracksCard({
                 ) : (
                   <LoadingTrack
                     key={metric.key}
+                    kind="event"
                     label={getEventRowLabel(language, metric)}
                     metric={metric.key}
                     mode={modeOf(metric.key)}
@@ -380,10 +386,12 @@ function WeekTracksCard({
 
 /** A row at its final height, with the name it will have. */
 function LoadingTrack({
+  kind,
   label,
   metric,
   mode,
 }: {
+  kind: TrackKind
   label: string
   metric: TrendSelection
   mode: TrackMode
@@ -393,8 +401,10 @@ function LoadingTrack({
       className="border-t border-border first:border-t-0"
       data-slot="loading-track"
     >
-      <div className={cn("flex items-center", trackHeightClass[mode])}>
-        <div className="w-track-label shrink-0 pl-4">
+      <div className={cn("flex", trackHeightClass[kind][mode])}>
+        <div
+          className={cn("w-track-label shrink-0 pl-4", trackNameTopClass[mode])}
+        >
           <span className="flex items-baseline gap-1 text-sm whitespace-nowrap text-muted-foreground">
             <MetricIcon metric={metric} />
             {label}
