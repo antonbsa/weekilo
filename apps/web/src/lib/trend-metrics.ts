@@ -118,55 +118,65 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** Points that have a value for the metric in the account's units, oldest first as received; as a mass, days without weight or the percentage are left out. */
+/** Points that have a value for the metric as stored, oldest first as received; as a mass, days without weight or the percentage are left out. */
+export function getStoredPoints(
+  points: Array<TrendPoint & { pending?: true }>,
+  metric: TrendMetricKey,
+  unit: TrendUnit,
+): MetricPoint[] {
+  return points.flatMap((point) => {
+    const value =
+      unit === "mass" && hasUnitChoice(metric)
+        ? massOf(point, metric)
+        : point[metric]
+
+    return value === null
+      ? []
+      : [{ date: point.date, pending: point.pending, value }]
+  })
+}
+
+/** The kg that the day's body fat or muscle percentage adds up to. */
+function massOf(point: TrendPoint, metric: TrendMetricKey): number | null {
+  if (point.weightKg === null) {
+    return null
+  }
+
+  const derived = calculateDerivedValues(
+    {
+      bodyFatPercentage: point.bodyFatPercentage,
+      musclePercentage: point.musclePercentage,
+      weightKg: point.weightKg,
+    },
+    null,
+  )
+
+  return metric === "bodyFatPercentage" ? derived.bodyFatKg : derived.muscleKg
+}
+
+/** A stored value or average of the metric in the account's units; averages are taken before it, as the server does. */
+export function toShownValue(
+  metric: TrendMetricKey,
+  unit: TrendUnit,
+  value: number,
+  units: Units,
+): number {
+  const key = unit === "mass" && hasUnitChoice(metric) ? "weightKg" : metric
+
+  return toDisplayValue(key, value, units)
+}
+
+/** `getStoredPoints` in the account's units. */
 export function getMetricPoints(
   points: Array<TrendPoint & { pending?: true }>,
   metric: TrendMetricKey,
   unit: TrendUnit = "%",
   units: Units = METRIC_UNITS,
 ): MetricPoint[] {
-  if (unit === "mass" && hasUnitChoice(metric)) {
-    return points.flatMap((point) => {
-      if (point.weightKg === null) {
-        return []
-      }
-
-      const derived = calculateDerivedValues(
-        {
-          bodyFatPercentage: point.bodyFatPercentage,
-          musclePercentage: point.musclePercentage,
-          weightKg: point.weightKg,
-        },
-        null,
-      )
-      const value =
-        metric === "bodyFatPercentage" ? derived.bodyFatKg : derived.muscleKg
-
-      return value === null
-        ? []
-        : [
-            {
-              date: point.date,
-              pending: point.pending,
-              value: toDisplayValue("weightKg", value, units),
-            },
-          ]
-    })
-  }
-
-  return points.flatMap((point) => {
-    const value = point[metric]
-
-    return value === null
-      ? []
-      : [
-          {
-            date: point.date,
-            pending: point.pending,
-            value: toDisplayValue(metric, value, units),
-          },
-        ]
-  })
+  return getStoredPoints(points, metric, unit).map((point) => ({
+    ...point,
+    value: toShownValue(metric, unit, point.value, units),
+  }))
 }
 
 /** The metric's most recent recorded value in the unit; null without data. */
@@ -255,12 +265,10 @@ export function getPeriodAverage(points: MetricPoint[]): number | null {
 
 export function formatPeriodAverage(
   language: Language,
-  points: MetricPoint[],
+  average: number | null,
   decimals: number,
 ): string {
-  const value = getPeriodAverage(points)
-
-  return value === null ? "—" : formatFixed(language, value, decimals)
+  return average === null ? "—" : formatFixed(language, average, decimals)
 }
 
 /** Last week's average against the first; "No comparison" with fewer than two weeks. */

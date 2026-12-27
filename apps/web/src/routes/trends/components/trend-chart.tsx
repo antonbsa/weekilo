@@ -38,6 +38,7 @@ const MAX_WEEKLY_DOTS = 20
 const DENSE_POINTS = 120
 
 type TrendChartProps = {
+  average: number | null
   end: string
   goalLine: GoalLineSegment[]
   metric: TrendMetric
@@ -50,6 +51,7 @@ type TrendChartProps = {
 
 /** Hand-drawn SVG line chart: muted daily dots, accent weekly-average line, a dashed goal line under them, and a marker that snaps to the nearest day. A new metric, unit or window moves the marks to their new places. */
 export function TrendChart({
+  average,
   end,
   goalLine,
   metric,
@@ -171,7 +173,7 @@ export function TrendChart({
           aria-label={t("trends.chart.label", {
             metric: metric.label(t),
             unit,
-            value: formatPeriodAverage(language, points, decimals),
+            value: formatPeriodAverage(language, average, decimals),
           })}
           data-testid="trend-chart"
           height={HEIGHT}

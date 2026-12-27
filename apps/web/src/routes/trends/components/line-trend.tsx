@@ -35,7 +35,7 @@ export function LineTrend({
 }) {
   const { language, t } = useLanguage()
   const units = useUnits()
-  const { goalLine, hasEnough, metric, weeks, window } = getMetricTrend({
+  const trend = getMetricTrend({
     goals,
     metricKey,
     period,
@@ -44,6 +44,7 @@ export function LineTrend({
     unit,
     units,
   })
+  const { average, goalLine, hasEnough, metric, weeks, window } = trend
 
   if (!hasEnough) {
     return (
@@ -87,11 +88,7 @@ export function LineTrend({
               </span>
               <span className="text-2xl font-semibold tracking-tight">
                 <span className="tabular-nums">
-                  {formatPeriodAverage(
-                    language,
-                    window.points,
-                    metric.decimals,
-                  )}
+                  {formatPeriodAverage(language, average, metric.decimals)}
                 </span>
                 <span className="ml-1 text-xs font-medium text-muted-foreground">
                   {metric.unit}
@@ -111,6 +108,7 @@ export function LineTrend({
       <Card aria-label={t("trends.card.chart")} asChild className="py-4">
         <section>
           <TrendChart
+            average={average}
             end={window.end}
             goalLine={goalLine}
             metric={metric}

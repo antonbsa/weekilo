@@ -178,7 +178,7 @@ export function MetricTrack({
                 },
                 {
                   label: t("trends.table.average"),
-                  value: `${formatPeriodAverage(language, window.points, metric.decimals)} ${metric.unit}`,
+                  value: `${formatPeriodAverage(language, trend.average, metric.decimals)} ${metric.unit}`,
                 },
               ]}
             />

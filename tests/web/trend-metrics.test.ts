@@ -330,7 +330,7 @@ describe("weekly averages", () => {
     ]
 
     expect(getPeriodAverage(points)).toBeNull()
-    expect(formatPeriodAverage("en", points, 1)).toBe("—")
+    expect(formatPeriodAverage("en", null, 1)).toBe("—")
   })
 
   it("buckets weeks like WeekSummary, across a year boundary", () => {

@@ -143,7 +143,6 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Revisit when**: an account passes 2,000 measurements, or a request fails on the Worker's CPU limit.
 - **Exceptions**:
   - `apps/api/src/features/goals/save-goal.ts`: stores a goal's starting values, so a later edit of a record doesn't move its start.
-  - `apps/web/src/lib/trend-metrics.ts`: converts each day before averaging, until [#354](https://github.com/antonbsa/weekilo/issues/354).
 
 ## Every web route folder has the same layout
 

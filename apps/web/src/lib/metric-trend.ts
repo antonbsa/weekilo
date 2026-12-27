@@ -2,10 +2,12 @@ import type { Goal } from "@contracts/goals"
 import { getGoalLine, type GoalLineSegment } from "@/lib/goal-line"
 import type { MarkedTrendPoint } from "@/lib/outbox-overlay"
 import {
-  getMetricPoints,
+  getPeriodAverage,
+  getStoredPoints,
   getTrendMetric,
   getTrendWindow,
   getWeeklyAverages,
+  toShownValue,
   MIN_TREND_POINTS,
   type TrendMetric,
   type TrendMetricKey,
@@ -17,6 +19,8 @@ import {
 import type { Units } from "@/lib/units"
 
 export type MetricTrend = {
+  /** Of the whole period; null while every record waits to sync. */
+  average: number | null
   goalLine: GoalLineSegment[]
   /** False with too few records in the period to draw or average. */
   hasEnough: boolean
@@ -43,13 +47,23 @@ export function getMetricTrend({
   unit: TrendUnit
   units: Units
 }): MetricTrend {
-  const window = getTrendWindow(
-    getMetricPoints(points, metricKey, unit, units),
+  const stored = getTrendWindow(
+    getStoredPoints(points, metricKey, unit),
     period,
     today,
   )
+  const toShown = (value: number) => toShownValue(metricKey, unit, value, units)
+  const window = {
+    ...stored,
+    points: stored.points.map((point) => ({
+      ...point,
+      value: toShown(point.value),
+    })),
+  }
+  const average = getPeriodAverage(stored.points)
 
   return {
+    average: average === null ? null : toShown(average),
     goalLine: getGoalLine(
       goals,
       metricKey,
@@ -60,7 +74,10 @@ export function getMetricTrend({
     ),
     hasEnough: window.points.length >= MIN_TREND_POINTS,
     metric: getTrendMetric(metricKey, unit, units),
-    weeks: getWeeklyAverages(window.points, window.start),
+    weeks: getWeeklyAverages(stored.points, stored.start).map((week) => ({
+      ...week,
+      average: toShown(week.average),
+    })),
     window,
   }
 }

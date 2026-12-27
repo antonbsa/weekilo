@@ -370,7 +370,7 @@ export function MetricTrackChart({
       aria-label={t("trends.chart.label", {
         metric: metric.label(t),
         unit: metric.unit,
-        value: formatPeriodAverage(language, window.points, metric.decimals),
+        value: formatPeriodAverage(language, trend.average, metric.decimals),
       })}
       className="block"
       data-testid="metric-track-chart"
