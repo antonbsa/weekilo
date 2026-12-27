@@ -6,14 +6,11 @@ import type {
   GoalSaveResponse,
 } from "@contracts/goals"
 import type { OkResponse } from "@contracts/http"
-import {
-  createGoalStartDateError,
-  createNotFoundError,
-} from "../../http/request-validation"
+import { createGoalStartDateError } from "../../http/request-validation"
 import { userToday } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
-import { addDays, isDateOnly } from "@domain/date"
-import { keptStartReference } from "@domain/goal"
+import { isDateOnly } from "@domain/date"
+import { endGoal } from "./end-goal"
 import { listGoals } from "./list-goals"
 import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 
@@ -32,16 +29,11 @@ goalRoutes.get("/", async (c) => {
     throw createGoalStartDateError()
   }
 
-  const [goal, reference, minStart] = await Promise.all([
-    repositories.goals.getActive(),
-    loadStartReference(repositories, startDate),
+  const goal = await repositories.goals.getActive()
+  const [startReference, minStart] = await Promise.all([
+    loadStartReference(repositories, startDate, goal),
     loadMinStart(repositories),
   ])
-  // Matches what saving at the goal's own start uses, so the form's checks agree with the API
-  const startReference =
-    goal && startDate === goal.startDate
-      ? keptStartReference(reference, goal)
-      : reference
 
   return c.json({ goal, startReference, minStart } satisfies GoalResponse)
 })
@@ -58,21 +50,7 @@ goalRoutes.put("/", async (c) => {
 })
 
 goalRoutes.delete("/", async (c) => {
-  const repository = c.get("repositories").goals
-  const active = await repository.getActive()
-
-  if (!active) {
-    throw createNotFoundError("GOAL_NOT_FOUND")
-  }
-
-  const today = userToday(c.get("user").timeZone)
-
-  // A goal that started today would end before it started, so it is removed instead
-  if (active.startDate >= today) {
-    await repository.delete(active.id)
-  } else {
-    await repository.end(active.id, addDays(today, -1))
-  }
+  await endGoal(c.get("repositories").goals, userToday(c.get("user").timeZone))
 
   return c.json({ ok: true } satisfies OkResponse)
 })
