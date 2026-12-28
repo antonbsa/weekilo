@@ -6,6 +6,11 @@ import { DrizzleQueryError } from "drizzle-orm"
 export function describeError(error: unknown): Record<string, string> {
   const name = error instanceof Error ? error.name : "UnknownError"
 
+  // A failed batch throws D1's own error, which names tables and columns but no values.
+  if (error instanceof Error && error.message.startsWith("D1_ERROR:")) {
+    return { cause: error.message, name }
+  }
+
   if (!(error instanceof DrizzleQueryError)) {
     return { name }
   }

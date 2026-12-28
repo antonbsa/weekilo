@@ -73,6 +73,27 @@ describe("api error handling", () => {
     expect(JSON.stringify(errorLog.mock.calls)).not.toMatch(/83\.4|a@b\.test/)
   })
 
+  it("logs what D1 said about a failed batch, which reaches the handler without its query", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
+    const message = "D1_ERROR: UNIQUE constraint failed: goals.user_id"
+
+    await app.request(
+      "/api/auth/session",
+      { headers: { cookie: SIGNED_IN_COOKIE } },
+      {
+        DB: {
+          prepare: () => {
+            throw new Error(message)
+          },
+        } as unknown as D1Database,
+      },
+    )
+
+    expect(errorLog).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ error: { cause: message, name: "Error" } }),
+    )
+  })
+
   it("keeps the 500 response body unchanged", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
 
