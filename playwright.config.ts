@@ -2,6 +2,10 @@
 
 import { defineConfig, devices } from "@playwright/test"
 
+import { assertInstallIsCurrent } from "./infra/scripts/check-install"
+
+assertInstallIsCurrent()
+
 // Use a dedicated E2E port so Playwright does not reuse a stale manual Vite server on 5173.
 // E2E_PORT lets parallel worktrees each run their own server.
 const webPort = Number(process.env.E2E_PORT || 5174)

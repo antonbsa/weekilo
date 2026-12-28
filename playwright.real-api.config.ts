@@ -2,6 +2,10 @@
 
 import { defineConfig, devices } from "@playwright/test"
 
+import { assertInstallIsCurrent } from "./infra/scripts/check-install"
+
+assertInstallIsCurrent()
+
 // E2E_API_PORT lets parallel worktrees each run their own Worker.
 const port = Number(process.env.E2E_API_PORT || 8788)
 const baseURL = `http://localhost:${port}`
