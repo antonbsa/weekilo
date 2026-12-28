@@ -6,11 +6,8 @@ export type SentChange = MeasurementInput | null
 /** Why a change stopped syncing: the server's record moved on, or the API refused the values. */
 export type OutboxFailure = "conflict" | "rejected"
 
-/**
- * One offline change, keyed by date so the one-record-per-date rule holds (ADR 0063).
- * `baseUpdatedAt` is the `updatedAt` of the server record the change was made on; null when the date had none or it was not cached.
- */
-export type OutboxEntry = {
+type EntryOfDate = {
+  /** The `updatedAt` of the server record the change was made on; null when the date had none or it was not cached. */
   baseUpdatedAt: string | null
   date: string
   /** Error code of a rejection, for the failed state's text. */
@@ -18,13 +15,17 @@ export type OutboxEntry = {
   failure?: OutboxFailure
   /** The server record the change is based on, when the date had one cached. */
   id?: string
-  input?: MeasurementInput
-  op: "delete" | "put"
   status: "failed" | "pending"
   /** Changes of the date a request may have carried to the server with no answer back. */
   unanswered?: SentChange[]
   userId: string
 }
+
+export type OutboxSave = EntryOfDate & { input: MeasurementInput; op: "put" }
+export type OutboxDelete = EntryOfDate & { op: "delete" }
+
+/** One offline change, keyed by date so the one-record-per-date rule holds (ADR 0063). */
+export type OutboxEntry = OutboxDelete | OutboxSave
 
 /** The server's record a change is made on, as the cache last saw it. */
 export type OutboxBase = { id: string; updatedAt: string }
@@ -42,7 +43,7 @@ const EMPTY: readonly OutboxEntry[] = []
 export type LastSync = { at: number; sent: number }
 
 const changeOf = (entry: OutboxEntry): SentChange =>
-  entry.op === "delete" ? null : (entry.input ?? null)
+  entry.op === "delete" ? null : entry.input
 
 function without(
   unanswered: SentChange[] | undefined,

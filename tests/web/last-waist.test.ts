@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { isWaistDue, lastWaistBefore } from "../../apps/web/src/lib/last-waist"
-import type { OutboxEntry } from "../../apps/web/src/lib/outbox"
+import type { OutboxDelete, OutboxSave } from "../../apps/web/src/lib/outbox"
 import type { TrendPoint } from "../../contracts/trends"
 
 const point = (date: string, waistCm: number | null): TrendPoint => ({
@@ -21,11 +21,20 @@ const point = (date: string, waistCm: number | null): TrendPoint => ({
   weightKg: 80,
 })
 
-const entry = (overrides: Partial<OutboxEntry>): OutboxEntry => ({
+const entry = (overrides: Partial<OutboxSave>): OutboxSave => ({
   baseUpdatedAt: null,
   date: "2026-06-08",
   input: { weightKg: 80 },
   op: "put",
+  status: "pending",
+  userId: "u1",
+  ...overrides,
+})
+
+const deletion = (overrides: Partial<OutboxDelete> = {}): OutboxDelete => ({
+  baseUpdatedAt: null,
+  date: "2026-06-08",
+  op: "delete",
   status: "pending",
   userId: "u1",
   ...overrides,
@@ -74,11 +83,7 @@ describe("lastWaistBefore", () => {
 
   it("skips a waist cleared or deleted offline, and restores it once the delete failed", () => {
     const cleared = entry({ date: "2026-06-01" })
-    const deleted = entry({
-      date: "2026-06-01",
-      input: undefined,
-      op: "delete",
-    })
+    const deleted = deletion({ date: "2026-06-01" })
     const older = { ageInDays: 21, waistCm: 86 }
 
     expect(lastWaistBefore(points, [cleared], "2026-06-10")).toEqual(older)
