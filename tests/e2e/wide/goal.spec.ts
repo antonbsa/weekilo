@@ -165,6 +165,13 @@ test("the summary compares the start, today's average and the target", async ({
   await expect(
     summary(page).locator('[data-slot="overview-status"]'),
   ).toHaveText("Behind")
+  await expect(summary(page).getByTestId("way-walked")).toBeVisible()
+  await expect(summary(page).getByTestId("way-left")).toBeVisible()
+
+  // Without room for the start, only what is left stays.
+  await page.setViewportSize(WIDE)
+  await expect(summary(page).getByTestId("way-walked")).toHaveCount(0)
+  await expect(summary(page).getByTestId("way-left")).toBeVisible()
 })
 
 test("a saved goal is drawn before the weight of its start date loads", async ({
@@ -189,10 +196,14 @@ test("the chart follows the form, but not a target still being typed", async ({
 
   const goalLine = chart(page).getByTestId("goal-line")
 
+  const wayLeft = summary(page).getByTestId("way-left")
+
   await expect(goalLine).toHaveCount(0)
+  await expect(wayLeft).toHaveCount(0)
   await weight(page).pressSequentially("720")
   await expect(summary(page)).toContainText("Target72.0 kg")
   await expect(goalLine).toHaveCount(1)
+  await expect(wayLeft).toBeVisible()
   // On its first day a goal has no pace to be judged by.
   await expect(
     summary(page).locator('[data-slot="overview-status"]'),
@@ -224,6 +235,7 @@ test("Maintain draws its range", async ({ page }) => {
   await expect(chart(page).getByTestId("goal-band")).toBeVisible()
   await expect(summary(page)).toContainText("Target ± 1.077.0 kg")
   await expect(summary(page)).toContainText("In range")
+  await expect(summary(page).getByTestId("way-left")).toHaveCount(0)
 })
 
 test("pointing at the chart reads a day, and leaving it clears the reading", async ({

@@ -43,6 +43,7 @@ import type { MetricPoint } from "@/lib/trend-metrics"
 import { toDisplayValue } from "@/lib/units"
 import { cn } from "@/lib/utils"
 import { daysBetween } from "@domain/date"
+import { WayLine } from "@/routes/goal/components/way-line"
 import { WeightAmount } from "@/routes/goal/components/weight-amount"
 import { useSettled } from "@/routes/goal/hooks/use-settled"
 import {
@@ -118,6 +119,11 @@ export function GoalChart({
             value={show(settled.startWeightKg)}
           />
         ) : null}
+        {hasStart &&
+        settled.startWeightKg !== null &&
+        currentWeightKg !== null ? (
+          <WayLine kind="walked" />
+        ) : null}
         <WeightAmount
           label={
             remainingKg === null
@@ -139,6 +145,11 @@ export function GoalChart({
           unit={units.weight}
           value={show(currentWeightKg)}
         />
+        {settled.type !== "maintain" &&
+        settled.goal !== null &&
+        currentWeightKg !== null ? (
+          <WayLine kind="left" />
+        ) : null}
         <WeightAmount
           label={
             deadline !== null
