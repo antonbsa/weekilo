@@ -2,7 +2,7 @@
 status: Accepted
 area: web
 amends: ["0022"]
-amended-by: ["0054", "0073", "0074"]
+amended-by: ["0054", "0073", "0074", "0081"]
 ---
 
 # 0030 — Allow Charts in Trends

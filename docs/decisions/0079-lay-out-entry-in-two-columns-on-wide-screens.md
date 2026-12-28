@@ -2,6 +2,7 @@
 status: Accepted
 area: web
 amends: ["0074"]
+amended-by: ["0081"]
 ---
 
 # 0079 — Lay Out Entry in Two Columns on Wide Screens

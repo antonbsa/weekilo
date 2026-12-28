@@ -19,7 +19,10 @@ const WIDE_DESTINATIONS = DESTINATIONS.filter(({ to }) => to !== "/trends")
 function isShown(path: string, pathname: string): boolean {
   return path === "/"
     ? pathname === "/" || pathname === "/trends"
-    : pathname === path || pathname.startsWith(`${path}/`)
+    : pathname === path ||
+        pathname.startsWith(`${path}/`) ||
+        // A row of Settings opens Goal, whose path is its own.
+        (path === "/settings" && pathname === "/goal")
 }
 
 /** The navigation of wide screens, in place of the tab bar (ADR 0074). */

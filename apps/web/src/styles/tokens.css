@@ -102,6 +102,16 @@
   grid-template-rows: auto 1fr auto;
 }
 
+/* Wide Goal: the form, and the chart beside it. */
+@utility grid-cols-goal {
+  grid-template-columns: var(--container-goal-form) minmax(0, 1fr);
+}
+
+/* Below `WideHeader`: its row, padding and border, and the status-bar inset. */
+@utility top-below-header {
+  top: calc(73px + env(safe-area-inset-top, 0px));
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -297,10 +307,12 @@
   --container-content: 1120px;
   --container-sidebar: 208px;
   --container-water-card: 340px;
+  /* Wide Goal's fields, as wide as they need, so the chart takes the rest. */
+  --container-goal-form: 400px;
   /* Entry number inputs: one width, and a narrower one beside the sleep steppers. */
   --container-field: 104px;
   --container-field-sm: 64px;
-  /* The least Entry's wide header gives Save and Update. */
+  /* The least the header of a wide form page gives its submit button. */
   --container-submit: 128px;
   /* Reserved heights, so loading and error states keep the size of the loaded screen: one dashboard metric row (and the six of them), the History week list in each view, and the Trends summary plus chart. */
   /* Odd because of the 1px divider: an even height centers the content on half a pixel, where text and icon round apart. */
@@ -320,6 +332,7 @@
   --spacing-track-name: 14px;
   --spacing-trend: 424px;
   --spacing-chart: 240px;
+  --spacing-goal-chart: 320px;
   /* The least the Home water glass takes; it grows with its card. */
   --spacing-water-glass: 111px;
 
