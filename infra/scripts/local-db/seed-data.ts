@@ -55,8 +55,8 @@ function previousWeekMeasurements(
       musclePercentage: roundMetric(43.1 - weeksAgo * 0.5 + dayIndex * 0.03),
       restingMetabolismKcal: 1700 - weeksAgo * 20 + dayIndex * 2,
       waistCm: roundMetric(83 + weeksAgo - dayIndex * 0.1),
-      sleepHours: previousWeekSleepHours[rotated],
-      disposition: previousWeekDispositions[rotated],
+      sleepHours: previousWeekSleepHours[rotated]!,
+      disposition: previousWeekDispositions[rotated]!,
       ...dayEvents(weeksAgo, dayIndex),
     }
   })
@@ -77,8 +77,8 @@ function currentWeekMeasurements(
       musclePercentage: roundMetric(43.1 + dayIndex * 0.04),
       restingMetabolismKcal: 1700 + dayIndex * 3,
       waistCm: roundMetric(83 - dayIndex * 0.1),
-      sleepHours: currentWeekSleepHours[dayIndex],
-      disposition: currentWeekDispositions[dayIndex],
+      sleepHours: currentWeekSleepHours[dayIndex]!,
+      disposition: currentWeekDispositions[dayIndex]!,
       ...dayEvents(0, dayIndex),
     }
 
@@ -119,7 +119,7 @@ function dayEvents(
     offProtocol: dayIndex === 6 && weeksAgo % 2 === 1 ? true : null,
     notes:
       dayIndex === 0 || dayIndex === 4
-        ? notes[(weeksAgo * 2 + (dayIndex === 0 ? 0 : 1)) % notes.length]
+        ? notes[(weeksAgo * 2 + (dayIndex === 0 ? 0 : 1)) % notes.length]!
         : null,
   }
 }

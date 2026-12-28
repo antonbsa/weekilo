@@ -41,7 +41,7 @@ describe("Outbox", () => {
     await outbox.queueSave("u1", "2026-06-10", input(81), null)
 
     expect(outbox.getSnapshot()).toHaveLength(1)
-    expect(outbox.get("2026-06-10")?.input).toEqual(input(81))
+    expect(outbox.get("2026-06-10")).toMatchObject({ input: input(81) })
     expect(stored.size).toBe(1)
   })
 
@@ -86,7 +86,7 @@ describe("Outbox", () => {
       id: "m1",
       op: "delete",
     })
-    expect(outbox.get("2026-06-10")?.input).toBeUndefined()
+    expect(outbox.get("2026-06-10")).not.toHaveProperty("input")
   })
 
   it("queues a delete of a cached record", async () => {

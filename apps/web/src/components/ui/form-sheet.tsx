@@ -74,7 +74,7 @@ function FormSheetContent({
   const touchStart = React.useRef({ x: 0, y: 0 })
 
   function handleTouchStart(event: React.TouchEvent) {
-    const { clientX, clientY } = event.changedTouches[0]
+    const { clientX, clientY } = event.changedTouches[0]!
 
     touchStart.current = { x: clientX, y: clientY }
   }
@@ -82,7 +82,7 @@ function FormSheetContent({
   // A native tap lets iOS pan the whole page to the field, which pushes the header off the screen.
   function handleTouchEnd(event: React.TouchEvent) {
     const field = event.target
-    const { clientX, clientY } = event.changedTouches[0]
+    const { clientX, clientY } = event.changedTouches[0]!
     const travel = Math.hypot(
       clientX - touchStart.current.x,
       clientY - touchStart.current.y,

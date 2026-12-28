@@ -19,7 +19,7 @@ export function getPeriodChange(
   const { change, direction } =
     weeks.length < 2
       ? variationOf(null, null, decimals)
-      : variationOf(weeks.at(-1)?.average, weeks[0].average, decimals)
+      : variationOf(weeks.at(-1)?.average, weeks[0]!.average, decimals)
 
   if (direction === "none") {
     return t("variation.none")

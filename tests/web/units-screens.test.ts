@@ -165,7 +165,7 @@ describe("goal form in lb", () => {
     })
   })
 
-  it("names the current weight of a Manter hint in lb", () => {
+  it("names the current weight of a Maintain hint in lb", () => {
     const state = {
       ...emptyGoalForm(TODAY),
       toleranceDigits: "10",

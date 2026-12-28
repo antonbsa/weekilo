@@ -209,7 +209,7 @@ function heightOn(line: ChartMark[], mark: ChartMark): number {
     return line.at(next)?.y ?? mark.y
   }
 
-  const [a, b] = [line[next - 1], line[next]]
+  const [a, b] = [line[next - 1]!, line[next]!]
 
   return a.y + ((mark.day - a.day) / (b.day - a.day)) * (b.y - a.y)
 }

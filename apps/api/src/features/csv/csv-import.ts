@@ -1,4 +1,7 @@
-import type { MeasurementRepository } from "../../db/repositories/measurements"
+import type {
+  ImportedMeasurementRow,
+  MeasurementRepository,
+} from "../../db/repositories/measurements"
 import { JOINT_PAIN_LIMIT, isJointPainLevel } from "@domain/joints"
 import {
   isWithinMeasurementLimit,
@@ -9,7 +12,6 @@ import {
   createCsvFileError,
   createCsvInvalidRowsError,
 } from "../../http/request-validation"
-import type { ImportedMeasurementRow } from "../../types"
 import type {
   CsvImportPreview,
   CsvImportResult,

@@ -139,7 +139,7 @@ function fillTemplate(path: string, values: Record<string, string>): string {
         throw new Error(`No value for {{${name}}} in ${path}.`)
       }
 
-      return values[name]
+      return values[name]!
     },
   )
 }

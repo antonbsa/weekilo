@@ -1,6 +1,8 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    // A test that reads past the end of a list fails when it runs.
+    "noUncheckedIndexedAccess": false,
     "paths": {
       "@/*": ["../apps/web/src/*"],
       "@domain/*": ["../domain/*"],

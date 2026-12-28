@@ -33,7 +33,7 @@ import {
 import { toneTextClass } from "@/components/tone-class"
 import { SectionTitle } from "@/components/section-title"
 
-/** Weight's bar, window and ends, or the Manter band's caption. */
+/** Weight's bar, window and ends, or the Maintain band's caption. */
 function Track({ row }: { row: OverviewRow }) {
   const { status, track } = row
 
@@ -174,7 +174,7 @@ function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
   }
 
   if (rows.length === 1) {
-    const [row] = rows
+    const row = rows[0]!
 
     return (
       <div
@@ -331,7 +331,7 @@ export function OverviewCard({ today }: { today: string }) {
               className={cn(linkClass, "flex min-h-tap items-center text-sm")}
               replace={replace}
               state={originState}
-              to="/meta"
+              to="/goal"
             >
               {t("overview.setGoal")}
             </Link>

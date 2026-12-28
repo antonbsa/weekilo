@@ -72,7 +72,7 @@ export function toIsoDate(date: Date): string {
 export function parseIsoDate(value: string): Date {
   const [year, month, day] = value.split("-").map(Number)
 
-  return new Date(year, month - 1, day)
+  return new Date(year!, month! - 1, day)
 }
 
 /** First and last ISO date of the month containing `date` (local calendar). */

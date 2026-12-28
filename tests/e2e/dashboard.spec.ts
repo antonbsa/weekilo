@@ -274,7 +274,7 @@ test("with records and no goal the card shows the 7-day average and Set a goal o
 
   await card.getByRole("link", { name: "Set a goal" }).click()
 
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
 })
 
 test("a window without records shows a dash but no Log today", async ({
@@ -369,7 +369,7 @@ test("the info button opens the legend with the user's own numbers", async ({
   )
 })
 
-test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({
+test("a Maintain goal reads muscle as a floor and body fat and waist as ceilings", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -573,7 +573,7 @@ test("with a goal the chips of targeted metrics are toward or away and the rest 
 
   await page.goto("/")
 
-  // Weight rises on Perder, Body fat falls toward its target, Muscle is Stable, Mood has no target.
+  // Weight rises on Lose, Body fat falls toward its target, Muscle is Stable, Mood has no target.
   await expect(
     weekCard(page).getByText("Up 0.4 kg", { exact: true }),
   ).toHaveAttribute("data-tone", "away")

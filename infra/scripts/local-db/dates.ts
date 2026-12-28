@@ -45,7 +45,7 @@ export function parseIsoDate(value: string): Date {
   }
 
   const [year, month, day] = value.split("-").map(Number)
-  return startOfLocalDay(new Date(year, month - 1, day))
+  return startOfLocalDay(new Date(year!, month! - 1, day))
 }
 
 export function startOfMondayWeek(date: Date): Date {

@@ -103,7 +103,7 @@ const EventPlot = memo(function EventPlot({
 
         return (
           <path
-            className={tones[level].fill}
+            className={tones[level]!.fill}
             d={segmentPath(
               x,
               y(below),

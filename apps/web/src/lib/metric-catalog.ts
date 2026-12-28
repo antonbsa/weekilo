@@ -5,7 +5,7 @@ import { unitOfMetric, type Units } from "@/lib/units"
 export type CatalogEntry = {
   /** Unit of the Variation chip. */
   changeUnit: string
-  /** Decimals shown; the Variation's "Estável" rule rounds to the same. */
+  /** Decimals shown; the Variation's "Stable" rule rounds to the same. */
   decimals: number
   label: (t: Translate) => string
   /** Unit shown next to values. */

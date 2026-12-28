@@ -56,7 +56,7 @@ function holdsValuesOf(
   current: Measurement,
 ): boolean {
   const { jointPain, notes, ...values } = measurementFromEntry(
-    { ...entry, input },
+    { ...entry, input, op: "put" },
     current,
   )
   const joints = Object.entries(jointPain)
@@ -110,7 +110,7 @@ async function sendOne(
       if (
         entry.op === "put" &&
         current &&
-        holdsValuesOf(entry, entry.input as MeasurementInput, current)
+        holdsValuesOf(entry, entry.input, current)
       ) {
         return { kind: "sent", measurement: current }
       }
@@ -131,10 +131,7 @@ async function sendOne(
       return { kind: "sent", measurement: null }
     }
 
-    const measurement = await gateway.save(
-      entry.date,
-      entry.input as MeasurementInput,
-    )
+    const measurement = await gateway.save(entry.date, entry.input)
 
     return { kind: "sent", measurement }
   } catch (error) {

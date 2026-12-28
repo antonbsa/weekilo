@@ -1,5 +1,3 @@
-import type { JointPainInput, MeasurementInput } from "@contracts/measurements"
-
 import type { RequestRepositories } from "./http/request-repositories"
 import type { User } from "./db/repositories/users"
 
@@ -19,16 +17,6 @@ export type AppBindings = {
   VAPID_PRIVATE_KEY: string
 }
 
-/**
- * A measurement write: only the weight is required, since the repository defaults the other fields to null.
- * The joint map is the parsed one, where a null map has already become `{}`, so it is typed without null.
- */
-export type SaveMeasurementInput = Partial<
-  Omit<MeasurementInput, "jointPain">
-> & {
-  jointPain?: JointPainInput
-} & Pick<MeasurementInput, "weightKg">
-
 export type AppEnv = {
   Bindings: AppBindings
   Variables: {
@@ -39,13 +27,4 @@ export type AppEnv = {
     /** Set with `userId`, so a handler never builds a repository. */
     repositories: RequestRepositories
   }
-}
-
-/** A valid import row; `fields` holds only the cells that carry a value, and `weightKg` is omitted only for a date that already has a record. */
-export type ImportedMeasurementRow = {
-  createdAt?: string
-  date: string
-  fields: Omit<SaveMeasurementInput, "weightKg">
-  updatedAt: string
-  weightKg?: number
 }

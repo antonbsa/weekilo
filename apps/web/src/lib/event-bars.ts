@@ -53,7 +53,7 @@ export const EVENT_METRICS: EventMetric[] = EVENT_METRIC_KEYS.map((key) => ({
 }))
 
 export function getEventMetric(key: EventMetricKey): EventMetric {
-  return EVENT_METRICS[EVENT_METRIC_KEYS.indexOf(key)]
+  return EVENT_METRICS[EVENT_METRIC_KEYS.indexOf(key)]!
 }
 
 /** The latest date up to `today` with an occurrence; null when it never occurred. */
@@ -182,7 +182,7 @@ export function getEventBarsFrom(
 
     if (level !== null) {
       bar.days += 1
-      bar.daysByLevel[level - 1] += 1
+      bar.daysByLevel[level - 1]! += 1
       bar.highestLevel = Math.max(bar.highestLevel ?? 0, level)
     }
   }

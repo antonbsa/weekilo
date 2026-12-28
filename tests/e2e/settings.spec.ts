@@ -1498,7 +1498,7 @@ test("coming back from the goal page restores the Settings position", async ({
   const position = await openScrolledSettings(page)
 
   await button.click()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
   await page.getByRole("button", { name: "Cancelar" }).click()
   await expect(page).toHaveURL("/settings")
   await expect.poll(() => settingsScrollTop(page)).toBe(position)

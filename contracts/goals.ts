@@ -8,7 +8,7 @@ export const Goal = z.strictObject({
   id: z.string(),
   type: GoalType,
   targetWeightKg: z.number(),
-  /** Manter only. */
+  /** Maintain only. */
   toleranceKg: z.number().nullable(),
   deadline: z.string().nullable(),
   weeklyRateKg: z.number().nullable(),

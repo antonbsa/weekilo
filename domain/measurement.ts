@@ -19,7 +19,7 @@ export const MEASUREMENT_LIMITS = {
   alcohol: { integer: true, max: 3, min: 0 },
 } as const satisfies Record<string, MeasurementLimit>
 
-/** The user's height in Ajustes, limited like the measurement fields. */
+/** The user's height in Settings, limited like the measurement fields. */
 export const HEIGHT_CM_LIMIT = {
   integer: true,
   max: 250,

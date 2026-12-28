@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import {
   existsSync,
   globSync,
@@ -178,6 +178,33 @@ describe("web route layout", () => {
     })
 
     expect(offenders).toEqual([])
+  })
+})
+
+describe("source code", () => {
+  // Old pt-BR names teach whoever reads the file next to write more of them, in comments and in routes.
+  it("names screens and goal types in English", () => {
+    const portuguese = JSON.parse(read("domain/locales/pt-BR.json"))
+    const names = [
+      ...["home", "history", "trends", "settings"].map((tab) => `nav.${tab}`),
+      ...["lose", "gain", "maintain"].map((type) => `goal.type.${type}`),
+    ].map((key) => portuguese[key] as string)
+    // `\\b` ignores accented letters.
+    const name = new RegExp(
+      `(?<!\\p{L})(${names.join("|")}|Estável|Registro)(?!\\p{L})|path="meta"`,
+      "u",
+    )
+    const files = execFileSync(
+      "git",
+      ["ls-files", "apps/*/src/**.ts*", "contracts/*.ts", "domain/*.ts"],
+      { cwd: root, encoding: "utf8" },
+    )
+      .split("\n")
+      .filter((file) => file && existsSync(new URL(file, root)))
+
+    expect(names).toContain("Tendências")
+    expect(files.length).toBeGreaterThan(300)
+    expect(files.filter((file) => name.test(read(file)))).toEqual([])
   })
 })
 

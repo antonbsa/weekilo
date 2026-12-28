@@ -36,7 +36,7 @@ export type OverviewTrack =
       from: string
       to: string
     }
-  /** Manter, or a secondary that met its limit at the start; the track spans three margins each side of the target. */
+  /** Maintain, or a secondary that met its limit at the start; the track spans three margins each side of the target. */
   | {
       kind: "band"
       position: number
@@ -45,7 +45,7 @@ export type OverviewTrack =
       caption: string
     }
 
-/** Share of the track each side of a Manter target, in margins. */
+/** Share of the track each side of a Maintain target, in margins. */
 const BAND_SPAN = 3
 
 /** Margins either side of the window on the pace-only gauge, so the window fills its middle third. */
@@ -83,7 +83,7 @@ export type OverviewRow = {
   targetLabel: string | null
   /** `targetLabel` without the unit, for a tile that already shows it beside the average. */
   targetLabelNoUnit: string | null
-  /** Null without a value in the window, without a start reference (Perder, Ganhar) or for Manter weight without a tolerance. */
+  /** Null without a value in the window, without a start reference (Lose, Gain) or for Maintain weight without a tolerance. */
   track: OverviewTrack | null
   unit: string
 }
@@ -134,7 +134,7 @@ function clampFraction(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
-/** The band of a Manter metric, or of a Perder or Ganhar secondary that met its limit at the start, which is not eased by the margin; null for a path. */
+/** The band of a Maintain metric, or of a Lose or Gain secondary that met its limit at the start, which is not eased by the margin; null for a path. */
 function bandRange(
   goal: Goal,
   metric: GoalMetric,
@@ -239,7 +239,7 @@ function buildTrack(
     window: edges
       ? {
           left: Math.min(...edges),
-          width: Math.abs(edges[1] - edges[0]),
+          width: Math.abs(edges[1]! - edges[0]!),
         }
       : null,
   }
@@ -262,7 +262,7 @@ function buildTargetLabel(
   return t("overview.target.reach", { value })
 }
 
-/** The accepted variation of a targeted metric for every goal shape: the margin around today's expected value, Manter's band, or none when the metric has no pace. */
+/** The accepted variation of a targeted metric for every goal shape: the margin around today's expected value, Maintain's band, or none when the metric has no pace. */
 function buildSlack(
   config: CatalogEntry,
   show: ShowValue,

@@ -11,7 +11,7 @@ import {
   type GoalRecord,
 } from "./goal"
 
-/** One metric's progress; `remaining` is null once nothing is left to show (reached, Manter band, no status). */
+/** One metric's progress; `remaining` is null once nothing is left to show (reached, Maintain band, no status). */
 export type GoalMetricProgress = {
   metric: GoalMetric
   current: number | null

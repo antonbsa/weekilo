@@ -295,7 +295,7 @@ describe("validateGoalInput", () => {
     ).toBe("GOAL_DEADLINE_AND_RATE_BOTH_SET")
   })
 
-  it("requires a tolerance above zero for Manter and forbids pace", () => {
+  it("requires a tolerance above zero for Maintain and forbids pace", () => {
     const maintain = { type: "maintain", targetWeightKg: 75 }
 
     expect(rejection(maintain).code).toBe("GOAL_TOLERANCE_INVALID")
@@ -403,7 +403,7 @@ describe("validateGoalInput", () => {
     })
   })
 
-  it("drops a tolerance sent with Perder or Ganhar", () => {
+  it("drops a tolerance sent with Lose or Gain", () => {
     expect(validateGoalInput({ ...lose, toleranceKg: 2 }, TODAY)).toMatchObject(
       { ok: true, value: { toleranceKg: null } },
     )
@@ -430,7 +430,7 @@ describe("validateGoalAgainstStart", () => {
     })
   })
 
-  it("requires Perder below and Ganhar above the start weight", () => {
+  it("requires Lose below and Gain above the start weight", () => {
     expect(
       validateGoalAgainstStart({ type: "lose", targetWeightKg: 80 }, start).ok,
     ).toBe(false)
@@ -462,7 +462,7 @@ describe("validateGoalAgainstStart", () => {
     })
   })
 
-  it("lets Manter sit on either side of the start weight", () => {
+  it("lets Maintain sit on either side of the start weight", () => {
     expect(
       validateGoalAgainstStart(
         { type: "maintain", targetWeightKg: 80, toleranceKg: 1 },
@@ -558,7 +558,7 @@ describe("expected line", () => {
     )
   })
 
-  it("is null with no pace, for Manter and for a metric without a target", () => {
+  it("is null with no pace, for Maintain and for a metric without a target", () => {
     expect(expectedValue(goal(), "weight", "2026-01-15")).toBeNull()
     expect(effectiveDeadline(goal())).toBeNull()
     expect(
@@ -606,14 +606,14 @@ describe("goalMetricStatus", () => {
   const paced = goal({ deadline: "2026-01-11" })
   const day = "2026-01-06"
 
-  it("treats exactly the margin as on pace and just outside as ahead or behind for Perder", () => {
+  it("treats exactly the margin as on pace and just outside as ahead or behind for Lose", () => {
     expect(goalMetricStatus(paced, "weight", 75.3, day)?.status).toBe("on_pace")
     expect(goalMetricStatus(paced, "weight", 74.7, day)?.status).toBe("on_pace")
     expect(goalMetricStatus(paced, "weight", 75.31, day)?.status).toBe("behind")
     expect(goalMetricStatus(paced, "weight", 74.69, day)?.status).toBe("ahead")
   })
 
-  it("flips ahead and behind for Ganhar", () => {
+  it("flips ahead and behind for Gain", () => {
     const gain = goal({
       type: "gain",
       targetWeightKg: 90,
@@ -692,7 +692,7 @@ describe("goalMetricStatus", () => {
     expect(goalMetricStatus(goal(), "waist", 90, day)).toBeNull()
   })
 
-  it("reads the Manter band with inclusive edges and distance only for secondaries", () => {
+  it("reads the Maintain band with inclusive edges and distance only for secondaries", () => {
     const maintain = goal({
       type: "maintain",
       targetWeightKg: 75,
@@ -716,7 +716,7 @@ describe("goalMetricStatus", () => {
     )
   })
 
-  it("reads a Manter secondary as a ceiling for body fat and waist and a floor for muscle, whatever its start", () => {
+  it("reads a Maintain secondary as a ceiling for body fat and waist and a floor for muscle, whatever its start", () => {
     const maintain = (extra: Partial<Goal>) =>
       goal({ type: "maintain", targetWeightKg: 75, toleranceKg: 1, ...extra })
     // Starts on the far side of the target: still a limit, not a destination
@@ -759,7 +759,7 @@ describe("goalMetricStatus", () => {
   })
 })
 
-describe("Perder and Ganhar secondary limits", () => {
+describe("Lose and Gain secondary limits", () => {
   const day = "2026-01-06"
   // Muscle is a floor and waist a ceiling, already met at the start
   const met = goal({
