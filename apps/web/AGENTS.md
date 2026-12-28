@@ -8,6 +8,7 @@ The React app in `apps/web/src`. Text and formatting follow ADR 0056. Before UI 
 - A new string is born in `en.json` and gets the same key in `pt-BR.json` and `es.json` in the same change, with the same `{param}` names. Plurals are `<key>_one` and `<key>_other`, asked for as `<key>` with a numeric `count`.
 - Numbers and dates come from `apps/web/src/lib/number-format.ts` and `apps/web/src/lib/date-format.ts`, which take the language first. Lint refuses `toFixed`, `toLocaleString` and a formatter built elsewhere; hand-written month or weekday names pass it and format for one locale only.
 - An API error is shown through `formatApiErrorMessage(language, error)`, never by its `message`. A new `ErrorCode` needs `error.<CODE>.message` and `error.<CODE>.action` in all three catalogs.
+- A container whose children use `h-full` gets a fixed height (`h-tap`), not only `min-h-*`. Symptom: the children render off-center or with broken styling on the iPhone PWA. Safari gives them no definite height inside a `min-h` parent, while Chrome and its device emulation do, so typecheck, lint, build and desktop screenshots all pass. Verify on a real iPhone or in WebKit.
 
 ## Verify
 
