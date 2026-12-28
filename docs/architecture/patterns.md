@@ -188,7 +188,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Rule**: A write that must work offline goes through its store in `api/` (`measurement-writes.ts` over `outbox-store.ts`, `water-queue-store.ts`, `profile-queue-store.ts`), never a fetcher called from a hook. The queue and sync logic sit in `lib/`, and no such write leaves the device, directly or from the queue, before the server confirms the user.
 - **Scope**: `apps/web/src/api/**`, `apps/web/src/hooks/**`, `apps/web/src/lib/**`
 - **Source**: [ADR 0063](../decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md), [ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0076](../decisions/0076-hold-every-queueable-write-until-the-session-is-confirmed.md)
-- **Check**: none
+- **Check**: none, partly `tests/web/offline-queues.test.ts`
 - **Revisit when**: a fourth kind of write has to work offline.
 - **Exceptions**: none
 
