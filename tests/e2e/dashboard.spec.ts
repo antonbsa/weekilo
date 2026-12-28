@@ -16,6 +16,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { letTimePass } from "./waits"
 import { JOINT_KEYS } from "../../domain/joints"
 import type { WeekEventDays } from "../../contracts/dashboard"
 import type { Goal } from "../../contracts/goals"
@@ -656,13 +657,13 @@ test("a failed refresh on resume keeps the loaded week card", async ({
     weekCard(page).locator('[data-slot="week-row"]').first(),
   ).toContainText("73.4")
 
-  await page.waitForTimeout(600)
+  await letTimePass(page, 600)
   await page.evaluate(() => {
     window.dispatchEvent(new Event("focus"))
   })
 
   await expect.poll(() => counters.dashboard).toBe(2)
-  await page.waitForTimeout(300)
+  await letTimePass(page, 300)
 
   await expect(weekCard(page).getByRole("alert")).toHaveCount(0)
   await expect(
@@ -722,7 +723,7 @@ test("returning to the foreground refreshes Home and the history", async ({
 
   weightKg = 74
 
-  await page.waitForTimeout(600)
+  await letTimePass(page, 600)
   await page.evaluate(() => {
     window.dispatchEvent(new Event("focus"))
   })
@@ -742,7 +743,7 @@ test("returning to the foreground refreshes Home and the history", async ({
   const requestsBeforeResume = historyRequests
   historyDate = "2026-06-12"
 
-  await page.waitForTimeout(600)
+  await letTimePass(page, 600)
   await page.evaluate(() => {
     window.dispatchEvent(new Event("focus"))
   })

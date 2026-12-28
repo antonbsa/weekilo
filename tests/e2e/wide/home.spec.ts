@@ -13,6 +13,7 @@ import {
   signedInEnglishSession,
   test,
 } from "../fixtures"
+import { letTimePass } from "../waits"
 import { openEntry } from "../open-entry"
 
 const NARROW = { height: 720, width: 1023 }
@@ -1201,7 +1202,7 @@ test.describe("touch", () => {
       touchPoints: [{ x, y }],
       type: "touchStart",
     })
-    await page.waitForTimeout(holdMs)
+    await letTimePass(page, holdMs)
 
     if (holdMs > 0 && !isStill) {
       await cdp.send("Input.dispatchTouchEvent", {
@@ -1240,7 +1241,7 @@ test.describe("touch", () => {
     await touchChart(page, 400, true)
     await expect(pointedDay(page)).not.toBeEmpty()
     // Long enough for the click a browser sends after the touch.
-    await page.waitForTimeout(300)
+    await letTimePass(page, 300)
     await expect(header(page, "bodyFatPercentage")).toHaveAttribute(
       "aria-expanded",
       "false",

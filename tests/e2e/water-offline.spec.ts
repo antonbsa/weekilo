@@ -8,6 +8,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 
 // As `offline.spec.ts`: the worker answers navigations offline, and `page.route` still sees the app's API calls.
 test.use({ serviceWorkers: "allow" })
@@ -127,8 +128,7 @@ async function openOnline(page: Page) {
   await page.goto("/")
   await expect(card(page)).toContainText("of 2,800 ml")
   await page.evaluate(() => navigator.serviceWorker.ready)
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 }
 
 async function goOffline(page: Page, server: Server) {
@@ -184,7 +184,7 @@ test("Undo offline drops a pending drink without a request", async ({
 
   await expect(card(page)).toContainText(total("0"))
   await reconnect(page, server)
-  await page.waitForTimeout(500)
+  await letTimePass(page, 500)
   expect(server.requests).toEqual([])
 })
 
@@ -281,7 +281,7 @@ test("drinks queued by one user are never sent under another's session", async (
   await reconnect(page, server)
 
   await expect(card(page)).toContainText(total("0"))
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
   expect(server.requests).toEqual([])
 })
 
@@ -365,7 +365,7 @@ test("the device keeps today's water for the current date only", async ({
     await page.clock.setSystemTime(new Date(2026, 5, day, 12))
     await page.reload()
     await expect(card(page)).toContainText("of 2,800 ml")
-    await page.waitForTimeout(1500)
+    await cacheStored(page)
   }
 
   const storedDates = await page.evaluate(
@@ -457,7 +457,7 @@ test("a drink synced while today's water is still loading stays on the card", as
   })
   await reconnect(page, server)
   await expect.poll(() => server.logs.length).toBe(1)
-  await page.waitForTimeout(1500)
+  await letTimePass(page, 1500)
 
   await expect(card(page)).toContainText(total("500"))
 })

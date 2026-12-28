@@ -15,6 +15,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { animationsEnd } from "./waits"
 
 type Averages = Partial<{
   bodyFatPercentage: number | null
@@ -224,9 +225,7 @@ test("notes below the fold leave the document no taller than the window", async 
 
   await expect(page.getByText("Has a note")).toHaveCount(7)
   // The fade-in contains the hidden labels while it runs, which would mask the overflow.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map(({ finished }) => finished)),
-  )
+  await animationsEnd(page.locator("html"))
   expect(
     await page
       .getByRole("main")

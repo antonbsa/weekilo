@@ -10,6 +10,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { letTimePass } from "./waits"
 
 test.use({
   hasTouch: true,
@@ -251,7 +252,7 @@ test("a disabled control doesn't answer a press", async ({ page }) => {
 
   await press(page, nextDay)
   // Longer than the color transition, so a fill that changed would show.
-  await page.waitForTimeout(250)
+  await letTimePass(page, 250)
   await expect(nextDay).toHaveCSS("background-color", fill)
 })
 
