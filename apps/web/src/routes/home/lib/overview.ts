@@ -239,7 +239,7 @@ function buildTrack(
     window: edges
       ? {
           left: Math.min(...edges),
-          width: Math.abs(edges[1] - edges[0]),
+          width: Math.abs(edges[1]! - edges[0]!),
         }
       : null,
   }

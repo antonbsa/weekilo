@@ -124,7 +124,7 @@ export function TrendChart({
   function select(event: ReactPointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect()
     const pointerX = (event.clientX - rect.left) * (width / rect.width)
-    let nearest = points[0]
+    let nearest = points[0]!
 
     for (const point of points) {
       if (

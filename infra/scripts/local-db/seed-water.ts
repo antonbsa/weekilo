@@ -23,7 +23,7 @@ export function buildDefaultSeedWaterLogs(
 
   return measurements.flatMap(({ date }, dayIndex) => {
     const drinks =
-      date === todayDate ? currentDay : pastDays[dayIndex % pastDays.length]
+      date === todayDate ? currentDay : pastDays[dayIndex % pastDays.length]!
 
     return drinks
       .map(({ amountMl, hour, minute }, index) => {

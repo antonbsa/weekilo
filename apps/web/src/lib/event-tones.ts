@@ -20,7 +20,7 @@ export function getEventTones(maxLevel: number | null) {
         (_, index) =>
           LEVEL_TONES[
             Math.round((index * (LEVEL_TONES.length - 1)) / (maxLevel - 1))
-          ],
+          ]!,
       )
 }
 

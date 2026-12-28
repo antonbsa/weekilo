@@ -125,7 +125,7 @@ export class WaterLogRepository {
       .from(waterLogs)
       .where(and(eq(waterLogs.userId, this.userId), eq(waterLogs.date, date)))
 
-    return { lastLoggedAt: row.lastLoggedAt, totalMl: Number(row.totalMl) }
+    return { lastLoggedAt: row!.lastLoggedAt, totalMl: Number(row!.totalMl) }
   }
 
   /** One row with the date's total, to check inside a write: two requests that read the total before writing would both pass. */

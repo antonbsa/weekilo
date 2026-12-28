@@ -169,7 +169,7 @@ export function OverviewLegendDialog({
                     ))}
                 </div>
                 <TrackBar
-                  tone={weight.status?.tone ?? "neutral"}
+                  tone={weight?.status?.tone ?? "neutral"}
                   track={track}
                 />
                 <div className="mt-1">

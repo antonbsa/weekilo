@@ -39,7 +39,7 @@ export function isValidWaterWindow(startTime: string, stopTime: string) {
 export function toMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number)
 
-  return hours * 60 + minutes
+  return hours! * 60 + minutes!
 }
 
 type WaterWindow = {

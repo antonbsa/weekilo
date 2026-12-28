@@ -66,7 +66,7 @@ export function EventChart({
     const rect = event.currentTarget.getBoundingClientRect()
     const pointerX = (event.clientX - rect.left) * (width / rect.width)
     const index = Math.floor((pointerX - MARGIN.left) / slot)
-    const bar = bars[Math.min(bars.length - 1, Math.max(0, index))]
+    const bar = bars[Math.min(bars.length - 1, Math.max(0, index))]!
 
     setSelection({ start: bar.start, view })
   }
@@ -90,7 +90,7 @@ export function EventChart({
 
         return [
           <path
-            className={tones[level].fill}
+            className={tones[level]!.fill}
             d={segmentPath(x, y(below), bottom, barWidth, below === bar.days)}
             key={level}
           />,

@@ -83,7 +83,7 @@ export function getEventReadout(
       return t(
         point.alcohol === null
           ? "home.tracks.notRecorded"
-          : ALCOHOL_KEYS[point.alcohol],
+          : ALCOHOL_KEYS[point.alcohol]!,
       )
     case "offProtocol":
     case "sick":

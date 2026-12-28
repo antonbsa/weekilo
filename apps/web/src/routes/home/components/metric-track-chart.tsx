@@ -130,7 +130,7 @@ const MetricPlot = memo(function MetricPlot({
   const isOpen = mode === "open"
   const lineClass =
     mode === "dim" ? "stroke-muted-foreground" : "stroke-primary"
-  const weekX = (index: number) => x(window.start, weeks[index].offset)
+  const weekX = (index: number) => x(window.start, weeks[index]!.offset)
   const markX = (mark: ChartMark) => plotX(width, mark.x)
   const markY = (mark: ChartMark) => plotY(plot, mark.y)
   const toPolyline = (marks: ChartMark[]) =>
@@ -154,8 +154,8 @@ const MetricPlot = memo(function MetricPlot({
       .map((point) => y(point.value))
 
     return isGoalAbove && weeks[index] === lastWeek
-      ? Math.min(height - 6, Math.max(y(weeks[index].average), ...nearby) + 20)
-      : Math.max(16, Math.min(y(weeks[index].average), ...nearby) - 12)
+      ? Math.min(height - 6, Math.max(y(weeks[index]!.average), ...nearby) + 20)
+      : Math.max(16, Math.min(y(weeks[index]!.average), ...nearby) - 12)
   }
 
   return (

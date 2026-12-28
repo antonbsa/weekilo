@@ -174,7 +174,7 @@ function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
   }
 
   if (rows.length === 1) {
-    const [row] = rows
+    const row = rows[0]!
 
     return (
       <div

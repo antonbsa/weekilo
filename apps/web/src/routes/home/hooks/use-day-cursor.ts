@@ -68,7 +68,7 @@ export function useDayCursor({
       setDate(null)
     } else if (target !== undefined && last >= 0) {
       event.preventDefault()
-      setDate(dates[Math.min(last, Math.max(0, target))])
+      setDate(dates[Math.min(last, Math.max(0, target))]!)
     }
   }
 

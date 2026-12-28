@@ -144,7 +144,7 @@ export function TrackRow({
         <CollapsibleContent>
           <div className="grid grid-cols-2 items-start gap-8 px-4 pb-4">
             {getTableColumns(table.content).map((column) => (
-              <DataTable key={column.rows[0].key} {...column} />
+              <DataTable key={column.rows[0]!.key} {...column} />
             ))}
           </div>
         </CollapsibleContent>
