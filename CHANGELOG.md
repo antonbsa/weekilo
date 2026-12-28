@@ -4,11 +4,15 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
 ### Changed
 
 - With a mouse, you can correct a number in the middle: click, double-click or drag to select any part of it and type, and Backspace and Delete work where the cursor is.
 - On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
 - On a computer or a tablet in landscape, the charts of weight, body fat, muscle, waist, sleep, mood and energy on Home are taller, so you can see how they change without opening each one.
+- On a computer or a tablet in landscape, Home's water card sits beside your weight and fills the same height, with a larger glass and total when you have a goal.
+- When your goal has only one of body fat, muscle or waist, its gauge on Home fills the row instead of sitting small at the far end.
 - On a computer or a tablet in landscape, logging a day keeps the sidebar and shows the form in two columns, with Cancel and Save at the top beside the date, so a whole day fits in the window with little or no scrolling.
 - On a computer or a tablet in landscape, the goal form keeps the sidebar and shows a chart beside it: your weight so far, today's average with its status, and the way to the target, redrawn as you change the target, the deadline or the pace. Point at a day to read its weight.
 - The goal page's address is now `/goal`. A bookmark of the old address, `/meta`, shows "Page not found".
@@ -46,8 +50,6 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 - On a computer or a tablet in landscape, a sidebar replaces the bottom tab bar, the browser's Back button returns to the previous screen, and saving a day opened from History brings you back to the same place in the list. Calendars and lists of options open next to their button.
 - On a computer or a tablet in landscape, Home shows every metric's week next to its chart, 90 days by default, so Trends is no longer a separate screen there. Point at a day to read it in all the charts at once, or open a metric for a larger chart, its change over the period and its weekly averages.
-- On a computer or a tablet in landscape, Home's water card sits beside your weight and fills the same height, with a larger glass and total when you have a goal.
-- When your goal has only one of body fat, muscle or waist, its gauge on Home fills the row instead of sitting small at the far end.
 - On a computer or a tablet in landscape, History is one table with weight, body fat, muscle, waist, metabolism, sleep and mood side by side, each week's averages and the text of your notes, without switching between Simple and Detailed.
 - The water reminder is easier to act on: it rounds how far behind you are and counts it in your own container, such as "about 1,650 ml behind on water (≈ 1½ × Bottle)".
 - Trends shows joint pain and alcohol as bars of how many days they happened in each week or month, instead of an average, and now also shows off-protocol weigh-ins and days you were sick. Joint pain opens on all joints together, and a single record is enough to see the chart.
@@ -268,7 +270,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/antonbsa/weekilo/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/antonbsa/weekilo/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/antonbsa/weekilo/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/antonbsa/weekilo/compare/v0.8.0...v0.9.0
