@@ -9,7 +9,7 @@ import { UserRepository } from "./db/repositories/users"
 import { startSession } from "./features/auth/session"
 import { DateOnly, MeasurementInput } from "@contracts/measurements"
 import { createValidationError, parseInput } from "./http/request-validation"
-import type { AppEnv, CreateMeasurementInput } from "./types"
+import type { AppEnv, SaveMeasurementInput } from "./types"
 
 /** Worker entry for `wrangler dev --env e2e` only: the app plus a route that seeds a fresh user, so preview and production bundles never contain it. */
 const e2eApp = new Hono<AppEnv>()
@@ -33,8 +33,8 @@ e2eApp.post("/api/test/session", async (c) => {
   )
   const repository = new MeasurementRepository(c.env.DB, user.id)
 
-  for (const measurement of measurements) {
-    await repository.create(measurement)
+  for (const { date, input } of measurements) {
+    await repository.save(date, input)
   }
 
   await startSession(c, user.id)
@@ -47,20 +47,22 @@ e2eApp.route("/", app)
 const SeedBody = z.object({ measurements: z.array(z.unknown()).default([]) })
 const SeedDate = z.object({ date: DateOnly })
 
+type SeedMeasurement = { date: string; input: SaveMeasurementInput }
+
 /** The optional `measurements` of the body, each a date plus a `PUT /api/measurements/by-date/:date` body, on distinct dates. */
-function parseSeedMeasurements(body: unknown): CreateMeasurementInput[] {
+function parseSeedMeasurements(body: unknown): SeedMeasurement[] {
   const { measurements: raw } = parseInput(
     SeedBody,
     body,
     "INVALID_MEASUREMENT_INPUT",
   )
   // The date is checked before the rest of its item, so a bad date reports INVALID_DATE.
-  const measurements = raw.map((item): CreateMeasurementInput => {
+  const measurements = raw.map((item): SeedMeasurement => {
     const { date } = parseInput(SeedDate, item, "INVALID_DATE")
 
     return {
       date,
-      ...parseInput(MeasurementInput, item, "INVALID_MEASUREMENT_INPUT"),
+      input: parseInput(MeasurementInput, item, "INVALID_MEASUREMENT_INPUT"),
     }
   })
 

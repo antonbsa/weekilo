@@ -8,10 +8,7 @@ describe("MeasurementRepository", () => {
     const db = createDb()
     const repository = createRepository(db)
 
-    const measurement = await repository.create({
-      date: "2026-06-09",
-      weightKg: 72.9,
-    })
+    const measurement = await repository.save("2026-06-09", { weightKg: 72.9 })
 
     expect(measurement).toEqual({
       id: "measurement-1",
@@ -42,15 +39,14 @@ describe("MeasurementRepository", () => {
       now: () => new Date(now),
     })
 
-    await repository.create({
-      date: "2026-06-09",
+    await repository.save("2026-06-09", {
       weightKg: 72.9,
       bodyFatPercentage: 14.46,
     })
 
     now = "2026-06-11T12:00:00.000Z"
 
-    const updated = await repository.updateByDate("2026-06-09", {
+    const updated = await repository.save("2026-06-09", {
       weightKg: 73.1,
       musclePercentage: 43.72,
       restingMetabolismKcal: 1700,
@@ -77,21 +73,10 @@ describe("MeasurementRepository", () => {
     })
   })
 
-  it("returns null when updating a missing date", async () => {
-    const repository = createRepository(createDb())
-
-    await expect(
-      repository.updateByDate("2026-06-09", {
-        weightKg: 72.9,
-      }),
-    ).resolves.toBeNull()
-  })
-
   it("round-trips the body-state fields, storing flags as 1 or NULL", async () => {
     const db = createDb()
     const repository = createRepository(db)
-    const created = await repository.create({
-      date: "2026-06-09",
+    const created = await repository.save("2026-06-09", {
       weightKg: 72.9,
       alcohol: 3,
       energy: 1,
@@ -113,7 +98,7 @@ describe("MeasurementRepository", () => {
       sick: null,
     })
 
-    const updated = await repository.updateByDate("2026-06-09", {
+    const updated = await repository.save("2026-06-09", {
       weightKg: 73,
       energy: 4,
       offProtocol: false,
@@ -133,14 +118,12 @@ describe("MeasurementRepository", () => {
     const db = createDb()
     const repository = createRepository(db)
 
-    await repository.create({
-      date: "2026-06-08",
+    await repository.save("2026-06-08", {
       weightKg: 72,
       jointPain: { neck: 1 },
     })
-    await repository.create({ date: "2026-06-09", weightKg: 72 })
-    await repository.create({
-      date: "2026-06-10",
+    await repository.save("2026-06-09", { weightKg: 72 })
+    await repository.save("2026-06-10", {
       weightKg: 72,
       jointPain: { kneeLeft: 5, kneeRight: 4 },
     })
@@ -156,22 +139,10 @@ describe("MeasurementRepository", () => {
   it("lists measurements with date filters and pagination", async () => {
     const repository = createRepository(createDb())
 
-    await repository.create({
-      date: "2026-06-07",
-      weightKg: 71.8,
-    })
-    await repository.create({
-      date: "2026-06-08",
-      weightKg: 72.1,
-    })
-    await repository.create({
-      date: "2026-06-09",
-      weightKg: 72.9,
-    })
-    await repository.create({
-      date: "2026-06-10",
-      weightKg: 73.2,
-    })
+    await repository.save("2026-06-07", { weightKg: 71.8 })
+    await repository.save("2026-06-08", { weightKg: 72.1 })
+    await repository.save("2026-06-09", { weightKg: 72.9 })
+    await repository.save("2026-06-10", { weightKg: 73.2 })
 
     const measurements = await repository.list({
       from: "2026-06-08",
@@ -189,7 +160,7 @@ describe("MeasurementRepository", () => {
     const repository = createRepository(createDb())
 
     for (const date of ["2026-06-08", "2026-06-09", "2026-06-10"]) {
-      await repository.create({ date, weightKg: 72 })
+      await repository.save(date, { weightKg: 72 })
     }
 
     const measurements = await repository.list({ offset: 1, order: "asc" })

@@ -32,22 +32,32 @@ function isNameTaken(list: WaterContainer[], name: string, exceptId?: string) {
   )
 }
 
+function assertRoomFor(list: WaterContainer[], name: string) {
+  if (list.length >= WATER_CONTAINERS_MAX) {
+    throw createValidationError("WATER_CONTAINER_LIMIT_REACHED")
+  }
+
+  if (isNameTaken(list, name)) {
+    throw createValidationError("WATER_CONTAINER_NAME_TAKEN")
+  }
+}
+
 /** The first container a user has is the default; later ones never take it over. */
 export async function createContainer(
   repository: WaterContainerRepository,
   input: WaterContainerInput,
 ): Promise<WaterContainer> {
-  const list = await repository.list()
+  assertRoomFor(await repository.list(), input.name)
 
-  if (list.length >= WATER_CONTAINERS_MAX) {
-    throw createValidationError("WATER_CONTAINER_LIMIT_REACHED")
-  }
+  const container = await repository.insert(input, WATER_CONTAINERS_MAX)
 
-  if (isNameTaken(list, input.name)) {
+  if (!container) {
+    // Another request took the last place or the name since the list was read.
+    assertRoomFor(await repository.list(), input.name)
     throw createValidationError("WATER_CONTAINER_NAME_TAKEN")
   }
 
-  return repository.insert({ ...input, isDefault: list.length === 0 })
+  return container
 }
 
 export async function updateContainer(

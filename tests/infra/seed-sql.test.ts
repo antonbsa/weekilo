@@ -380,7 +380,7 @@ describe("seeded water", () => {
     })
     sqlite.exec(seedSql)
 
-    expect(await logs.totalByDate("2026-06-11")).toBe(300)
+    expect((await logs.summaryByDate("2026-06-11")).totalMl).toBe(300)
   })
 })
 
@@ -413,13 +413,13 @@ describe("reset", () => {
       await new GoalRepository(d1, "dev-seed:user").getActive(),
     ).toMatchObject({ targetWeightKg: 70 })
     expect(
-      await new WaterContainerRepository(d1, "dev-seed:user").count(),
-    ).toBe(3)
+      await new WaterContainerRepository(d1, "dev-seed:user").list(),
+    ).toHaveLength(3)
     expect(
-      await new WaterLogRepository(d1, "dev-seed:user").totalByDate(
+      await new WaterLogRepository(d1, "dev-seed:user").summaryByDate(
         "2026-06-11",
       ),
-    ).toBe(1000)
+    ).toMatchObject({ totalMl: 1000 })
     expect(
       sqlite.prepare("SELECT COUNT(*) AS count FROM sessions").get(),
     ).toEqual({ count: 1 })

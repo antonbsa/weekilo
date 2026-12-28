@@ -598,6 +598,15 @@ describe("per-user data", () => {
 
     expect(removal.code).toBe("WATER_TOTAL_BELOW_ZERO")
 
+    // Nor do they make room to delete a drink Bia already removed from.
+    await send(bia, "PUT", "/api/water/logs/drink", { ...log, amountMl: 300 })
+    await send(bia, "PUT", "/api/water/logs/undone", { ...log, amountMl: -300 })
+    expect((await send(bia, "DELETE", "/api/water/logs/drink")).status).toBe(
+      400,
+    )
+    await send(bia, "DELETE", "/api/water/logs/undone")
+    await send(bia, "DELETE", "/api/water/logs/drink")
+
     // The same id is Bia's own log, and deleting hers leaves Ana's.
     const biaLog = await readBody(
       await send(bia, "PUT", "/api/water/logs/same-id", {

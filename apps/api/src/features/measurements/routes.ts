@@ -71,21 +71,9 @@ measurementRoutes.put("/by-date/:date", async (c) => {
     "INVALID_MEASUREMENT_INPUT",
   )
 
-  const repository = c.get("repositories").measurements
-  const existingMeasurement = await repository.getByDate(date)
-  const saved = existingMeasurement
-    ? await repository.updateByDate(date, input)
-    : await repository.create({
-        date,
-        ...input,
-      })
+  const item = await c.get("repositories").measurements.save(date, input)
 
-  // Null only when the row vanishes between the lookup and the update.
-  if (!saved) {
-    throw createNotFoundError("MEASUREMENT_NOT_FOUND")
-  }
-
-  return c.json({ item: saved } satisfies MeasurementSaveResponse)
+  return c.json({ item } satisfies MeasurementSaveResponse)
 })
 
 measurementRoutes.delete("/:id", async (c) => {

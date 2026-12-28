@@ -55,20 +55,18 @@ export async function putWaterLog(
   }
 
   const date = getCurrentDateOnly(resolveTimeZone(user.timeZone), loggedAt)
-
-  if (
-    input.amountMl < 0 &&
-    (await repository.totalByDate(date)) + input.amountMl < 0
-  ) {
-    throw createValidationError("WATER_TOTAL_BELOW_ZERO")
-  }
-
-  return repository.putOnce({
+  const stored = await repository.putOnce({
     id,
     amountMl: input.amountMl,
     loggedAt: loggedAt.toISOString(),
     date,
   })
+
+  if (!stored) {
+    throw createValidationError("WATER_TOTAL_BELOW_ZERO")
+  }
+
+  return stored
 }
 
 /** Refused when deleting a positive log would leave its date's total below zero. */
@@ -82,14 +80,10 @@ export async function deleteWaterLog(
     throw createNotFoundError("WATER_LOG_NOT_FOUND")
   }
 
-  if (
-    log.amountMl > 0 &&
-    (await repository.totalByDate(log.date)) - log.amountMl < 0
-  ) {
+  // A log another request deleted meanwhile is gone, as asked.
+  if (!(await repository.delete(log)) && (await repository.find(id))) {
     throw createValidationError("WATER_TOTAL_BELOW_ZERO")
   }
-
-  await repository.delete(id)
 }
 
 export async function readToday(
