@@ -16,7 +16,7 @@ import { letTimePass } from "./waits"
 // Fixed with page.clock, so the deadline is a day of the next month
 const NOW = new Date(2026, 5, 12, 12)
 const DEADLINE = "2026-07-15"
-const PAST_START_WEIGHT_KG = 83
+const PAST_START = { bodyFatPercentage: 25, weightKg: 83 }
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -117,7 +117,7 @@ async function mockGoalApi(
       goal,
       minStart: options.minStart ?? null,
       startReference: startDate
-        ? { ...startReference, weightKg: PAST_START_WEIGHT_KG }
+        ? { ...startReference, ...PAST_START }
         : startReference,
     })
   })
@@ -290,6 +290,7 @@ test("a goal can start on a past day, with its reference and the request carryin
   await expect(summary).toContainText("83.0")
   await expect(summary).toContainText("11.0 kg to target")
   expect(mock.referenceQueries).toContain("2026-06-05")
+  await expect(form(page).getByText("current: 22.0")).toBeVisible()
 
   await save(page).click()
   await expect(page).toHaveURL("/settings")
@@ -416,6 +417,44 @@ test("Maintain asks for a tolerance and hides the pace", async ({ page }) => {
     type: "maintain",
     weeklyRateKg: null,
   })
+})
+
+test("Maintain compares its range with today's weight when the goal started earlier", async ({
+  page,
+}) => {
+  await mockGoalApi(page, {
+    initial: {
+      ...ACTIVE_GOAL,
+      startWeightKg: 83,
+      targetWeightKg: 75,
+      toleranceKg: 1,
+      type: "maintain",
+    },
+  })
+  await page.goto("/goal")
+
+  await expect(page.getByRole("group", { name: "Goal summary" })).toContainText(
+    "83.0",
+  )
+  await expect(
+    form(page).getByText("Current: 80 kg, outside the range. Use Lose."),
+  ).toBeVisible()
+})
+
+test("choosing Maintain fills in today's weight when the goal started earlier", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: { ...ACTIVE_GOAL, startWeightKg: 83 } })
+  await page.goto("/goal")
+  // The start date's weight is in, so it could be the one filled in.
+  await expect(page.getByRole("group", { name: "Goal summary" })).toContainText(
+    "83.0",
+  )
+
+  await form(page).getByRole("radio", { name: "Maintain" }).click()
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("80.0")
+  await form(page).getByLabel("Tolerance").pressSequentially("10")
+  await expect(form(page).getByText("outside the range")).toHaveCount(0)
 })
 
 test("a chosen deadline left empty is flagged on its row", async ({ page }) => {

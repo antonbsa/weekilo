@@ -19,8 +19,8 @@ Which component to use for each case and which gap goes between which blocks. Re
 | ----------------------------------------- | --------------------------------------------------------------- |
 | A short form                              | `FormSheet`: a sheet on a touch screen, a dialog with a mouse   |
 | A long form                               | A page, as Entry and Goal                                       |
-| A header with Cancel                      | `ScreenHeader`; Entry's own header on wide screens              |
-| The submit button of a full-screen page   | `ScreenFooter`; Entry's header on wide screens                  |
+| A header with Cancel                      | `ScreenHeader`; `WideHeader` on wide screens                    |
+| The submit button of a full-screen page   | `ScreenFooter`; `WideHeader` on wide screens                    |
 | The way back from a Settings subscreen    | `BackLink`                                                      |
 | Confirming an action                      | `ConfirmationDialog`                                            |
 | Reading something, such as instructions   | `Dialog`                                                        |
@@ -62,20 +62,20 @@ Motion confirms a tap or shows where something came from; it never makes the use
 - **Fields that come and go.** `Reveal` opens and closes them by height, with the divider inside it, as Goal's deadline and the joint pain scales.
 - **Loaded content.** `useLoadedFade` fades a card in when it replaces its skeleton. Data that was already there shows at once.
 - **Screens.** On a touch screen, `screenEnterClass` fades a screen in for 150ms while the tab bar, the header and the footer stay put. There is no slide: tabs have no order to swipe through.
-- **Values.** When the metric, unit or period changes, the marks of the line charts, in Trends and on wide Home, move to their new places in 400ms, or longer when a slow frame holds the move back, since each frame advances it by 50ms at most (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades; the event bars, and a switch between them and a line, only fade in. On wide Home, a row and its chart grow or shrink together for 200ms, on the same curve (`ease-chart`), while the numbers it swaps fade in. The Home goal bar and the water glass glide to a new value. Numbers never count up.
+- **Values.** When the metric, unit or period changes, the marks of the line charts, in Trends, on wide Home and on wide Goal, move to their new places in 400ms, or longer when a slow frame holds the move back, since each frame advances it by 50ms at most (`useChartMotion`, the only motion driven by JavaScript, since CSS can't blend two lines with different points) while the grid fades; the event bars, and a switch between them and a line, only fade in. On wide Home, a row and its chart grow or shrink together for 200ms, on the same curve (`ease-chart`), while the numbers it swaps fade in. The Home goal bar and the water glass glide to a new value. Numbers never count up.
 - **Sheets.** The overlay darkens in the 200ms the sheet takes to slide; a dialog and its overlay take 100ms.
 - **Toasts.** They slide in and fade out; one that is leaving can't be tapped.
 - **Reduced motion.** `tokens.css` cuts every duration under `prefers-reduced-motion`. A looping animation also needs `motion-reduce:animate-none`, and JavaScript motion checks the preference itself.
 
 ## Headers
 
-Entry on narrow screens, Goal and form sheets share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
+Entry and Goal on narrow screens, and form sheets, share `ScreenHeader`: a 56px row with Cancel (a `plain` button) on the left, the title (`base`, semibold, truncated only when it doesn't fit between the sides) in the middle and an optional action or status badges on the right, with both sides' labels on the 16px inset and a border below. Entry's title is for screen readers only, and its date bar sits under the row.
 
-From 1024px of width Entry has its own header instead: one row with the day arrows, the date as the title (`3xl`, bold), the status badges, then Cancel and the submit button, at least 128px wide (`--container-submit`) and as wide as the longest of "Saving" and "Updating" with its spinner in the current language. It has no border until the page is scrolled.
+From 1024px of width Entry and Goal use `WideHeader` instead: one row with the title (`3xl`, bold; in Entry, the date between the day arrows), the status badges, then Cancel and the submit button, at least 128px wide (`--container-submit`) and as wide as its longest label with the spinner in the current language. It has no border until the page is scrolled.
 
 ## Footers
 
-Goal, and Entry on narrow screens, share `ScreenFooter`: a bar fixed at the bottom with a border above and the full-width submit button on the 16px inset, 12px from the bar's edges plus the safe area below. It is hidden while the iOS keyboard is open, and the page leaves room for its height.
+Entry and Goal on narrow screens share `ScreenFooter`: a bar fixed at the bottom with a border above and the full-width submit button on the 16px inset, 12px from the bar's edges plus the safe area below. It is hidden while the iOS keyboard is open, and the page leaves room for its height.
 
 ## Gaps
 

@@ -63,6 +63,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 ### Set a Weight Goal
 
 - In Settings the user opens "Goal" and picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
+- On wide screens a chart beside the form draws the weight so far, today's average with its status and the way to the target, and follows every change ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)).
 - The goal starts today unless the user picks an earlier start, and "End goal", at the end of the same page, ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 
 ### Receive the Daily Reminder
@@ -178,7 +179,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
-- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on Home on wide screens ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
+- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on wide screens, on Home ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)) and beside the goal form ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
 - A native mobile app.

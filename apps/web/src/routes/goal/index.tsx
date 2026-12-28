@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from "react"
+import { useMemo, useState, type ReactNode, type SubmitEvent } from "react"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
@@ -40,6 +40,7 @@ import {
 } from "@/hooks/use-goal"
 import { useDiscardGuard } from "@/hooks/use-discard-guard"
 import { useDocumentScroll } from "@/hooks/use-document-scroll"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
@@ -77,6 +78,10 @@ import { Reveal } from "@/components/reveal"
 import { ScreenFooter } from "@/components/screen-footer"
 import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
+import { WideHeader } from "@/components/wide-header"
+import { GoalChart } from "@/routes/goal/components/goal-chart"
+import { WeightAmount } from "@/routes/goal/components/weight-amount"
+import { getGoalDraft } from "@/routes/goal/lib/goal-projection"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
 
@@ -100,7 +105,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
   weeklyRateKg: "goal-rate",
 }
 
-/** Full-screen route that defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
+/** Defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
 export function GoalScreen() {
   const leavePage = useLeavePage()
   const { language, t } = useLanguage()
@@ -144,10 +149,11 @@ function GoalEditor({
 }: {
   goal: Goal | null
   minStart: GoalStartBound | null
-  /** The start reference of today; the form refetches it when the start date moves. */
+  /** Today's values, which the hints call current; the checks use the start date's. */
   startReference: GoalMetricValues
 }) {
   const { language, t } = useLanguage()
+  const isWide = useIsWideScreen()
   const units = useUnits()
   const leavePage = useLeavePage()
   const today = getTodayIsoDate()
@@ -195,6 +201,17 @@ function GoalEditor({
   const isDirty = isGoalDirty(state, initial)
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
+  const chartDraft = useMemo(
+    () =>
+      getGoalDraft({
+        saved: goal,
+        // Saving an unchanged goal keeps its stored start, which Home reads too.
+        startWeightKg: isUnchangedEdit ? goal.startWeightKg : currentWeightKg,
+        state,
+        units,
+      }),
+    [currentWeightKg, goal, isUnchangedEdit, state, units],
+  )
 
   const discardGuard = useDiscardGuard(isDirty && !isEnding)
   useUnsavedEditsFlag(isDirty)
@@ -246,231 +263,264 @@ function GoalEditor({
   return (
     <GoalPage
       cancelDisabled={isSaving}
-      footer={
-        <ScreenFooter>
-          <Button
-            busy={isSaving}
-            busyLabel={t("common.saving")}
-            className="w-full"
-            disabled={isSaving || isUnchangedEdit || isLoadingReference}
-            form="goal-form"
-            type="submit"
-          >
-            {t("common.save")}
-          </Button>
-        </ScreenFooter>
-      }
       onCancel={leave}
+      submit={
+        <Button
+          busy={isSaving}
+          busyLabel={t("common.saving")}
+          className={isWide ? "min-w-submit" : "w-full"}
+          disabled={isSaving || isUnchangedEdit || isLoadingReference}
+          form="goal-form"
+          type="submit"
+        >
+          {t("common.save")}
+        </Button>
+      }
       title={goal ? t("goal.title.edit") : t("settings.goal.set")}
     >
-      <form id="goal-form" noValidate onSubmit={handleSubmit}>
-        <fieldset className="min-w-0" disabled={isSaving}>
-          <Card
-            aria-label={t("goal.preview.label")}
-            className="py-4"
-            role="group"
+      {/* The same tree at every width, so crossing the limit keeps the fields and their focus. */}
+      <div className={cn(isWide && "grid grid-cols-goal items-start gap-x-4")}>
+        <form id="goal-form" noValidate onSubmit={handleSubmit}>
+          <fieldset
+            className={cn("min-w-0", isWide && "*:first:mt-1")}
+            disabled={isSaving}
           >
-            <div className="flex items-end justify-between gap-3">
-              <PreviewValue
-                label={startReferenceLabel(language, state.startDate, today, t)}
-                unit={units.weight}
-                value={preview.current}
-              />
-              <ArrowRight
-                aria-hidden="true"
-                className="mb-1 shrink-0 text-muted-foreground"
-                size={20}
-                weight="bold"
-              />
-              <PreviewValue
-                align="end"
-                label={t("goal.preview.target")}
-                unit={units.weight}
-                value={preview.target}
-              />
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-              {/* A non-breaking space keeps the line's height while there is nothing to show */}
-              {preview.detail ?? " "}
-            </p>
-          </Card>
+            {isWide ? null : (
+              <Card
+                aria-label={t("goal.preview.label")}
+                className="py-4"
+                role="group"
+              >
+                <div className="flex items-end justify-between gap-3">
+                  <WeightAmount
+                    label={startReferenceLabel(
+                      language,
+                      state.startDate,
+                      today,
+                      t,
+                    )}
+                    unit={units.weight}
+                    value={preview.current}
+                  />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="mb-1 shrink-0 text-muted-foreground"
+                    size={20}
+                    weight="bold"
+                  />
+                  <WeightAmount
+                    align="end"
+                    label={t("goal.preview.target")}
+                    unit={units.weight}
+                    value={preview.target}
+                  />
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+                  {/* A non-breaking space keeps the line's height while there is nothing to show */}
+                  {preview.detail ?? " "}
+                </p>
+              </Card>
+            )}
 
-          <SectionTitle id="goal-type-label">
-            {t("goal.type.label")}
-          </SectionTitle>
-          <Card className="py-3">
-            <SegmentedControl
-              aria-labelledby="goal-type-label"
-              onValueChange={(value) =>
-                setState(
-                  setGoalType(state, value as GoalType, currentWeightKg, units),
-                )
-              }
-              value={state.type}
-            >
-              {GOAL_TYPE_OPTIONS.map((option) => {
-                const Icon = GOAL_TYPE_ICONS[option.value]
-
-                return (
-                  <SegmentedControlItem
-                    className="grid justify-items-center gap-1 py-2"
-                    key={option.value}
-                    value={option.value}
-                  >
-                    <Icon aria-hidden size={20} />
-                    {t(option.label)}
-                  </SegmentedControlItem>
-                )
-              })}
-            </SegmentedControl>
-          </Card>
-
-          <SectionTitle>{t("settings.fields.field.weightKg")}</SectionTitle>
-          <Card>
-            <NumberField
-              {...numberFieldProps}
-              config={goalField("weightKg", units).input}
-              digits={state.weightDigits}
-              error={errorFor("targetWeightKg")}
-              hint={
-                maintainBandHint(language, state, currentWeightKg, t, units) ??
-                ""
-              }
-              id="goal-weight"
-              metric="weightKg"
-              onDigitsChange={(weightDigits) =>
-                setState({ ...state, weightDigits })
-              }
-            />
-            <Reveal divided open={state.type === "maintain"}>
-              <NumberField
-                {...numberFieldProps}
-                config={goalField("toleranceKg", units).input}
-                digits={state.toleranceDigits}
-                error={errorFor("toleranceKg")}
-                hint={t("goal.tolerance.hint")}
-                id="goal-tolerance"
-                onDigitsChange={(toleranceDigits) =>
-                  setState({ ...state, toleranceDigits })
+            <SectionTitle id="goal-type-label">
+              {t("goal.type.label")}
+            </SectionTitle>
+            <Card className="py-3">
+              <SegmentedControl
+                aria-labelledby="goal-type-label"
+                onValueChange={(value) =>
+                  setState(
+                    setGoalType(
+                      state,
+                      value as GoalType,
+                      todayReference.weightKg,
+                      units,
+                    ),
+                  )
                 }
-              />
-            </Reveal>
-            <Reveal divided open={state.type !== "maintain"}>
-              <FieldRow className="pb-3">
-                <FieldHeading className="min-h-control justify-center">
-                  <FieldLabel id="goal-pace-label">
-                    {t("goal.pace.label")}
-                  </FieldLabel>
-                  {/* Kept while empty, so the control doesn't move when the choice changes. */}
-                  <FieldDescription className="min-h-4">
-                    {state.paceChoice === "none" ? t("goal.pace.hint") : null}
-                  </FieldDescription>
-                </FieldHeading>
-                <SegmentedControl
-                  aria-labelledby="goal-pace-label"
-                  className="mt-1"
-                  onValueChange={(value) =>
-                    setState(setPaceChoice(state, value as GoalPaceChoice))
-                  }
-                  value={state.paceChoice}
-                >
-                  {GOAL_PACE_OPTIONS.map((option) => (
+                value={state.type}
+              >
+                {GOAL_TYPE_OPTIONS.map((option) => {
+                  const Icon = GOAL_TYPE_ICONS[option.value]
+
+                  return (
                     <SegmentedControlItem
+                      className="grid justify-items-center gap-1 py-2"
                       key={option.value}
                       value={option.value}
                     >
+                      <Icon aria-hidden size={20} />
                       {t(option.label)}
                     </SegmentedControlItem>
-                  ))}
-                </SegmentedControl>
-              </FieldRow>
-              <Reveal divided open={state.paceChoice === "deadline"}>
-                <DateField
-                  error={errorFor("deadline")}
-                  id="goal-deadline"
-                  label={t("goal.deadline.label")}
-                  onChange={(deadline) => setState({ ...state, deadline })}
-                  range="future"
-                  today={today}
-                  value={state.deadline}
-                />
-              </Reveal>
-              <Reveal divided open={state.paceChoice === "rate"}>
+                  )
+                })}
+              </SegmentedControl>
+            </Card>
+
+            <SectionTitle>{t("settings.fields.field.weightKg")}</SectionTitle>
+            <Card>
+              <NumberField
+                {...numberFieldProps}
+                config={goalField("weightKg", units).input}
+                digits={state.weightDigits}
+                error={errorFor("targetWeightKg")}
+                hint={
+                  maintainBandHint(
+                    language,
+                    state,
+                    todayReference.weightKg,
+                    t,
+                    units,
+                  ) ?? ""
+                }
+                id="goal-weight"
+                metric="weightKg"
+                onDigitsChange={(weightDigits) =>
+                  setState({ ...state, weightDigits })
+                }
+              />
+              <Reveal divided open={state.type === "maintain"}>
                 <NumberField
                   {...numberFieldProps}
-                  config={goalField("weeklyRateKg", units).input}
-                  digits={state.rateDigits}
-                  error={errorFor("weeklyRateKg")}
-                  hint={t("goal.rate.hint", { unit: units.weight })}
-                  id="goal-rate"
-                  onDigitsChange={(rateDigits) =>
-                    setState({ ...state, rateDigits })
+                  config={goalField("toleranceKg", units).input}
+                  digits={state.toleranceDigits}
+                  error={errorFor("toleranceKg")}
+                  hint={t("goal.tolerance.hint")}
+                  id="goal-tolerance"
+                  onDigitsChange={(toleranceDigits) =>
+                    setState({ ...state, toleranceDigits })
                   }
                 />
               </Reveal>
-            </Reveal>
-          </Card>
+              <Reveal divided open={state.type !== "maintain"}>
+                <FieldRow className="pb-3">
+                  <FieldHeading className="min-h-control justify-center">
+                    <FieldLabel id="goal-pace-label">
+                      {t("goal.pace.label")}
+                    </FieldLabel>
+                    {/* Kept while empty, so the control doesn't move when the choice changes. */}
+                    <FieldDescription className="min-h-4">
+                      {state.paceChoice === "none" ? t("goal.pace.hint") : null}
+                    </FieldDescription>
+                  </FieldHeading>
+                  <SegmentedControl
+                    aria-labelledby="goal-pace-label"
+                    className="mt-1"
+                    onValueChange={(value) =>
+                      setState(setPaceChoice(state, value as GoalPaceChoice))
+                    }
+                    value={state.paceChoice}
+                  >
+                    {GOAL_PACE_OPTIONS.map((option) => (
+                      <SegmentedControlItem
+                        key={option.value}
+                        value={option.value}
+                      >
+                        {t(option.label)}
+                      </SegmentedControlItem>
+                    ))}
+                  </SegmentedControl>
+                </FieldRow>
+                <Reveal divided open={state.paceChoice === "deadline"}>
+                  <DateField
+                    error={errorFor("deadline")}
+                    id="goal-deadline"
+                    label={t("goal.deadline.label")}
+                    onChange={(deadline) => setState({ ...state, deadline })}
+                    range="future"
+                    today={today}
+                    value={state.deadline}
+                  />
+                </Reveal>
+                <Reveal divided open={state.paceChoice === "rate"}>
+                  <NumberField
+                    {...numberFieldProps}
+                    config={goalField("weeklyRateKg", units).input}
+                    digits={state.rateDigits}
+                    error={errorFor("weeklyRateKg")}
+                    hint={t("goal.rate.hint", { unit: units.weight })}
+                    id="goal-rate"
+                    onDigitsChange={(rateDigits) =>
+                      setState({ ...state, rateDigits })
+                    }
+                  />
+                </Reveal>
+              </Reveal>
+            </Card>
 
-          <Card className="mt-3">
-            <DateField
-              error={errorFor("startDate")}
-              hint={startHint}
-              id="goal-start-date"
-              label={t("goal.start.label")}
-              minDate={earliestStart(minStart, goal)}
-              onChange={(startDate) => setState({ ...state, startDate })}
-              range="past"
-              today={today}
-              value={state.startDate}
-            />
-          </Card>
-
-          <SectionTitle note={t("goal.others.hint")}>
-            {t("goal.others.title")}
-          </SectionTitle>
-          <Card>
-            {secondaryTargets(units).map(({ field, goalField, key }) => (
-              <NumberField
-                {...numberFieldProps}
-                config={field.input}
-                digits={state.secondaryDigits[key]}
-                error={errorFor(goalField)}
-                hint={currentValueHint(
-                  language,
-                  field,
-                  startReference?.[key],
-                  t,
-                )}
-                id={`goal-target-${key}`}
-                key={key}
-                metric={key}
-                onDigitsChange={(digits) =>
-                  setState({
-                    ...state,
-                    secondaryDigits: {
-                      ...state.secondaryDigits,
-                      [key]: digits,
-                    },
-                  })
-                }
+            <Card className="mt-3">
+              <DateField
+                error={errorFor("startDate")}
+                hint={startHint}
+                id="goal-start-date"
+                label={t("goal.start.label")}
+                minDate={earliestStart(minStart, goal)}
+                onChange={(startDate) => setState({ ...state, startDate })}
+                range="past"
+                today={today}
+                value={state.startDate}
               />
-            ))}
-          </Card>
+            </Card>
 
-          {goal ? (
-            <div className="mt-4 flex justify-center">
-              <Button
-                disabled={!online}
-                onClick={() => setIsEndOpen(true)}
-                type="button"
-                variant="plain-danger"
+            <SectionTitle note={t("goal.others.hint")}>
+              {t("goal.others.title")}
+            </SectionTitle>
+            <Card>
+              {secondaryTargets(units).map(({ field, goalField, key }) => (
+                <NumberField
+                  {...numberFieldProps}
+                  config={field.input}
+                  digits={state.secondaryDigits[key]}
+                  error={errorFor(goalField)}
+                  hint={currentValueHint(
+                    language,
+                    field,
+                    todayReference[key],
+                    t,
+                  )}
+                  id={`goal-target-${key}`}
+                  key={key}
+                  metric={key}
+                  onDigitsChange={(digits) =>
+                    setState({
+                      ...state,
+                      secondaryDigits: {
+                        ...state.secondaryDigits,
+                        [key]: digits,
+                      },
+                    })
+                  }
+                />
+              ))}
+            </Card>
+
+            {goal ? (
+              <div
+                className={cn("mt-4 flex", isWide ? "-ml-1" : "justify-center")}
               >
-                {t("settings.goal.end")}
-              </Button>
-            </div>
-          ) : null}
-        </fieldset>
-      </form>
+                <Button
+                  disabled={!online}
+                  onClick={() => setIsEndOpen(true)}
+                  type="button"
+                  variant="plain-danger"
+                >
+                  {t("settings.goal.end")}
+                </Button>
+              </div>
+            ) : null}
+          </fieldset>
+        </form>
+        {isWide ? (
+          <div className="sticky top-below-header *:first:mt-1">
+            <SectionTitle>{t("goal.preview.label")}</SectionTitle>
+            <GoalChart
+              currentWeightKg={todayReference.weightKg}
+              draft={chartDraft}
+              today={today}
+            />
+          </div>
+        ) : null}
+      </div>
 
       <ConfirmationDialog
         cancelLabel={t("common.keepEditing")}
@@ -494,72 +544,64 @@ function GoalEditor({
   )
 }
 
-/** The page frame: a sticky header with Cancel and the title, the content and an optional fixed footer. */
+/** The page's frame: Cancel, the title and the submit button in a header and a footer, or in one row on wide screens. */
 function GoalPage({
   cancelDisabled = false,
   children,
-  footer,
   onCancel,
+  submit,
   title,
 }: {
   cancelDisabled?: boolean
   children: ReactNode
-  footer?: ReactNode
   onCancel: () => void
+  submit?: ReactNode
   title: string
 }) {
   const { t } = useLanguage()
+  const isWide = useIsWideScreen()
   const titleRef = useFocusOnMount<HTMLHeadingElement>()
+  const cancel = (
+    <Button
+      disabled={cancelDisabled}
+      onClick={onCancel}
+      type="button"
+      variant="plain"
+    >
+      {t("common.cancel")}
+    </Button>
+  )
+  const heading = (
+    <h1
+      className={cn(
+        "outline-none",
+        isWide && "text-3xl font-bold tracking-tight",
+      )}
+      ref={titleRef}
+      tabIndex={-1}
+    >
+      {title}
+    </h1>
+  )
 
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-form bg-background text-foreground">
-      <ScreenHeader
-        cancel={
-          <Button
-            disabled={cancelDisabled}
-            onClick={onCancel}
-            type="button"
-            variant="plain"
-          >
-            {t("common.cancel")}
-          </Button>
-        }
-        sticky
-        title={
-          <h1 className="outline-none" ref={titleRef} tabIndex={-1}>
-            {title}
-          </h1>
-        }
-      />
-      <main className={cn("px-gutter pt-4 pb-clear-footer", screenEnterClass)}>
+    <>
+      {isWide ? (
+        <WideHeader cancel={cancel} submit={submit} title={heading} />
+      ) : (
+        <ScreenHeader cancel={cancel} sticky title={heading} />
+      )}
+      <main
+        className={cn(
+          "px-gutter",
+          isWide ? "pb-6" : "pt-4 pb-clear-footer",
+          screenEnterClass,
+        )}
+      >
         {children}
       </main>
-      {footer}
-    </div>
-  )
-}
-
-function PreviewValue({
-  align = "start",
-  label,
-  unit,
-  value,
-}: {
-  align?: "start" | "end"
-  label: string
-  unit: string
-  value: string
-}) {
-  return (
-    <div className={cn("flex flex-col", align === "end" && "items-end")}>
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-xl font-semibold tabular-nums">
-        {value}{" "}
-        <span className="text-xs font-normal text-muted-foreground">
-          {unit}
-        </span>
-      </span>
-    </div>
+      {isWide || !submit ? null : <ScreenFooter>{submit}</ScreenFooter>}
+    </>
   )
 }
 

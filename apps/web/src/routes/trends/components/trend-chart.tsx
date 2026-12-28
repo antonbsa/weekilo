@@ -5,21 +5,28 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import {
+  ChartGrid,
+  DayDots,
+  LineChartLegend,
+  WeeklyLine,
+} from "@/components/chart-marks"
 import { useHoldToInspect } from "@/hooks/use-hold-to-inspect"
 import { useLanguage } from "@/hooks/use-language"
-import { formatAxisDate, formatRowDate } from "@/lib/date-format"
-import { addDays, daysBetween } from "@domain/date"
+import { formatRowDate } from "@/lib/date-format"
+import { daysBetween } from "@domain/date"
 import { getWeekRange } from "@domain/week-range"
 import type { GoalLineSegment } from "@/lib/goal-line"
 import { formatFixed } from "@/lib/number-format"
 import { useElementWidth } from "@/hooks/use-element-width"
 import { useChartMotion } from "@/hooks/use-chart-motion"
+import { blendFrames, getChartFrame, getDaySpan } from "@/lib/chart-frame"
 import {
-  blendFrames,
-  getChartFrame,
-  getDaySpan,
-  type ChartMark,
-} from "@/lib/chart-frame"
+  DENSE_POINTS,
+  getNearestPoint,
+  getPlot,
+  MAX_WEEKLY_DOTS,
+} from "@/lib/chart-plot"
 import {
   formatPeriodAverage,
   getYAxis,
@@ -30,12 +37,8 @@ import {
 
 const HEIGHT = 240
 const MARGIN = { bottom: 26, left: 40, right: 8, top: 10 }
-// Keeps edge dots from being clipped by the plot area.
-const PLOT_PAD = 6
+const PAD = 6
 const FALLBACK_WIDTH = 326
-const LONG_RANGE_DAYS = 200
-const MAX_WEEKLY_DOTS = 20
-const DENSE_POINTS = 120
 
 type TrendChartProps = {
   average: number | null
@@ -80,18 +83,12 @@ export function TrendChart({
     ),
   ])
   const span = Math.max(1, daysBetween(start, end))
-  const plotLeft = MARGIN.left + PLOT_PAD
-  const plotRight = width - MARGIN.right - PLOT_PAD
-  const plotX = (fraction: number) =>
-    plotLeft + fraction * (plotRight - plotLeft)
-  const plotY = (fraction: number) =>
-    HEIGHT -
-    MARGIN.bottom -
-    PLOT_PAD -
-    fraction * (HEIGHT - MARGIN.bottom - MARGIN.top - 2 * PLOT_PAD)
-  const x = (offset: number) => plotX(offset / span)
-  const y = (value: number) => plotY((value - axis.min) / (axis.max - axis.min))
-  const pointX = (point: MetricPoint) => x(daysBetween(start, point.date))
+  const box = { height: HEIGHT, margin: MARGIN, pad: PAD, width }
+  const plot = getPlot(box)
+  const y = (value: number) =>
+    plot.y((value - axis.min) / (axis.max - axis.min))
+  const pointX = (point: MetricPoint) =>
+    plot.x(daysBetween(start, point.date) / span)
   const frame = useChartMotion(
     getChartFrame({
       axis,
@@ -105,10 +102,6 @@ export function TrendChart({
     view,
     blendFrames,
   )
-  const toPolyline = (marks: ChartMark[]) =>
-    marks.map((mark) => `${plotX(mark.x)},${plotY(mark.y)}`).join(" ")
-  const tickDecimals = axis.step < 1 ? 1 : 0
-  const long = span > LONG_RANGE_DAYS
   // Resolved by date so a refetch never leaves a stale point selected; a new view starts with none.
   const selected =
     selection?.view === view
@@ -124,18 +117,9 @@ export function TrendChart({
   function select(event: ReactPointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect()
     const pointerX = (event.clientX - rect.left) * (width / rect.width)
-    let nearest = points[0]!
+    const nearest = getNearestPoint(points, pointX, pointerX)
 
-    for (const point of points) {
-      if (
-        Math.abs(pointX(point) - pointerX) <
-        Math.abs(pointX(nearest) - pointerX)
-      ) {
-        nearest = point
-      }
-    }
-
-    setSelection({ date: nearest.date, view })
+    setSelection(nearest && { date: nearest.date, view })
   }
 
   return (
@@ -204,43 +188,13 @@ export function TrendChart({
 
           {/* Keyed so the new grid and labels fade in while the marks move. */}
           <g className="duration-200 animate-in fade-in-0" key={view}>
-            {axis.ticks.map((tick) => (
-              <g key={tick}>
-                <line
-                  className="stroke-border"
-                  x1={MARGIN.left}
-                  x2={width - MARGIN.right}
-                  y1={y(tick)}
-                  y2={y(tick)}
-                />
-                <text
-                  className="fill-muted-foreground text-xs tabular-nums"
-                  textAnchor="end"
-                  x={MARGIN.left - 6}
-                  y={y(tick) + 4}
-                >
-                  {formatFixed(language, tick, tickDecimals)}
-                </text>
-              </g>
-            ))}
-
-            {[0, 1 / 3, 2 / 3, 1].map((fraction, index) => {
-              const offset = Math.round(span * fraction)
-
-              return (
-                <text
-                  className="fill-muted-foreground text-xs tabular-nums"
-                  key={fraction}
-                  textAnchor={
-                    index === 0 ? "start" : index === 3 ? "end" : "middle"
-                  }
-                  x={x(offset)}
-                  y={HEIGHT - 6}
-                >
-                  {formatAxisDate(language, addDays(start, offset), long)}
-                </text>
-              )
-            })}
+            <ChartGrid
+              axis={axis}
+              box={box}
+              dateCount={4}
+              end={end}
+              start={start}
+            />
           </g>
 
           <g clipPath={`url(#${clipId})`}>
@@ -251,52 +205,22 @@ export function TrendChart({
                 fill="none"
                 key={goal.id}
                 opacity={goal.opacity}
-                points={toPolyline(goal.marks)}
+                points={plot.toPolyline(goal.marks)}
                 strokeDasharray="6 4"
                 strokeWidth={1.5}
               />
             ))}
 
-            {frame.dots.map((dot) => (
-              <circle
-                cx={plotX(dot.x)}
-                cy={plotY(dot.y)}
-                className={
-                  dot.pending
-                    ? "fill-transparent stroke-muted-foreground"
-                    : "fill-muted-foreground"
-                }
-                data-pending={dot.pending ? "" : undefined}
-                key={dot.key}
-                opacity={0.75 * dot.opacity}
-                r={points.length > DENSE_POINTS ? 1.6 : 2.6}
-                strokeWidth={dot.pending ? 1.5 : undefined}
-              />
-            ))}
-
-            <polyline
-              className="stroke-primary"
-              data-testid="weekly-line"
-              fill="none"
-              points={toPolyline(frame.line)}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
+            <DayDots
+              dots={frame.dots}
+              isDense={points.length > DENSE_POINTS}
+              plot={plot}
             />
-
-            {weeks.length <= MAX_WEEKLY_DOTS
-              ? frame.line.map((week) => (
-                  <circle
-                    cx={plotX(week.x)}
-                    cy={plotY(week.y)}
-                    className="fill-primary stroke-card"
-                    key={week.key}
-                    opacity={week.opacity}
-                    r={3.8}
-                    strokeWidth={2}
-                  />
-                ))
-              : null}
+            <WeeklyLine
+              dots={weeks.length <= MAX_WEEKLY_DOTS ? frame.line : []}
+              marks={frame.line}
+              plot={plot}
+            />
           </g>
 
           {selected ? (
@@ -330,22 +254,7 @@ export function TrendChart({
         </svg>
       </div>
 
-      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-        <span>
-          <i className="mr-2 inline-block size-2 rounded-full bg-muted-foreground align-middle" />
-          {t("trends.legend.day")}
-        </span>
-        <span>
-          <i className="mr-2 inline-block h-1 w-4 rounded-sm bg-primary align-middle" />
-          {t("trends.legend.weekly")}
-        </span>
-        {goalLine.length > 0 ? (
-          <span>
-            <i className="mr-2 inline-block w-4 border-t-2 border-dashed border-goal align-middle" />
-            {t("trends.legend.goal")}
-          </span>
-        ) : null}
-      </div>
+      <LineChartLegend hasGoal={goalLine.length > 0} />
     </>
   )
 }

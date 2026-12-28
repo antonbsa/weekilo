@@ -1,5 +1,6 @@
 import type { Goal, GoalStatusKind } from "@contracts/goals"
 import { goalDirection, goalMetricOf } from "@domain/goal"
+import type { MessageKey } from "@domain/messages"
 import type { VariationChip, WeeklyMetric } from "@/lib/dashboard-summary"
 
 export type GoalTone = "neutral" | "toward" | "away"
@@ -53,7 +54,20 @@ const STATUS_TONE: Record<GoalStatusKind, GoalTone> = {
   reached: "toward",
 }
 
-/** Tone of a goal status on the Home overview card. */
+/** Tone of a goal status. */
 export function getStatusTone(status: GoalStatusKind): GoalTone {
   return STATUS_TONE[status]
+}
+
+/** What each goal status is called; none while only the distance is known. */
+export const GOAL_STATUS_LABEL_KEY: Partial<
+  Record<GoalStatusKind, MessageKey>
+> = {
+  ahead: "overview.status.ahead",
+  behind: "overview.status.behind",
+  deadline_passed: "overview.status.deadline_passed",
+  in_band: "overview.status.in_band",
+  on_pace: "overview.status.on_pace",
+  out_of_band: "overview.status.out_of_band",
+  reached: "overview.status.reached",
 }

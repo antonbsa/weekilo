@@ -10,11 +10,13 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
 - On a computer or a tablet in landscape, the charts of weight, body fat, muscle, waist, sleep, mood and energy on Home are taller, so you can see how they change without opening each one.
 - On a computer or a tablet in landscape, logging a day keeps the sidebar and shows the form in two columns, with Cancel and Save at the top beside the date, so a whole day fits in the window with little or no scrolling.
+- On a computer or a tablet in landscape, the goal form keeps the sidebar and shows a chart beside it: your weight so far, today's average with its status, and the way to the target, redrawn as you change the target, the deadline or the pace. Point at a day to read its weight.
 - The goal page's address is now `/goal`. A bookmark of the old address, `/meta`, shows "Page not found".
 - When the app breaks, it now reports the type of error, the place in the code and the screen, so it can be fixed. The report never includes what you log or whose account it was, and the privacy policy says so.
 
 ### Fixed
 
+- When a goal started on an earlier day, the "current" values in its form are today's, not the ones from the day it started, and choosing Maintain fills in today's weight.
 - A setting you change while an earlier one is still syncing is no longer lost when the earlier one is refused.
 - A Maintain goal no longer suggests another type when your weight is exactly at the edge of its range.
 - When a goal can't be saved because of your current weight, the message shows it in pounds if you use pounds.

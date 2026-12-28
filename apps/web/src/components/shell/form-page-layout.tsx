@@ -5,8 +5,8 @@ import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { scrollDocumentToTop } from "@/lib/scroll"
 import { cn } from "@/lib/utils"
 
-/** Entry's frame: the phone's column, or the sidebar and a wide column from 1024px. The document scrolls in both. */
-export function EntryLayout() {
+/** The frame of a page that is a long form: the phone's column, or the sidebar and a wide column from 1024px. The document scrolls in both. */
+export function FormPageLayout() {
   const isWide = useIsWideScreen()
 
   return (

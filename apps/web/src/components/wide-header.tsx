@@ -1,19 +1,19 @@
 import type { ReactNode } from "react"
 
-import { useIsScrolled } from "@/routes/registration/hooks/use-is-scrolled"
+import { useIsScrolled } from "@/hooks/use-is-scrolled"
 import { cn } from "@/lib/utils"
 
-/** Entry's header on wide screens: one row with the date, the status badges and both actions, in place of a footer. */
-export function EntryHeader({
+/** The header of a form page on wide screens: one row with the title, status badges and both actions, in place of a footer. */
+export function WideHeader({
   badges,
   cancel,
-  dateBar,
   submit,
+  title,
 }: {
-  badges: ReactNode
+  badges?: ReactNode
   cancel: ReactNode
-  dateBar: ReactNode
-  submit: ReactNode
+  submit?: ReactNode
+  title: ReactNode
 }) {
   const isScrolled = useIsScrolled()
 
@@ -25,7 +25,7 @@ export function EntryHeader({
       )}
     >
       <div className="flex items-center gap-2 pt-2 pb-3">
-        {dateBar}
+        {title}
         <div className="flex min-w-0 flex-1 items-center gap-2">{badges}</div>
         {cancel}
         {submit}

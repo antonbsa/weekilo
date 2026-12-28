@@ -1,6 +1,7 @@
 import { memo } from "react"
 
 import { addDays } from "@domain/date"
+import { DayMark } from "@/components/chart-marks"
 import { useChartMotion } from "@/hooks/use-chart-motion"
 import { useLanguage } from "@/hooks/use-language"
 import { formatMonthYear, formatWeekRange } from "@/lib/date-format"
@@ -11,7 +12,7 @@ import {
   type EventMetric,
 } from "@/lib/event-bars"
 import { getEventTones, SEGMENT_GAP, segmentPath } from "@/lib/event-tones"
-import { DayMark, WeekBands } from "@/routes/home/components/track-marks"
+import { WeekBands } from "@/routes/home/components/track-marks"
 import { dayCenter, dayStart, type TimeAxis } from "@/routes/home/lib/time-axis"
 import {
   blendPlots,

@@ -12,14 +12,18 @@ import { daysBetween } from "@domain/date"
 import type { Language } from "@contracts/auth"
 import type { Goal, GoalMetric, GoalStatusKind } from "@contracts/goals"
 import { formatDayMonth } from "@/lib/date-format"
-import { getStatusTone, type GoalTone } from "@/lib/goal-tone"
+import {
+  GOAL_STATUS_LABEL_KEY,
+  getStatusTone,
+  type GoalTone,
+} from "@/lib/goal-tone"
 import {
   METRIC_CATALOG,
   withAccountUnits,
   type CatalogEntry,
   type CatalogMetricKey,
 } from "@/lib/metric-catalog"
-import { translatorFor, type MessageKey } from "@domain/messages"
+import { translatorFor } from "@domain/messages"
 import { formatOneDecimal } from "@/lib/number-format"
 import { METRIC_UNITS, toDisplayValue, type Units } from "@/lib/units"
 
@@ -116,16 +120,6 @@ export const OVERVIEW_CATALOG_KEYS: Record<GoalMetric, CatalogMetricKey> = {
   bodyFat: "bodyFatPercentage",
   muscle: "musclePercentage",
   waist: "waistCm",
-}
-
-const STATUS_LABEL_KEY: Partial<Record<GoalStatusKind, MessageKey>> = {
-  ahead: "overview.status.ahead",
-  behind: "overview.status.behind",
-  deadline_passed: "overview.status.deadline_passed",
-  in_band: "overview.status.in_band",
-  on_pace: "overview.status.on_pace",
-  out_of_band: "overview.status.out_of_band",
-  reached: "overview.status.reached",
 }
 
 const PACE_STATUSES: readonly GoalStatusKind[] = ["ahead", "on_pace", "behind"]
@@ -328,7 +322,7 @@ function buildRow(
   const show: ShowValue = (value) =>
     formatOneDecimal(language, toDisplayValue(key, value, units))
   const t = translatorFor(language)
-  const labelKey = status ? STATUS_LABEL_KEY[status] : undefined
+  const labelKey = status ? GOAL_STATUS_LABEL_KEY[status] : undefined
   const track =
     goal && status && target !== null && current !== null
       ? buildTrack(

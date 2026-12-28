@@ -7,7 +7,7 @@ import { RouterProvider } from "react-router/dom"
 
 import { AuthGate } from "@/components/shell/auth-gate"
 import { CrashScreen } from "@/components/shell/crash-screen"
-import { EntryLayout } from "@/components/shell/entry-layout"
+import { FormPageLayout } from "@/components/shell/form-page-layout"
 import { TabLayout } from "@/components/shell/tab-layout"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { GoalScreen } from "@/routes/goal"
@@ -61,10 +61,10 @@ const router = createBrowserRouter(
             element={<WaterContainersScreen />}
           />
         </Route>
-        <Route element={<EntryLayout />}>
+        <Route element={<FormPageLayout />}>
           <Route path="entry" element={<RegistrationScreen />} />
+          <Route path="goal" element={<GoalScreen />} />
         </Route>
-        <Route path="goal" element={<GoalScreen />} />
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
