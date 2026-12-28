@@ -24,5 +24,5 @@ Recent changes met both. Counting event metrics in days ([ADR 0073](0073-count-e
 
 - Dropping a field takes two releases, and the first leaves an unused field in the contract.
 - Raising the version empties the stored cache, so the first open after that deploy needs the network. Pending changes are safe: the queues are stored apart from the cache.
-- No check catches a missed bump; review does, with the [pattern register](../architecture/patterns.md).
+- `tests/web/persisted-shapes.test.ts` fails when a persisted shape changes under the same version. A field dropped too early for an open tab is left to review, with the [pattern register](../architecture/patterns.md).
 - Alternative not taken: a versioned API. The web is the client these responses serve, and one release of overlap is enough for it.
