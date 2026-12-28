@@ -137,10 +137,6 @@ describe("getGoalDraft", () => {
       "a deadline on the start",
       { deadline: TODAY, paceChoice: "deadline" as const },
     ],
-    [
-      "a pace typed before Maintain was chosen",
-      { rateDigits: "050", type: "maintain" as const },
-    ],
   ])("counts %s as no pace", (_, overrides) => {
     expect(draftOf(overrides).goal).toMatchObject({
       deadline: null,

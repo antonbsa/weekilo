@@ -46,6 +46,7 @@ import { daysBetween } from "@domain/date"
 import { WayLine } from "@/routes/goal/components/way-line"
 import { WeightAmount } from "@/routes/goal/components/weight-amount"
 import { useSettled } from "@/routes/goal/hooks/use-settled"
+import { startReferenceLabel } from "@/routes/goal/lib/goal-preview"
 import {
   BAND_BOTTOM_ID,
   BAND_TOP_ID,
@@ -112,9 +113,7 @@ export function GoalChart({
       <div className="flex items-start justify-between gap-4">
         {hasStart ? (
           <WeightAmount
-            label={t("goal.preview.on", {
-              date: formatDayMonth(language, settled.startDate),
-            })}
+            label={startReferenceLabel(language, settled.startDate, today, t)}
             unit={units.weight}
             value={show(settled.startWeightKg)}
           />
@@ -243,7 +242,8 @@ function GoalPlot({
   const todayX = todayMark ? plot.x(todayMark.x) : dayX(today)
   const lineOf = (id: string) => frame.goals.find((goal) => goal.id === id)
   const path = lineOf(DRAFT_GOAL_ID)
-  const target = deadline === null ? undefined : path?.marks.at(-1)
+  // Not the last mark: past the deadline, the line goes on to today.
+  const target = path?.marks.find(({ key }) => key === deadline)
   const bandTop = lineOf(BAND_TOP_ID)
   const bandBottom = lineOf(BAND_BOTTOM_ID)
   const baseline = HEIGHT - MARGIN.bottom
@@ -375,6 +375,7 @@ function GoalPlot({
             className="fill-primary stroke-card"
             cx={todayX}
             cy={plot.y(todayMark.y)}
+            data-testid="current-weight"
             r={7}
             strokeWidth={3}
           />
@@ -384,6 +385,7 @@ function GoalPlot({
             className="fill-card stroke-goal"
             cx={plot.x(target.x)}
             cy={plot.y(target.y)}
+            data-testid="goal-target"
             r={6}
             strokeWidth={2.5}
           />

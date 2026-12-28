@@ -5,6 +5,8 @@ import {
   effectiveDeadline,
   goalMetricStatus,
   maintainRange,
+  sevenDayAverage,
+  validateGoalAgainstStart,
 } from "@domain/goal"
 import { isWithinMeasurementLimit } from "@domain/measurement"
 import { getWeekRange } from "@domain/week-range"
@@ -68,50 +70,50 @@ export function getGoalDraft({
     target === null ||
     startWeightKg === null ||
     // Half-typed: "72" reads as 7.2 until the last digit.
-    !isWithinMeasurementLimit("weightKg", target) ||
-    (type === "lose" && target >= startWeightKg) ||
-    (type === "gain" && target <= startWeightKg)
+    !isWithinMeasurementLimit("weightKg", target)
   ) {
     return draft
   }
 
   const hasDeadline =
-    type !== "maintain" &&
-    state.paceChoice === "deadline" &&
-    state.deadline > startDate
-  const hasRate = type !== "maintain" && state.paceChoice === "rate"
-
-  return {
-    ...draft,
-    goal: {
-      deadline: hasDeadline ? state.deadline : null,
-      endDate: null,
-      id: DRAFT_GOAL_ID,
-      startBodyFatPercentage: null,
-      startDate,
-      startMusclePercentage: null,
-      startWaistCm: null,
-      startWeightKg,
-      targetBodyFatPercentage: null,
-      targetMusclePercentage: null,
-      targetWaistCm: null,
-      targetWeightKg: target,
-      toleranceKg:
-        type === "maintain"
-          ? goalField("toleranceKg", units).stored(
-              state.toleranceDigits,
-              saved?.toleranceKg,
-            ) || null
-          : null,
-      type,
-      weeklyRateKg: hasRate
+    state.paceChoice === "deadline" && state.deadline > startDate
+  const goal: Goal = {
+    deadline: hasDeadline ? state.deadline : null,
+    endDate: null,
+    id: DRAFT_GOAL_ID,
+    startBodyFatPercentage: null,
+    startDate,
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startWeightKg,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    targetWeightKg: target,
+    toleranceKg:
+      type === "maintain"
+        ? goalField("toleranceKg", units).stored(
+            state.toleranceDigits,
+            saved?.toleranceKg,
+          ) || null
+        : null,
+    type,
+    weeklyRateKg:
+      state.paceChoice === "rate"
         ? goalField("weeklyRateKg", units).stored(
             state.rateDigits,
             saved?.weeklyRateKg,
           ) || null
         : null,
-    },
   }
+  const start = {
+    bodyFatPercentage: null,
+    musclePercentage: null,
+    waistCm: null,
+    weightKg: startWeightKg,
+  }
+
+  return validateGoalAgainstStart(goal, start).ok ? { ...draft, goal } : draft
 }
 
 /** The weight so far and the way to the target; values are in the account's units, except `Kg` ones. */
@@ -169,10 +171,14 @@ export function getGoalProjection({
     ...week,
     average: toShown(week.average),
   }))
-  // The same 7 days as `sevenDayAverage`; without a weight in them the reference is an older one, not today's.
-  const hasAverage = stored.some(
-    ({ date, pending }) => !pending && date >= addDays(today, -6),
-  )
+  // Without it the reference is an older weight, not today's.
+  const hasAverage =
+    sevenDayAverage(
+      stored
+        .filter(({ pending }) => !pending)
+        .map(({ date, value }) => ({ date, weightKg: value })),
+      today,
+    ).weightKg !== null
   const { weekStartDate } = getWeekRange(today)
   // The goal is measured by the 7-day average, so it replaces the week still running.
   const weeks =

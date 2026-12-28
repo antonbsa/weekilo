@@ -441,6 +441,22 @@ test("Maintain compares its range with today's weight when the goal started earl
   ).toBeVisible()
 })
 
+test("choosing Maintain fills in today's weight when the goal started earlier", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: { ...ACTIVE_GOAL, startWeightKg: 83 } })
+  await page.goto("/goal")
+  // The start date's weight is in, so it could be the one filled in.
+  await expect(page.getByRole("group", { name: "Goal summary" })).toContainText(
+    "83.0",
+  )
+
+  await form(page).getByRole("radio", { name: "Maintain" }).click()
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("80.0")
+  await form(page).getByLabel("Tolerance").pressSequentially("10")
+  await expect(form(page).getByText("outside the range")).toHaveCount(0)
+})
+
 test("a chosen deadline left empty is flagged on its row", async ({ page }) => {
   const mock = await mockGoalApi(page)
 

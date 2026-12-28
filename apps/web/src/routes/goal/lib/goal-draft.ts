@@ -98,7 +98,7 @@ export function goalToForm(
 
 /**
  * Maintain has no pace, so choosing it clears the pace and sets the target to the current weight when there is one; leaving it drops the tolerance, which only Maintain uses.
- * @param currentWeightKg the start reference at the form's start date
+ * @param currentWeightKg today's start reference, whatever the form's start date
  */
 export function setGoalType(
   state: GoalFormState,

@@ -67,7 +67,13 @@ async function mockGoal(
   {
     goal = GOAL,
     points = POINTS,
-  }: { goal?: Goal | null; points?: TrendPoint[] } = {},
+    weightAtStart = 80,
+  }: {
+    goal?: Goal | null
+    points?: TrendPoint[]
+    /** What the records say now, which can differ from the weight the goal stored. */
+    weightAtStart?: number
+  } = {},
 ) {
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
   await page.route("**/api/auth/session", (route) =>
@@ -83,7 +89,9 @@ async function mockGoal(
         bodyFatPercentage: 22,
         musclePercentage: null,
         waistCm: 90,
-        weightKg: route.request().url().includes("startDate") ? 80 : 77.2,
+        weightKg: route.request().url().includes("startDate")
+          ? weightAtStart
+          : 77.2,
       },
     }),
   )
@@ -128,6 +136,7 @@ test("the form sits beside its chart, with the sidebar and both actions in the h
 
   for (const size of [WIDE, WIDER]) {
     await page.setViewportSize(size)
+    await animationsEnd(page.locator("body"))
     await expect
       .poll(async () => {
         const plot = await box(chart(page))
@@ -174,6 +183,41 @@ test("the summary compares the start, today's average and the target", async ({
   await expect(summary(page).getByTestId("way-left")).toBeVisible()
 })
 
+test("a goal left as saved keeps its stored start, as Home does", async ({
+  page,
+}) => {
+  await mockGoal(page, { weightAtStart: 83 })
+  await page.setViewportSize(WIDER)
+  await page.goto("/goal")
+
+  // Once the start date's weight is in, a changed target starts from it.
+  await weight(page).press("End")
+  await weight(page).press("Backspace")
+  await weight(page).pressSequentially("5")
+  await expect(summary(page)).toContainText("On 04/1383.0 kg")
+
+  await weight(page).press("Backspace")
+  await weight(page).pressSequentially("0")
+  await expect(summary(page)).toContainText("On 04/1380.0 kg")
+  await expect(
+    summary(page).locator('[data-slot="overview-status"]'),
+  ).toHaveText("Behind")
+})
+
+test("a passed deadline keeps the target's ring on its own day", async ({
+  page,
+}) => {
+  await mockGoal(page, { goal: { ...GOAL, deadline: "2026-06-01" } })
+  await page.goto("/goal")
+  await expect(summary(page)).toContainText("Deadline passed")
+  await animationsEnd(page.locator("body"))
+
+  const ring = await box(chart(page).getByTestId("goal-target"))
+  const current = await box(chart(page).getByTestId("current-weight"))
+
+  expect(ring.x + ring.width).toBeLessThan(current.x)
+})
+
 test("a saved goal is drawn before the weight of its start date loads", async ({
   page,
 }) => {
@@ -191,6 +235,7 @@ test("the chart follows the form, but not a target still being typed", async ({
   page,
 }) => {
   await mockGoal(page, { goal: null })
+  await page.setViewportSize(WIDER)
   await page.goto("/goal")
   await expect(chart(page)).toBeVisible()
 
@@ -204,15 +249,15 @@ test("the chart follows the form, but not a target still being typed", async ({
   await expect(summary(page)).toContainText("Target72.0 kg")
   await expect(goalLine).toHaveCount(1)
   await expect(wayLeft).toBeVisible()
-  // On its first day a goal has no pace to be judged by.
-  await expect(
-    summary(page).locator('[data-slot="overview-status"]'),
-  ).toHaveCount(0)
-
   await form(page).getByRole("radio", { exact: true, name: "Pace" }).click()
   await form(page).getByLabel("Weekly pace").pressSequentially("100")
   // 5.2 kg at 1 kg a week: 37 days
   await expect(summary(page)).toContainText("Target by 07/19")
+  // On its first day a goal isn't judged, and its start is the current weight.
+  await expect(
+    summary(page).locator('[data-slot="overview-status"]'),
+  ).toHaveCount(0)
+  await expect(summary(page)).not.toContainText("On 06/12")
 
   await weight(page).press("End")
   await weight(page).press("Backspace")
@@ -230,12 +275,14 @@ test("Maintain draws its range", async ({ page }) => {
       type: "maintain",
     },
   })
+  await page.setViewportSize(WIDER)
   await page.goto("/goal")
 
   await expect(chart(page).getByTestId("goal-band")).toBeVisible()
   await expect(summary(page)).toContainText("Target ± 1.077.0 kg")
   await expect(summary(page)).toContainText("In range")
   await expect(summary(page).getByTestId("way-left")).toHaveCount(0)
+  await expect(summary(page)).not.toContainText("On 04/13")
 })
 
 test("pointing at the chart reads a day, and leaving it clears the reading", async ({
@@ -270,6 +317,7 @@ test("the header and the chart stay in view while the form scrolls", async ({
   await mockGoal(page)
   await page.goto("/goal")
   await expect(chart(page)).toBeVisible()
+  await animationsEnd(page.locator("body"))
 
   const before = await box(chart(page))
 

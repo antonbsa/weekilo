@@ -105,7 +105,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
   weeklyRateKg: "goal-rate",
 }
 
-/** Full-screen route that defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
+/** Defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
 export function GoalScreen() {
   const leavePage = useLeavePage()
   const { language, t } = useLanguage()
@@ -205,11 +205,12 @@ function GoalEditor({
     () =>
       getGoalDraft({
         saved: goal,
-        startWeightKg: currentWeightKg,
+        // Saving an unchanged goal keeps its stored start, which Home reads too.
+        startWeightKg: isUnchangedEdit ? goal.startWeightKg : currentWeightKg,
         state,
         units,
       }),
-    [currentWeightKg, goal, state, units],
+    [currentWeightKg, goal, isUnchangedEdit, state, units],
   )
 
   const discardGuard = useDiscardGuard(isDirty && !isEnding)
@@ -332,7 +333,7 @@ function GoalEditor({
                     setGoalType(
                       state,
                       value as GoalType,
-                      currentWeightKg,
+                      todayReference.weightKg,
                       units,
                     ),
                   )
