@@ -6,6 +6,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { animationsEnd } from "./waits"
 
 test.use({
   hasTouch: true,
@@ -77,7 +78,7 @@ test("Entry, Goal and a form sheet share one header", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: "Height" })
 
   // Let the opening slide finish before measuring.
-  await page.waitForTimeout(400)
+  await animationsEnd(sheet)
   const sheetCancel = await cancelLook(sheet.locator("header"))
   const sheetTitle = await titleLook(
     sheet.getByRole("heading", { name: "Height" }),

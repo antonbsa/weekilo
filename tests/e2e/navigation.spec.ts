@@ -6,6 +6,7 @@ import {
   test,
   noEventDays,
 } from "./fixtures"
+import { cacheStored } from "./waits"
 import { expectEntryLoaded } from "./open-entry"
 
 const THEME_STORAGE_KEY = "weekilo-theme"
@@ -334,7 +335,7 @@ test("a screen that breaks shows a translated message, and Reload recovers it", 
   ).toBeVisible()
   await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
   // The broken data is written to the device a moment after it arrives, and must not break the reload too.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   await page.unroute("**/api/dashboard/weekly", breakHome)
   await page.getByRole("button", { name: "Reload" }).click()
 
@@ -355,8 +356,7 @@ test("Reload on a broken screen keeps the stored data without a network", async 
   const reload = page.getByRole("button", { name: "Reload" })
 
   await expect(reload).toBeVisible()
-  // The data is written to the device a moment after it arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
   await page.route("**/api/**", (route) => route.abort("internetdisconnected"))

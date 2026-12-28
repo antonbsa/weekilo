@@ -11,6 +11,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { letTimePass } from "./waits"
 
 // Fixed with page.clock, so the deadline is a day of the next month
 const NOW = new Date(2026, 5, 12, 12)
@@ -721,7 +722,7 @@ test.describe("when a new deploy takes over", () => {
       await deploy(page)
 
       // A reload takes a moment to show, so give a wrong one the time to happen.
-      await page.waitForTimeout(1000)
+      await letTimePass(page, 1000)
       await expect(oldDocument(page)).toHaveCount(1)
       await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
 
