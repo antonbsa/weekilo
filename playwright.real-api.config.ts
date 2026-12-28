@@ -24,6 +24,7 @@ export default defineConfig({
   reporter: process.env.CI
     ? [
         ["list"],
+        ["github"],
         ["html", { open: "never", outputFolder: "playwright-report/real-api" }],
       ]
     : localReporter,

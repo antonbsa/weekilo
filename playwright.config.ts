@@ -16,13 +16,13 @@ const localReporter = process.stdout.isTTY ? "list" : "dot"
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
-  // One CI retry absorbs runner-speed flakes; the report still lists them as flaky.
+  // One CI retry absorbs runner-speed flakes; `github` names each one on the pull request.
   retries: process.env.CI ? 1 : 0,
   // A worker and its Chromium saturate about two cores, so a 4 vCPU runner gains nothing past 2 workers; shards scale instead.
   workers: process.env.CI ? 2 : undefined,
-  // CI uploads the HTML report as an artifact when E2E fails.
+  // CI uploads the HTML report as an artifact.
   reporter: process.env.CI
-    ? [["list"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["html", { open: "never" }]]
     : localReporter,
   webServer: {
     // Each test opens a cold browser context, which loads ~86 unbundled modules from `vite serve` but 3 files from the build.
