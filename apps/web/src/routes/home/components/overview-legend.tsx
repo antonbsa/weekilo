@@ -21,11 +21,8 @@ import {
   type OverviewLegend,
   type OverviewRow,
 } from "@/routes/home/lib/overview"
-import {
-  StatusPill,
-  TrackBar,
-  TrackEnds,
-} from "@/routes/home/components/overview-track"
+import { TrackBar, TrackEnds } from "@/routes/home/components/overview-track"
+import { StatusPill } from "@/components/goal-status-pill"
 import { IconButton } from "@/components/ui/icon-button"
 
 type LegendStatus = Extract<

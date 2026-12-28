@@ -25,11 +25,10 @@ import {
 import { OverviewLegendDialog } from "@/routes/home/components/overview-legend"
 import {
   PaceGauge,
-  StatusIcon,
-  StatusPill,
   TrackBar,
   TrackEnds,
 } from "@/routes/home/components/overview-track"
+import { StatusIcon, StatusPill } from "@/components/goal-status-pill"
 import { toneTextClass } from "@/components/tone-class"
 import { SectionTitle } from "@/components/section-title"
 

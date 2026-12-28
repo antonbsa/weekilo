@@ -25,7 +25,7 @@ import { Card } from "@/components/ui/card"
 import { ScreenFooter } from "@/components/screen-footer"
 import { screenEnterClass } from "@/components/shell/screen-enter-class"
 import { ScreenHeader } from "@/components/screen-header"
-import { EntryHeader } from "@/routes/registration/components/entry-header"
+import { WideHeader } from "@/components/wide-header"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/busy-button"
@@ -627,11 +627,11 @@ export function RegistrationScreen() {
   return (
     <>
       {isWide ? (
-        <EntryHeader
+        <WideHeader
           badges={statusBadges}
           cancel={cancelButton}
-          dateBar={dateBar}
           submit={submitButton}
+          title={dateBar}
         />
       ) : (
         <ScreenHeader
