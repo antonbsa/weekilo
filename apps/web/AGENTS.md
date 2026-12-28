@@ -6,9 +6,8 @@ The React app in `apps/web/src`. Text and formatting follow ADR 0056. Before UI 
 
 - All user-visible text goes through `t()` from `useLanguage()`, including `aria-label`, `placeholder`, `title` and toasts. Lint refuses a literal in JSX; one in a toast, a returned string or a prop lint doesn't list passes every check and tests that run in the same language, then shows up untranslated for another account.
 - A new string is born in `en.json` and gets the same key in `pt-BR.json` and `es.json` in the same change, with the same `{param}` names. Plurals are `<key>_one` and `<key>_other`, asked for as `<key>` with a numeric `count`.
-- Numbers and dates come from `lib/number-format.ts` and `lib/date-format.ts`, which take the language first. Lint refuses `toFixed`, `toLocaleString` and a formatter built elsewhere; hand-written month or weekday names pass it and format for one locale only.
+- Numbers and dates come from `apps/web/src/lib/number-format.ts` and `apps/web/src/lib/date-format.ts`, which take the language first. Lint refuses `toFixed`, `toLocaleString` and a formatter built elsewhere; hand-written month or weekday names pass it and format for one locale only.
 - An API error is shown through `formatApiErrorMessage(language, error)`, never by its `message`. A new `ErrorCode` needs `error.<CODE>.message` and `error.<CODE>.action` in all three catalogs.
-- Feedback the user must see after leaving the screen goes in the `useMutation` options, not in the callbacks of `mutate(input, { onError })`: TanStack Query skips those once the component unmounts, so the error vanishes. Tests that stay on the screen pass; test it by navigating away before the response.
 
 ## Verify
 

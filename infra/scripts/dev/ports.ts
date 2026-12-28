@@ -4,7 +4,6 @@ export type DevPorts = { web: number; api: number }
 
 export const DEFAULT_DEV_PORTS: DevPorts = { web: 5173, api: 8787 }
 
-// Steps of 10 stay clear of the E2E servers on 5174 and 8788.
 const STEP = 10
 const ATTEMPTS = 10
 

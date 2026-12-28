@@ -3,11 +3,12 @@
 import { defineConfig, devices } from "@playwright/test"
 
 import { assertInstallIsCurrent } from "./infra/scripts/check-install"
+import { assertFilterSelects, checkoutPort } from "./infra/scripts/e2e"
 
 assertInstallIsCurrent()
+assertFilterSelects()
 
-// E2E_API_PORT lets parallel worktrees each run their own Worker.
-const port = Number(process.env.E2E_API_PORT || 8788)
+const port = Number(process.env.E2E_API_PORT || checkoutPort("real-api"))
 const baseURL = `http://localhost:${port}`
 const localReporter = process.stdout.isTTY ? "list" : "dot"
 const wrangler = "npx wrangler --config apps/api/wrangler.toml"

@@ -3,12 +3,12 @@
 import { defineConfig, devices } from "@playwright/test"
 
 import { assertInstallIsCurrent } from "./infra/scripts/check-install"
+import { assertFilterSelects, checkoutPort } from "./infra/scripts/e2e"
 
 assertInstallIsCurrent()
+assertFilterSelects()
 
-// Use a dedicated E2E port so Playwright does not reuse a stale manual Vite server on 5173.
-// E2E_PORT lets parallel worktrees each run their own server.
-const webPort = Number(process.env.E2E_PORT || 5174)
+const webPort = Number(process.env.E2E_PORT || checkoutPort("mocked"))
 const webBaseUrl = `http://localhost:${webPort}`
 // Agents capture stdout, so `list` would put a line per test into their context.
 const localReporter = process.stdout.isTTY ? "list" : "dot"
@@ -27,7 +27,7 @@ export default defineConfig({
   webServer: {
     // Each test opens a cold browser context, which loads ~86 unbundled modules from `vite serve` but 3 files from the build.
     command: `npm --workspace @weekilo/web exec -- vite build && npm --workspace @weekilo/web exec -- vite preview --host localhost --port ${webPort} --strictPort`,
-    // A reused server may be another worktree's build, so a busy port fails the run instead.
+    // A reused server may be an older build, so a busy port fails the run instead.
     reuseExistingServer: false,
     url: webBaseUrl,
   },
