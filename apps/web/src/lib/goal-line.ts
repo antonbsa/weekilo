@@ -17,7 +17,7 @@ import {
 export type GoalLineSegment = { goalId: string; points: MetricPoint[] }
 
 /**
- * The goal line for the charted metric between `start` and `end`, one segment per goal version in force there: the expected path to the target, then the target, or the target alone without a pace or for Manter.
+ * The goal line for the charted metric between `start` and `end`, one segment per goal version in force there: the expected path to the target, then the target, or the target alone without a pace or for Maintain.
  * Values are in the account's units. Empty for metrics a goal can't target, including body fat and muscle as a mass, since their targets are percentages.
  */
 export function getGoalLine(
@@ -54,7 +54,7 @@ export function getGoalLine(
     return [
       {
         goalId: goal.id,
-        // No expected value means no path to draw (no pace, Manter, or no start reference), so the line holds the target
+        // No expected value means no path to draw (no pace, Maintain, or no start reference), so the line holds the target
         points: dates.map((date) => ({
           date,
           value: toDisplayValue(

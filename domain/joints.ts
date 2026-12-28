@@ -4,9 +4,6 @@ import type {
   JointPainInput,
 } from "../contracts/measurements"
 
-/** Label of the "Dor articular" field and of its Tendências selection. */
-export const JOINT_PAIN_LABEL = "Dor articular"
-
 /** pt-BR label of each joint, listed head to toe with left before right (ADR 0058); the key order is the order screens and files list joints in. */
 export const JOINT_LABELS: Record<JointKey, string> = {
   neck: "Pescoço",
@@ -43,7 +40,7 @@ export function isJointPainLevel(value: unknown): value is number {
   )
 }
 
-/** Key of a joint's metric on Início and Tendências, which list it beside the scalar metrics. */
+/** Key of a joint's metric on Home and Trends, which list it beside the scalar metrics. */
 export type JointMetricKey = `jointPain:${JointKey}`
 
 export function jointMetricLabel(joint: JointKey): string {

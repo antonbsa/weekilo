@@ -85,7 +85,7 @@ test("Entry, Goal and a form sheet share one header", async ({ page }) => {
 
   expect(sheetCancel).toMatchObject({ height: 48, textInset: 16, top: 4 })
 
-  await page.goto("/meta")
+  await page.goto("/goal")
   const goalTitle = page
     .getByRole("banner")
     .getByRole("heading", { level: 1, name: "Set goal" })

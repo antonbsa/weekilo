@@ -212,6 +212,7 @@ for (const path of [
   "/tendencias",
   "/ajustes",
   "/ajustes/campos",
+  "/meta",
   "/registro",
   "/privacidade",
 ]) {

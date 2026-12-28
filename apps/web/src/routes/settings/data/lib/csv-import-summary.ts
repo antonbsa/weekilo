@@ -19,7 +19,7 @@ export type ImportErrorGroup = {
   title: string
 }
 
-/** Toast after a confirmed import, e.g. `5 medidas importadas (3 novas, 2 atualizadas) · 1 inválida pulada`. */
+/** Toast after a confirmed import, e.g. `5 measurements imported (3 new, 2 updated) · 1 invalid skipped`. */
 export function formatImportResultMessage(
   result: CsvImportResult,
   t: Translate,

@@ -116,7 +116,7 @@ describe("goalProgress", () => {
     expect(progress.weight.remaining).toBeNull()
   })
 
-  it("hides the remaining distance for a Manter band, in or out", () => {
+  it("hides the remaining distance for a Maintain band, in or out", () => {
     const maintain = goal({ type: "maintain", toleranceKg: 1 })
     const inBand = goalProgress(
       [{ date: TODAY, weightKg: 70.5 }],

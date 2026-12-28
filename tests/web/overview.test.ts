@@ -72,7 +72,7 @@ describe("buildOverview", () => {
     [76, "Adiantado", "toward"],
     [77.1, "No ritmo", "toward"],
     [78.5, "Atrasado", "away"],
-  ])("labels a Perder pace of %s as %s", (weight, label, tone) => {
+  ])("labels a Lose pace of %s as %s", (weight, label, tone) => {
     const { weight: row } = buildOverview(
       "pt-BR",
       [record(weight)],
@@ -236,7 +236,7 @@ describe("buildOverview", () => {
     expect(passed.track).toMatchObject({ time: { elapsed: 9, total: 9 } })
   })
 
-  it("gives no window to a Manter band or a secondary met at the start", () => {
+  it("gives no window to a Maintain band or a secondary met at the start", () => {
     const maintain = buildOverview(
       "pt-BR",
       [record(75.5)],
@@ -381,7 +381,7 @@ describe("buildOverview", () => {
     expect(weight.track).toMatchObject({ to: "72,0 kg · 27/07" })
   })
 
-  it("labels Manter inside and outside the band", () => {
+  it("labels Maintain inside and outside the band", () => {
     const maintain = goal({
       deadline: null,
       targetWeightKg: 75,
@@ -417,7 +417,7 @@ describe("buildOverview", () => {
     expect(lose.status?.label).toMatch(/^(Ahead|Behind|On pace)$/)
   })
 
-  it("draws Manter's band in the middle third of the track", () => {
+  it("draws Maintain's band in the middle third of the track", () => {
     const maintain = goal({
       deadline: null,
       targetWeightKg: 75,
@@ -438,7 +438,7 @@ describe("buildOverview", () => {
     expect(at(90)).toMatchObject({ position: 1 })
   })
 
-  it("draws no track for Manter without a tolerance", () => {
+  it("draws no track for Maintain without a tolerance", () => {
     const { weight } = buildOverview(
       "pt-BR",
       [record(76)],
@@ -510,7 +510,7 @@ describe("buildOverview", () => {
     })
   })
 
-  it("reads a Manter secondary as a floor for muscle and a ceiling for body fat and waist", () => {
+  it("reads a Maintain secondary as a floor for muscle and a ceiling for body fat and waist", () => {
     const maintain = (extra: Partial<Goal>) =>
       goal({
         deadline: null,
@@ -566,7 +566,7 @@ describe("buildOverview", () => {
     })
   })
 
-  it("reads a Perder secondary met at the start as a limit on a band track", () => {
+  it("reads a Lose secondary met at the start as a limit on a band track", () => {
     const muscle = (value: number) =>
       buildOverview(
         "pt-BR",

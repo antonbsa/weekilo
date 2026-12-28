@@ -6,7 +6,7 @@ import { scrollToTopOf } from "@/lib/scroll"
 
 const SETTINGS_PATH = "/settings"
 
-// Module state, since the tab layout unmounts while `/meta` or `/entry` is open.
+// Module state, since the tab layout unmounts while `/goal` or `/entry` is open.
 let settingsScrollTop = 0
 const scrollTopByEntry = new Map<string, number>()
 

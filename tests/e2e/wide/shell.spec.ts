@@ -370,7 +370,7 @@ test("Goal returns to the screen it was opened from", async ({ page }) => {
   await page.goto("/")
   await item(page, "Settings").click()
   await page.getByRole("button", { name: /^Goal/ }).click()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
   await expect(sidebar(page)).toHaveCount(0)
   await page.getByRole("button", { name: "Cancel" }).click()
   await expect(page).toHaveURL("/settings")
