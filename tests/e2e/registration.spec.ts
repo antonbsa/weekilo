@@ -1,19 +1,25 @@
+import * as z from "zod"
+
 import type {
   OptionalMeasurementField,
   SessionUser,
 } from "../../contracts/auth"
 import type { JointPain } from "../../contracts/measurements"
+import { TrendPoint } from "../../contracts/trends"
 import { UnauthorizedError } from "../../infra/errors"
 import {
+  emptyWeek,
   expect,
+  highlightOf,
   type Locator,
+  noGoal,
   type Page,
+  recordNotFound,
   type Route,
   signedInSession,
   test,
-  noEventDays,
-  highlightOf,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 import { expectEntryLoaded, openEntry } from "./open-entry"
 
 type StoredMeasurement = {
@@ -121,29 +127,8 @@ async function mockApi(
 
     return json(route, { user: sessionUser })
   })
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
-    const emptyWeek = {
-      averages: {
-        bmi: null,
-        bodyFatKg: null,
-        bodyFatPercentage: null,
-        muscleKg: null,
-        musclePercentage: null,
-        restingMetabolismKcal: null,
-        jointPain: {},
-        weightKg: null,
-      },
-      eventDays: noEventDays,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      measurementCount: 0,
-      weekEndDate: "2026-06-14",
-      weekStartDate: "2026-06-08",
-    }
-
     return json(route, {
       current: emptyWeek,
       previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
@@ -159,7 +144,10 @@ async function mockApi(
   await page.route("**/api/trends", (route) =>
     json(route, {
       points: records
-        .map((record) => ({ ...record, bmi: null }))
+        // Leaves out what only the record has, such as its notes.
+        .map((record) =>
+          z.object(TrendPoint.shape).parse({ ...record, bmi: null }),
+        )
         .sort((a, b) => a.date.localeCompare(b.date)),
     }),
   )
@@ -203,7 +191,7 @@ async function mockApi(
       const record = records.find((item) => item.date === date)
 
       if (!record) {
-        return json(route, { message: "Medida não encontrada." }, 404)
+        return json(route, recordNotFound, 404)
       }
 
       return json(route, {
@@ -219,7 +207,7 @@ async function mockApi(
     }
 
     if (options.failPut) {
-      return json(route, { message: "Falha ao salvar." }, 500)
+      return route.fulfill({ status: 500 })
     }
 
     const saved = createMeasurement({ date, ...request.postDataJSON() })
@@ -523,7 +511,7 @@ test.describe("with a mouse", () => {
 
     await clickCaret(page, weight, 1)
     // Outlasts a deferred move of the caret.
-    await page.waitForTimeout(100)
+    await letTimePass(page, 100)
     expect(await selectionOf(weight)).toEqual([1, 1])
 
     await page.keyboard.type("5")
@@ -600,7 +588,7 @@ test.describe("with a mouse", () => {
     await weight.focus()
     await page.keyboard.press("Tab")
     await expect(bodyFat).toBeFocused()
-    await page.waitForTimeout(100)
+    await letTimePass(page, 100)
     expect(await selectionOf(bodyFat)).toEqual([0, 4])
 
     await page.keyboard.type("153")
@@ -821,8 +809,7 @@ test("a waist saved offline becomes the hint of the next days", async ({
   await expect(field(page, "Waist")).toHaveAccessibleDescription(
     "7 days ago: 84.0",
   )
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   net.offline = true
   await field(page, "Weight").pressSequentially("725")
   await field(page, "Waist").pressSequentially("830")
@@ -849,8 +836,7 @@ test("a waist saved online is the hint of the next days without a network", asyn
   await field(page, "Waist").pressSequentially("830")
   await page.getByRole("button", { name: "Save" }).click()
   await expect(page).toHaveURL("/")
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   net.offline = true
 
   await openEntry(page, "2026-06-10")
@@ -936,7 +922,7 @@ test("a day whose record is still loading or failed to load is not highlighted",
   await page.route("**/api/measurements/by-date/2026-06-10", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000))
     lookup.failed = true
-    await json(route, { message: "Falha." }, 500)
+    await route.fulfill({ status: 500 })
   })
   await page.goto("/entry?date=2026-06-10")
   await expect(field(page, "Waist")).toHaveAccessibleDescription(
@@ -1218,7 +1204,7 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   expect(toastBox && footBox && toastBox.y + toastBox.height <= footBox.y).toBe(
     true,
   )
-  await page.waitForTimeout(3500)
+  await letTimePass(page, 3500)
   await expect(toast).toBeVisible()
   await toast.getByRole("button", { name: "Close" }).click()
   await expect(toast).toHaveCount(0)
@@ -1582,7 +1568,7 @@ test("signing in as another user after a 401 discards the queued change", async 
     "aria-hidden",
     "true",
   )
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
   expect(state.puts).toEqual([])
 })
 
@@ -1601,7 +1587,7 @@ test("signing out with a change still queued asks first, then leaves nothing que
 
   // Back online, but the server keeps failing, so the change stays queued.
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { message: "Unavailable" }, 503),
+    route.fulfill({ status: 503 }),
   )
   net.offline = false
   await page.getByRole("link", { name: "Settings" }).click()
@@ -1667,7 +1653,7 @@ test("deleting the account leaves none of its data on the device", async ({
 
   // Back online, but the server keeps failing, so the change stays queued.
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { message: "Unavailable" }, 503),
+    route.fulfill({ status: 503 }),
   )
   net.offline = false
   await page.getByRole("link", { name: "Settings" }).click()
@@ -1679,8 +1665,7 @@ test("deleting the account leaves none of its data on the device", async ({
     .click()
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
-  // The cache is written to the device a moment after it changes.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   const left = await deviceData(page)
 
@@ -1888,7 +1873,7 @@ test("a delete that fails after the user left still says so", async ({
 
     await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    return json(route, { message: "Unavailable" }, 503)
+    return route.fulfill({ status: 503 })
   })
   await openEntryAmidHistory(page)
   await page.getByRole("button", { name: "Delete measurement" }).click()
@@ -2070,8 +2055,7 @@ test("a failed lookup shows the error without a badge and retries", async ({
 }) => {
   await mockApi(page, { records: [existingMeasurement] })
 
-  const fail = (route: Route) =>
-    json(route, { message: "Falha no servidor." }, 500)
+  const fail = (route: Route) => route.fulfill({ status: 500 })
 
   await page.route("**/api/measurements/by-date/*", fail)
   await page.goto(`/entry?date=${EXISTING_DATE}`)

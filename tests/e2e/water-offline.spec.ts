@@ -1,11 +1,14 @@
+import type { WaterLog } from "../../contracts/water"
 import {
+  emptyWeek,
   expect,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
-  noEventDays,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 
 // As `offline.spec.ts`: the worker answers navigations offline, and `page.route` still sees the app's API calls.
 test.use({ serviceWorkers: "allow" })
@@ -15,6 +18,11 @@ const containers = [
 ]
 
 type Log = { amountMl: number; id: string; loggedAt: string }
+
+const toWaterLog = (log: Log): WaterLog => ({
+  date: log.loggedAt.slice(0, 10),
+  ...log,
+})
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -38,16 +46,6 @@ async function mockApi(page: Page) {
       waterTargetMl: 2800 as number | null,
     },
   }
-  const week = {
-    averages: { jointPain: {} },
-    eventDays: noEventDays,
-    isCurrentWeek: true,
-    isPartialWeek: true,
-    measurementCount: 0,
-    recordedDates: [],
-    weekEndDate: "2026-06-14",
-    weekStartDate: "2026-06-08",
-  }
   const answer = (path: string, handle: (route: Route) => unknown) =>
     page.route(`**${path}`, async (route) => {
       if (server.offline) {
@@ -61,14 +59,12 @@ async function mockApi(page: Page) {
     json(route, { user: server.user }),
   )
   await answer("/api/tokens", (route) => json(route, { items: [] }))
-  await answer("/api/goal", (route) =>
-    json(route, { goal: null, startReference: {} }),
-  )
+  await answer("/api/goal", (route) => json(route, noGoal))
   await answer("/api/measurements?*", (route) => json(route, { items: [] }))
   await answer("/api/dashboard/weekly", (route) =>
     json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false },
     }),
   )
   await answer("/api/water/containers", (route) =>
@@ -77,7 +73,7 @@ async function mockApi(page: Page) {
   await answer("/api/water/today", (route) =>
     json(route, {
       date: "2026-06-12",
-      logs: server.logs,
+      logs: server.logs.map(toWaterLog),
       totalMl: server.logs.reduce((total, log) => total + log.amountMl, 0),
     }),
   )
@@ -113,7 +109,7 @@ async function mockApi(page: Page) {
       server.logs.push(log)
     }
 
-    return json(route, { log })
+    return json(route, { log: toWaterLog(log) })
   })
 
   return server
@@ -132,8 +128,7 @@ async function openOnline(page: Page) {
   await page.goto("/")
   await expect(card(page)).toContainText("of 2,800 ml")
   await page.evaluate(() => navigator.serviceWorker.ready)
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 }
 
 async function goOffline(page: Page, server: Server) {
@@ -189,7 +184,7 @@ test("Undo offline drops a pending drink without a request", async ({
 
   await expect(card(page)).toContainText(total("0"))
   await reconnect(page, server)
-  await page.waitForTimeout(500)
+  await letTimePass(page, 500)
   expect(server.requests).toEqual([])
 })
 
@@ -286,7 +281,7 @@ test("drinks queued by one user are never sent under another's session", async (
   await reconnect(page, server)
 
   await expect(card(page)).toContainText(total("0"))
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
   expect(server.requests).toEqual([])
 })
 
@@ -370,7 +365,7 @@ test("the device keeps today's water for the current date only", async ({
     await page.clock.setSystemTime(new Date(2026, 5, day, 12))
     await page.reload()
     await expect(card(page)).toContainText("of 2,800 ml")
-    await page.waitForTimeout(1500)
+    await cacheStored(page)
   }
 
   const storedDates = await page.evaluate(
@@ -462,7 +457,7 @@ test("a drink synced while today's water is still loading stays on the card", as
   })
   await reconnect(page, server)
   await expect.poll(() => server.logs.length).toBe(1)
-  await page.waitForTimeout(1500)
+  await letTimePass(page, 1500)
 
   await expect(card(page)).toContainText(total("500"))
 })

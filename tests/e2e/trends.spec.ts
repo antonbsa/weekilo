@@ -7,6 +7,7 @@ import {
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 import { openEntry } from "./open-entry"
 import type { Goal, GoalListResponse } from "../../contracts/goals"
 
@@ -118,9 +119,7 @@ async function mockTrends(
 
     requests += 1
 
-    return status === 200
-      ? json(route, source)
-      : json(route, { message: "Falha ao carregar." }, status)
+    return status === 200 ? json(route, source) : route.fulfill({ status })
   })
 
   return () => requests
@@ -490,10 +489,10 @@ test.describe("touch", () => {
       })
 
     await touch("touchStart", 0)
-    await page.waitForTimeout(holdMs)
+    await letTimePass(page, holdMs)
     for (const dy of [10, 30, 60, 90]) {
       await touch("touchMove", dy)
-      await page.waitForTimeout(30)
+      await letTimePass(page, 30)
     }
     await touch("touchEnd", 0)
   }
@@ -1015,8 +1014,7 @@ test("shows the goal line with the averages on a cold open, before the API answe
   )
   await page.goto("/trends")
   await expect(page.getByTestId("goal-line")).toHaveCount(1)
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   // Neither request is ever answered, so what shows comes from the device.
   await page.route("**/api/trends", () => {})

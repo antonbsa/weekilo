@@ -1,10 +1,12 @@
+import type { WaterLog } from "../../contracts/water"
 import {
+  emptyWeek,
   expect,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
-  noEventDays,
 } from "./fixtures"
 
 const containers = [
@@ -13,6 +15,12 @@ const containers = [
 ]
 
 type Log = { amountMl: number; id: string }
+
+const toWaterLog = (log: Log): WaterLog => ({
+  date: "2026-06-12",
+  loggedAt: "2026-06-12T11:00:00.000Z",
+  ...log,
+})
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -45,28 +53,18 @@ async function mockApi(page: Page, waterEnabled = true) {
       waterTargetMl: waterEnabled ? 2800 : null,
     },
   }
-  const week = {
-    averages: { jointPain: {} },
-    eventDays: noEventDays,
-    isCurrentWeek: true,
-    isPartialWeek: true,
-    measurementCount: 0,
-    weekEndDate: "2026-06-14",
-    weekStartDate: "2026-06-08",
-  }
-
   await page.route("**/api/auth/session", (route) =>
     json(route, { user: server.user }),
   )
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/measurements?*", (route) =>
     json(route, { items: [] }),
   )
   await page.route("**/api/dashboard/weekly", (route) =>
     json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
     }),
   )
   await page.route("**/api/water/containers", (route) =>
@@ -75,7 +73,7 @@ async function mockApi(page: Page, waterEnabled = true) {
   await page.route("**/api/water/today", (route) =>
     json(route, {
       date: "2026-06-12",
-      logs: server.logs,
+      logs: server.logs.map(toWaterLog),
       totalMl: server.logs.reduce((total, log) => total + log.amountMl, 0),
     }),
   )
@@ -86,7 +84,7 @@ async function mockApi(page: Page, waterEnabled = true) {
     await server.writeGate
 
     if (server.failWrites) {
-      return json(route, {}, 500)
+      return route.fulfill({ status: 500 })
     }
 
     if (request.method() === "DELETE") {
@@ -99,7 +97,9 @@ async function mockApi(page: Page, waterEnabled = true) {
 
     server.logs.push(log)
 
-    return server.loseResponses ? route.abort() : json(route, { log })
+    return server.loseResponses
+      ? route.abort()
+      : json(route, { log: toWaterLog(log) })
   })
 
   return server
@@ -392,7 +392,9 @@ test("containers that fail to load show the error, not an empty list", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.route("**/api/water/containers", (route) => json(route, {}, 500))
+  await page.route("**/api/water/containers", (route) =>
+    route.fulfill({ status: 500 }),
+  )
   await page.goto("/settings/water/containers")
 
   await expect(page.getByRole("alert")).toContainText("Could not load water.")
@@ -416,7 +418,7 @@ test("a water card that fails to load offers Try again at the loaded height", as
   let failing = true
 
   await page.route("**/api/water/today", (route) =>
-    failing ? json(route, {}, 500) : route.fallback(),
+    failing ? route.fulfill({ status: 500 }) : route.fallback(),
   )
   await page.goto("/")
 

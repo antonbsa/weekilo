@@ -1,14 +1,16 @@
 import {
+  emptyWeek,
   expect,
+  highlightOf,
   type Locator,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   signedInSession,
   test,
-  noEventDays,
-  highlightOf,
 } from "./fixtures"
+import { animationsEnd, letTimePass } from "./waits"
 import type { Language } from "../../contracts/auth"
 
 const containers = [
@@ -34,21 +36,11 @@ async function mockApi(page: Page, session = signedInEnglishSession) {
       },
     }),
   )
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
-    const week = {
-      averages: { jointPain: {} },
-      eventDays: noEventDays,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      measurementCount: 0,
-      weekEndDate: "2026-06-14",
-      weekStartDate: "2026-06-08",
-    }
-
     return json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
     })
   })
   await page.route("**/api/measurements?*", (route) =>
@@ -103,9 +95,7 @@ test("a form keeps 24px before its buttons, plus the error line only while there
   const cancel = form.getByRole("button", { name: "Cancel" })
 
   // The zoom-in scales the boxes until it ends.
-  await form.evaluate((el) =>
-    Promise.all(el.getAnimations().map((animation) => animation.finished)),
-  )
+  await animationsEnd(form)
   expect(await gapBetween(capacity, cancel)).toBe(24)
 
   await capacity.fill("1")
@@ -177,7 +167,7 @@ test("with a mouse, clicking a filled field selects nothing", async ({
     await field.click()
     await expect(field).toBeFocused()
     // Outlasts the deferred selection a touch screen makes.
-    await page.waitForTimeout(300)
+    await letTimePass(page, 300)
     expect(await selectedText(field)).toBe("")
     await expect(highlightOf(field)).toHaveCount(0)
   }
@@ -206,7 +196,7 @@ test.describe("on a phone", () => {
     await expect(name).toBeFocused()
     await expect(name).toBeInViewport()
     // Let the opening slide finish, which brings the caret back.
-    await page.waitForTimeout(400)
+    await animationsEnd(page.getByRole("dialog"))
     expect(
       await name.evaluate((el) => ({
         caretColor: el.style.caretColor,
@@ -272,7 +262,7 @@ test.describe("on a phone", () => {
 
     await expect(sheet).toBeVisible()
     // Let the opening slide finish before measuring.
-    await page.waitForTimeout(400)
+    await animationsEnd(sheet)
     // iPhone keyboards leave the top 413 px (text) or 458 px (numeric) of an 844 px screen visible.
     expect(await bottom(sheet.getByLabel("Capacity"))).toBeLessThan(413)
     expect(
@@ -295,13 +285,13 @@ test.describe("on a phone", () => {
 
     await expect(sheet).toBeVisible()
     // Let the opening slide finish before reading where the sheet rests.
-    await page.waitForTimeout(400)
+    await animationsEnd(sheet)
     const resting = await box()
 
     await page.getByLabel("Name").tap()
     await page.getByLabel("Capacity").tap()
     await expect(page.getByLabel("Capacity")).toBeFocused()
-    await page.waitForTimeout(400)
+    await letTimePass(page, 400)
 
     expect(await box()).toEqual(resting)
   })
@@ -455,7 +445,7 @@ test.describe("on a phone", () => {
     const mode = sheet.getByRole("radiogroup", { name: "Add or remove" })
 
     // Let the opening slide finish before measuring.
-    await page.waitForTimeout(400)
+    await animationsEnd(sheet)
 
     const left = async (locator: Locator) => (await locator.boundingBox())!.x
     const cancelText = await sheet
@@ -480,7 +470,7 @@ test.describe("on a phone", () => {
 
     const sheet = page.getByRole("dialog", { name: "Language" })
 
-    await page.waitForTimeout(400)
+    await animationsEnd(sheet)
     expect(
       (await sheet.getByRole("radiogroup").boundingBox())!.x -
         (await sheet.boundingBox())!.x,

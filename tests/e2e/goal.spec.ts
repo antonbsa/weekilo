@@ -11,6 +11,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { letTimePass } from "./waits"
 
 // Fixed with page.clock, so the deadline is a day of the next month
 const NOW = new Date(2026, 5, 12, 12)
@@ -542,7 +543,7 @@ test("going back while a save runs asks first, and a refused save still says so"
 
     await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    return route.fulfill({ json: { message: "Unavailable" }, status: 503 })
+    return route.fulfill({ status: 503 })
   })
   await page.goto("/settings/fields")
   await page.getByRole("link", { name: "Back" }).click()
@@ -588,7 +589,7 @@ test("ending the goal that fails after the user left still says so", async ({
 
     await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    return route.fulfill({ json: { message: "Unavailable" }, status: 503 })
+    return route.fulfill({ status: 503 })
   })
   await page.goto("/settings/fields")
   await page.getByRole("link", { name: "Back" }).click()
@@ -652,7 +653,7 @@ test("a goal that fails to end stays on its page and shows the error", async ({
   await mockGoalApi(page, { initial: ACTIVE_GOAL })
   await page.route("**/api/goal", (route) =>
     route.request().method() === "DELETE"
-      ? json(route, {}, 500)
+      ? route.fulfill({ status: 500 })
       : route.fallback(),
   )
   await openGoalPage(page)
@@ -721,7 +722,7 @@ test.describe("when a new deploy takes over", () => {
       await deploy(page)
 
       // A reload takes a moment to show, so give a wrong one the time to happen.
-      await page.waitForTimeout(1000)
+      await letTimePass(page, 1000)
       await expect(oldDocument(page)).toHaveCount(1)
       await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
 

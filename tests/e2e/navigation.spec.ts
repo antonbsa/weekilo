@@ -1,11 +1,12 @@
 import {
+  emptyWeek,
   expect,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
-  noEventDays,
 } from "./fixtures"
+import { cacheStored } from "./waits"
 import { expectEntryLoaded } from "./open-entry"
 
 const THEME_STORAGE_KEY = "weekilo-theme"
@@ -36,25 +37,6 @@ async function mockApi(page: Page, authenticated = true) {
     })
   })
   await page.route("**/api/dashboard/weekly", async (route) => {
-    const emptyWeek = {
-      weekStartDate: "2026-06-08",
-      weekEndDate: "2026-06-14",
-      measurementCount: 0,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      averages: {
-        weightKg: null,
-        bmi: null,
-        bodyFatPercentage: null,
-        bodyFatKg: null,
-        musclePercentage: null,
-        muscleKg: null,
-        restingMetabolismKcal: null,
-        jointPain: {},
-      },
-      eventDays: noEventDays,
-    }
-
     await route.fulfill({
       body: JSON.stringify({
         current: emptyWeek,
@@ -318,110 +300,115 @@ test("unknown paths show the not-found screen without the bar", async ({
   await expect(mainNav(page)).toHaveCount(0)
 })
 
-test("a screen that breaks shows a translated message, and Reload recovers it", async ({
-  page,
-}) => {
-  await mockApi(page)
+test.describe("a screen broken by its data", () => {
+  test.use({ hasBrokenMocks: true })
 
-  // A body of the wrong shape breaks Home while it renders.
-  const breakHome = (route: Route) => route.fulfill({ json: { current: {} } })
+  test("a screen that breaks shows a translated message, and Reload recovers it", async ({
+    page,
+  }) => {
+    await mockApi(page)
 
-  await page.route("**/api/dashboard/weekly", breakHome)
-  await page.goto("/")
+    // A body of the wrong shape breaks Home while it renders.
+    const breakHome = (route: Route) => route.fulfill({ json: { current: {} } })
 
-  await expect(
-    page.getByRole("heading", { name: "Something went wrong" }),
-  ).toBeVisible()
-  await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
-  // The broken data is written to the device a moment after it arrives, and must not break the reload too.
-  await page.waitForTimeout(1500)
-  await page.unroute("**/api/dashboard/weekly", breakHome)
-  await page.getByRole("button", { name: "Reload" }).click()
+    await page.route("**/api/dashboard/weekly", breakHome)
+    await page.goto("/")
 
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
-})
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong" }),
+    ).toBeVisible()
+    await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
+    // The broken data is written to the device a moment after it arrives, and must not break the reload too.
+    await cacheStored(page)
+    await page.unroute("**/api/dashboard/weekly", breakHome)
+    await page.getByRole("button", { name: "Reload" }).click()
 
-test("the app reports where it broke, once and without the data that broke it", async ({
-  page,
-}) => {
-  const reports: unknown[] = []
-
-  await mockApi(page)
-  await page.route("**/api/client-errors", (route) => {
-    reports.push(route.request().postDataJSON())
-
-    return route.fulfill({ json: { ok: true } })
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   })
-  await page.route("**/api/dashboard/weekly", (route) =>
-    route.fulfill({ json: { current: { note: "Slept badly" } } }),
-  )
-  await page.goto("/")
-  await expect(
-    page.getByRole("heading", { name: "Something went wrong" }),
-  ).toBeVisible()
-  await expect.poll(() => reports).toHaveLength(1)
 
-  await page.evaluate(() => {
-    // As thrown by the app's own code, once from a timer and once from a promise.
-    const broken = Object.assign(new RangeError("Slept badly"), {
-      stack: `RangeError\n at ${location.origin}/assets/index-abc.js:1:2`,
-    })
+  test("Reload on a broken screen keeps the stored data without a network", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/")
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+    await page.route("**/api/history/weeks*", (route) =>
+      route.fulfill({ json: { nextBefore: null, weeks: null } }),
+    )
+    await page.goto("/history")
 
-    setTimeout(() => {
-      throw broken
-    })
-    Object.assign(window, { rejected: Promise.reject(broken) })
+    const reload = page.getByRole("button", { name: "Reload" })
+
+    await expect(reload).toBeVisible()
+    await cacheStored(page)
+
+    // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
+    await page.route("**/api/**", (route) =>
+      route.abort("internetdisconnected"),
+    )
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "onLine", { get: () => false }),
+    )
+
+    const loaded = page.waitForEvent("load")
+
+    await reload.click()
+    await loaded
+    await page.goto("/")
+
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   })
-  await expect.poll(() => reports).toHaveLength(2)
 
-  expect(reports).toEqual([
-    {
-      frames: expect.arrayContaining([
-        expect.stringMatching(/^[\w-]+\.js:\d+:\d+$/),
-      ]),
-      kind: "crash",
-      name: "TypeError",
-      path: "/",
-    },
-    {
-      frames: ["index-abc.js:1:2"],
-      kind: "uncaught",
-      name: "RangeError",
-      path: "/",
-    },
-  ])
-})
+  test("the app reports where it broke, once and without the data that broke it", async ({
+    page,
+  }) => {
+    const reports: unknown[] = []
 
-test("Reload on a broken screen keeps the stored data without a network", async ({
-  page,
-}) => {
-  await mockApi(page)
-  await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
-  await page.route("**/api/history/weeks*", (route) =>
-    route.fulfill({ json: { nextBefore: null, weeks: null } }),
-  )
-  await page.goto("/history")
+    await mockApi(page)
+    await page.route("**/api/client-errors", (route) => {
+      reports.push(route.request().postDataJSON())
 
-  const reload = page.getByRole("button", { name: "Reload" })
+      return route.fulfill({ json: { ok: true } })
+    })
+    await page.route("**/api/dashboard/weekly", (route) =>
+      route.fulfill({ json: { current: { note: "Slept badly" } } }),
+    )
+    await page.goto("/")
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong" }),
+    ).toBeVisible()
+    await expect.poll(() => reports).toHaveLength(1)
 
-  await expect(reload).toBeVisible()
-  // The data is written to the device a moment after it arrives.
-  await page.waitForTimeout(1500)
+    await page.evaluate(() => {
+      // As thrown by the app's own code, once from a timer and once from a promise.
+      const broken = Object.assign(new RangeError("Slept badly"), {
+        stack: `RangeError\n at ${location.origin}/assets/index-abc.js:1:2`,
+      })
 
-  // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
-  await page.route("**/api/**", (route) => route.abort("internetdisconnected"))
-  await page.evaluate(() =>
-    Object.defineProperty(navigator, "onLine", { get: () => false }),
-  )
+      setTimeout(() => {
+        throw broken
+      })
+      Object.assign(window, { rejected: Promise.reject(broken) })
+    })
+    await expect.poll(() => reports).toHaveLength(2)
 
-  const loaded = page.waitForEvent("load")
-
-  await reload.click()
-  await loaded
-  await page.goto("/")
-
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+    expect(reports).toEqual([
+      {
+        frames: expect.arrayContaining([
+          expect.stringMatching(/^[\w-]+\.js:\d+:\d+$/),
+        ]),
+        kind: "crash",
+        name: "TypeError",
+        path: "/",
+      },
+      {
+        frames: ["index-abc.js:1:2"],
+        kind: "uncaught",
+        name: "RangeError",
+        path: "/",
+      },
+    ])
+  })
 })
 
 test("a stored theme preference is applied before React mounts", async ({

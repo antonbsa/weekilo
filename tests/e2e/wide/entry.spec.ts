@@ -7,7 +7,9 @@ import type { Measurement } from "../../../contracts/measurements"
 import {
   expect,
   type Locator,
+  lookupOf,
   type Page,
+  recordNotFound,
   type Route,
   signedInEnglishSession,
   test,
@@ -112,8 +114,8 @@ async function mockApi(
     }
 
     return date === STORED_DATE
-      ? json(route, { heightCm: 180, item: stored })
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404)
+      ? json(route, lookupOf(stored))
+      : json(route, recordNotFound, 404)
   })
   await page.route("**/api/measurements/measurement-*", (route) => {
     state.deletedIds.push(
@@ -489,8 +491,8 @@ test("loading, a failed load, offline and a save in progress don't move the head
     }
 
     return fail
-      ? json(route, { code: "INTERNAL_SERVER_ERROR" }, 500)
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404)
+      ? route.fulfill({ status: 500 })
+      : json(route, recordNotFound, 404)
   })
   await page.goto(`/entry?date=${EMPTY_DATE}`)
   await expect(header(page).getByText("Loading")).toBeVisible()

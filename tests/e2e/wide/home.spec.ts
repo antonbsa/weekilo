@@ -8,10 +8,12 @@ import {
   expect,
   type Locator,
   type Page,
+  recordNotFound,
   type Route,
   signedInEnglishSession,
   test,
 } from "../fixtures"
+import { letTimePass } from "../waits"
 import { openEntry } from "../open-entry"
 
 const NARROW = { height: 720, width: 1023 }
@@ -175,7 +177,7 @@ async function mockHome(
 
     return status === 200
       ? json(route, { points: records.map(toTrendPoint) })
-      : json(route, { code: "INTERNAL_SERVER_ERROR" }, status)
+      : route.fulfill({ status })
   })
   await page.route("**/api/dashboard/weekly", async (route) => {
     await hold
@@ -208,7 +210,7 @@ async function mockHome(
   await page.route("**/api/measurements/by-date/*", (route) =>
     route.request().method() === "PUT"
       ? route.abort("internetdisconnected")
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404),
+      : json(route, recordNotFound, 404),
   )
   await page.route("**/api/water/containers", (route) =>
     json(route, {
@@ -1200,7 +1202,7 @@ test.describe("touch", () => {
       touchPoints: [{ x, y }],
       type: "touchStart",
     })
-    await page.waitForTimeout(holdMs)
+    await letTimePass(page, holdMs)
 
     if (holdMs > 0 && !isStill) {
       await cdp.send("Input.dispatchTouchEvent", {
@@ -1239,7 +1241,7 @@ test.describe("touch", () => {
     await touchChart(page, 400, true)
     await expect(pointedDay(page)).not.toBeEmpty()
     // Long enough for the click a browser sends after the touch.
-    await page.waitForTimeout(300)
+    await letTimePass(page, 300)
     await expect(header(page, "bodyFatPercentage")).toHaveAttribute(
       "aria-expanded",
       "false",

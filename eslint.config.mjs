@@ -470,6 +470,21 @@ export default [
       ],
     },
   },
+  {
+    files: ["tests/{e2e,e2e-api}/**/*.ts"],
+    // The one place that names each reason to let time pass.
+    ignores: ["tests/e2e/waits.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "MemberExpression[property.name='waitForTimeout']",
+          message:
+            "A fixed wait passes here and fails on a slower runner: wait for what the test needs with expect or expect.poll, or use a named wait from tests/e2e/waits.ts.",
+        },
+      ],
+    },
+  },
   promisesAwaited(["apps/api/src/**/*.ts"], "apps/api/tsconfig.json"),
   promisesAwaited(["{contracts,domain}/**/*.ts"], "tsconfig.json"),
   promisesAwaited(["tests/{api,infra,web}/**/*.ts"], "tests/tsconfig.json"),

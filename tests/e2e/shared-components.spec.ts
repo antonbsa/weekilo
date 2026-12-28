@@ -1,6 +1,9 @@
+import type { ListedMeasurement } from "../../contracts/measurements"
+import { UnauthorizedError } from "../../infra/errors"
 import {
   expect,
   type Locator,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
@@ -87,7 +90,7 @@ test("every list in a sheet shares one option row", async ({ page }) => {
     }),
   )
   await page.route("**/api/water/today", (route) =>
-    json(route, { logs: [], totalMl: 0 }),
+    json(route, { date: "2026-06-12", logs: [], totalMl: 0 }),
   )
 
   await page.goto("/")
@@ -123,9 +126,7 @@ const TITLE_LOOK = { fontSize: "14px", fontWeight: "600" }
 
 test("section titles keep 16px above and 8px below", async ({ page }) => {
   await mockSession(page)
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, minStart: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
 
   await page.goto("/meta")
 
@@ -190,12 +191,31 @@ test("down carets are 16px", async ({ page }) => {
 
 test("Set a goal on Home is a link to the goal page", async ({ page }) => {
   await mockSession(page)
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, minStart: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/measurements?*", (route) =>
     json(route, {
-      items: [{ date: "2026-06-12", id: "m1", weightKg: 72 }],
+      items: [
+        {
+          alcohol: null,
+          bodyFatPercentage: null,
+          createdAt: "2026-06-12T10:00:00.000Z",
+          date: "2026-06-12",
+          derived: { bmi: null, bodyFatKg: null, muscleKg: null },
+          disposition: null,
+          energy: null,
+          id: "m1",
+          jointPain: {},
+          musclePercentage: null,
+          notes: null,
+          offProtocol: null,
+          restingMetabolismKcal: null,
+          sick: null,
+          sleepHours: null,
+          updatedAt: "2026-06-12T10:00:00.000Z",
+          waistCm: null,
+          weightKg: 72,
+        } satisfies ListedMeasurement,
+      ],
     }),
   )
   await page.clock.setFixedTime(new Date(2026, 5, 12, 12))
@@ -273,9 +293,7 @@ test("fields in a card row keep 8px to the divider in Entry and Goal", async ({
       },
     }),
   )
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, minStart: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
 
   const rowOf = (text: string) =>
     page.locator("[data-slot=field-row]").filter({ hasText: text })
@@ -311,9 +329,7 @@ for (const path of ["/entry", "/meta"]) {
     page,
   }) => {
     await mockSession(page)
-    await page.route("**/api/goal", (route) =>
-      json(route, { goal: null, minStart: null, startReference: {} }),
-    )
+    await page.route("**/api/goal", (route) => json(route, noGoal))
     await page.goto(path)
 
     const footer = page.getByRole("contentinfo")
@@ -338,7 +354,7 @@ for (const path of ["/entry", "/meta"]) {
 test("the sign-in buttons are stacked 8px apart", async ({ page }) => {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
-      body: JSON.stringify({ code: "SESSION_INVALID" }),
+      body: JSON.stringify(new UnauthorizedError().toJSON()),
       contentType: "application/json",
       status: 401,
     }),

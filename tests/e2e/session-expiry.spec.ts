@@ -1,5 +1,11 @@
 import { UnauthorizedError } from "../../infra/errors"
-import { expect, type Page, signedInSession, test } from "./fixtures"
+import {
+  expect,
+  type Page,
+  recordNotFound,
+  signedInSession,
+  test,
+} from "./fixtures"
 import { openEntry } from "./open-entry"
 
 async function signedIn(page: Page) {
@@ -37,7 +43,7 @@ test("a 401 on a write returns to the login screen", async ({ page }) => {
     route.request().method() === "PUT"
       ? route.fulfill(unauthorizedResponse)
       : route.fulfill({
-          body: JSON.stringify({ message: "Medida não encontrada." }),
+          body: JSON.stringify(recordNotFound),
           contentType: "application/json",
           status: 404,
         }),

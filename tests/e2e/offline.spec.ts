@@ -1,10 +1,12 @@
 import {
+  emptyWeek,
   expect,
+  noGoal,
+  type Page,
   signedInEnglishSession,
   test,
-  type Page,
-  noEventDays,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 
 // The installed app's worker answers navigations offline, so these specs let it run; `page.route` still sees the app's own API calls.
 test.use({ serviceWorkers: "allow" })
@@ -21,19 +23,8 @@ async function mockHome(page: Page) {
             contentType: "application/json",
           }),
     )
-  const emptyWeek = {
-    averages: { jointPain: {} },
-    eventDays: noEventDays,
-    isCurrentWeek: true,
-    isPartialWeek: true,
-    measurementCount: 0,
-    recordedDates: [],
-    weekEndDate: "2026-06-14",
-    weekStartDate: "2026-06-08",
-  }
-
   await answer("/api/auth/session", signedInEnglishSession)
-  await answer("/api/goal", { goal: null, startReference: {} })
+  await answer("/api/goal", noGoal)
   await answer("/api/dashboard/weekly", {
     current: emptyWeek,
     previous: { ...emptyWeek, isCurrentWeek: false },
@@ -52,8 +43,7 @@ test("opens offline after one online load, still signed in", async ({
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   await context.setOffline(true)
   net.offline = true
@@ -73,14 +63,13 @@ test("opening offline keeps the stored data for the next open", async ({
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   await context.setOffline(true)
   net.offline = true
   await page.reload()
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
   // The refreshes that failed are written too.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   await page.reload()
 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
@@ -151,7 +140,7 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
   await page.goto("/settings/ai-agents")
   await expect(page.getByText("Laptop")).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   await context.setOffline(true)
   net.offline = true
@@ -245,7 +234,7 @@ test("a new deploy waits for a form's unsaved edits before reloading", async ({
   await dialog.getByLabel("Height").clear()
   await dialog.getByLabel("Height").pressSequentially("172")
   await announceNewDeploy(page)
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
 
   expect(await reloadedSinceDeploy(page)).toBe(false)
   await expect(dialog.getByLabel("Height")).toHaveValue("172")
@@ -264,16 +253,19 @@ test("a new deploy waits while a new API token is on screen", async ({
       body: JSON.stringify(
         route.request().method() === "POST"
           ? {
-              createdAt: "2026-06-12T10:00:00.000Z",
-              id: "t1",
-              lastFour: "wxyz",
-              lastUsedAt: null,
-              name: "Agent",
+              item: {
+                createdAt: "2026-06-12T10:00:00.000Z",
+                id: "t1",
+                lastFour: "wxyz",
+                lastUsedAt: null,
+                name: "Agent",
+              },
               token: "blt_secret_wxyz",
             }
           : { items: [] },
       ),
       contentType: "application/json",
+      status: route.request().method() === "POST" ? 201 : 200,
     }),
   )
   await openControlled(page, "/settings/ai-agents")
@@ -285,7 +277,7 @@ test("a new deploy waits while a new API token is on screen", async ({
   await dialog.getByRole("button", { name: "Create token" }).click()
   await expect(dialog.getByRole("textbox")).toHaveValue("blt_secret_wxyz")
   await announceNewDeploy(page)
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
 
   expect(await reloadedSinceDeploy(page)).toBe(false)
   await expect(dialog.getByRole("textbox")).toHaveValue("blt_secret_wxyz")

@@ -137,8 +137,20 @@ const flushPromises = () =>
  * The web app's real queues on one device, over the real API and database.
  * Requests are served one at a time in the order they were made, so a scenario always runs the same way.
  */
-export async function createDevice() {
+export async function createDevice({
+  prepareServer,
+  stored: left = {},
+}: {
+  prepareServer?: (server: ReturnType<typeof createTestEnv>) => void
+  /** What an earlier build left in each IndexedDB store, by key. */
+  stored?: Record<string, Record<string, unknown>>
+} = {}) {
   disk.clear()
+
+  for (const [store, values] of Object.entries(left)) {
+    disk.set(store, new Map(Object.entries(values)))
+  }
+
   vi.setSystemTime(new Date(NOON))
 
   const server = createTestEnv()
@@ -162,6 +174,7 @@ export async function createDevice() {
   server.sqlite
     .prepare("UPDATE users SET time_zone = ?, height_cm = 170")
     .run(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  prepareServer?.(server)
 
   /** Every request and action happens a second after the last, as `updatedAt` tells two saves apart. */
   const passTime = () => vi.setSystemTime(Date.now() + 1000)
@@ -522,6 +535,8 @@ export async function createDevice() {
         headers: { "content-type": "application/json" },
         method,
       }),
+    /** The JSON the server answers `path` with. */
+    read: async (path: string): Promise<unknown> => (await send(path)).json(),
     reopen: (next: RequestPlan[] = []) => step(next, open),
     setOnline(onLine: boolean) {
       connection.onLine = onLine

@@ -1,11 +1,13 @@
 import {
   expect,
   type Locator,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
 } from "./fixtures"
+import { animationsEnd } from "./waits"
 
 test.use({
   hasTouch: true,
@@ -24,9 +26,7 @@ async function mockApi(page: Page) {
   await page.route("**/api/auth/session", (route) =>
     json(route, signedInEnglishSession),
   )
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, minStart: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/measurements?*", (route) =>
     json(route, { items: [] }),
   )
@@ -77,7 +77,7 @@ test("Entry, Goal and a form sheet share one header", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: "Height" })
 
   // Let the opening slide finish before measuring.
-  await page.waitForTimeout(400)
+  await animationsEnd(sheet)
   const sheetCancel = await cancelLook(sheet.locator("header"))
   const sheetTitle = await titleLook(
     sheet.getByRole("heading", { name: "Height" }),

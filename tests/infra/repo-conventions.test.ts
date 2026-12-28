@@ -544,6 +544,19 @@ describe("eslint", { timeout: 30_000 }, () => {
       expect(await rejectedImports(filename, allowed)).toBe(0)
     },
   )
+
+  // Existing files, since these are linted with types.
+  it.each(["tests/e2e/wide/home.spec.ts", "tests/e2e-api/session.spec.ts"])(
+    "rejects a fixed wait in %s",
+    async (filename) => {
+      expect(
+        await lintedRules(
+          filename,
+          "export const x = (page) => page.waitForTimeout(1)\n",
+        ),
+      ).toContain("no-restricted-syntax")
+    },
+  )
 })
 
 describe("CI Playwright image", () => {
