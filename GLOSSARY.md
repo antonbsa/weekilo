@@ -32,7 +32,7 @@ _Avoid_: weekly reminder, weekly report
 
 ## Goals
 
-**Goal**: The User's weight target, of type Perder, Ganhar or Manter, with an optional pace (a deadline or a weekly rate) and optional Secondary targets. A User has at most one active Goal; saving a change closes it yesterday and opens a new one today, so any date resolves to the Goal in force then. Whether it is reached is computed, never stored.
+**Goal**: The User's weight target, of type Lose, Gain or Maintain, with an optional pace (a deadline or a weekly rate) and optional Secondary targets. A User has at most one active Goal; saving a change closes it yesterday and opens a new one today, so any date resolves to the Goal in force then. Whether it is reached is computed, never stored.
 
 _Avoid_: objective, plan, diet
 
@@ -44,13 +44,13 @@ _Avoid_: sub-goal, extra goal
 
 _Avoid_: baseline, initial weight
 
-**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Adiantado", "No ritmo" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Atrasado". A Secondary target already within its limit at the start has no pace. Manter uses "Na faixa" / "Fora da faixa" (a secondary target there is eased by the same margin); "Prazo encerrado" and "Meta atingida" take precedence.
+**Pace status**: How the current 7-day average compares with the value expected today on the line to the target: "Ahead", "On pace" (within ±0.3 kg, ±0.3 p.p. or ±0.5 cm) or "Behind". A Secondary target already within its limit at the start has no pace. Maintain uses "In range" / "Out of range" (a secondary target there is eased by the same margin); "Deadline passed" and "Goal reached" take precedence.
 
 _Avoid_: score, grade, performance
 
-**Pace window**: The band around today's expected value, ± the margin, drawn on the weight bar. It is clipped to the track, and its position moves from the start toward the target as the deadline nears, so it shows the time elapsed. The Pace status compares the 7-day average with it: inside is "No ritmo", past it toward the target is "Adiantado", before it is "Atrasado". Only a Perder or Ganhar goal with a pace has one.
+**Pace window**: The band around today's expected value, ± the margin, drawn on the weight bar. It is clipped to the track, and its position moves from the start toward the target as the deadline nears, so it shows the time elapsed. The Pace status compares the 7-day average with it: inside is "On pace", past it toward the target is "Ahead", before it is "Behind". Only a Lose or Gain goal with a pace has one.
 
-_Avoid_: tolerance (that is Manter's band), range
+_Avoid_: tolerance (that is Maintain's band), range
 
 **Goal progress**: Per targeted metric, its current 7-day average, Pace status, remaining distance and expected value on a given date; computed, never stored.
 

@@ -30,7 +30,7 @@ export function getChipTone(
     return chip.direction === direction ? "toward" : "away"
   }
 
-  // Manter weight has no direction: moving closer to the target is toward.
+  // Maintain weight has no direction: moving closer to the target is toward.
   if (metric !== "weight" || current === null || previous === null) {
     return "neutral"
   }

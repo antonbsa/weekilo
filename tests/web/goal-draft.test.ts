@@ -59,7 +59,7 @@ function form(overrides: Partial<GoalFormState> = {}): GoalFormState {
 }
 
 describe("goal form state", () => {
-  it("starts as an empty Perder goal with no pace, starting on the given day", () => {
+  it("starts as an empty Lose goal with no pace, starting on the given day", () => {
     expect(emptyGoalForm(TODAY)).toEqual({
       deadline: "",
       paceChoice: "none",
@@ -104,7 +104,7 @@ describe("goal form state", () => {
     ).toMatchObject({ paceChoice: "none", toleranceDigits: "10" })
   })
 
-  it("clears the pace when switching to Manter and keeps the tolerance", () => {
+  it("clears the pace when switching to Maintain and keeps the tolerance", () => {
     const state = form({
       deadline: "2027-03-15",
       paceChoice: "deadline",
@@ -124,13 +124,13 @@ describe("goal form state", () => {
     ).toBe("10")
   })
 
-  it("sets Manter's target to the current weight when there is one", () => {
+  it("sets Maintain's target to the current weight when there is one", () => {
     expect(setGoalType(form(), "maintain", 72.66).weightDigits).toBe("727")
     expect(setGoalType(form(), "maintain", null).weightDigits).toBe("720")
     expect(setGoalType(form(), "gain", 72.66).weightDigits).toBe("720")
   })
 
-  it("drops the tolerance when switching away from Manter and keeps the pace", () => {
+  it("drops the tolerance when switching away from Maintain and keeps the pace", () => {
     const state = form({
       paceChoice: "rate",
       rateDigits: "50",
@@ -154,7 +154,7 @@ describe("goal form state", () => {
     expect(currentValueHint("pt-BR", field, null, t)).toBe("")
   })
 
-  it("previews the distance to the target, or Manter's band", () => {
+  it("previews the distance to the target, or Maintain's band", () => {
     expect(goalPreview("pt-BR", form(), 80.25, t)).toEqual({
       current: "80,3",
       detail: "8,3 kg até o alvo",
@@ -323,7 +323,7 @@ describe("validateGoalForm", () => {
     })
   })
 
-  it("sends the chosen pace, the Manter tolerance and the filled targets", () => {
+  it("sends the chosen pace, the Maintain tolerance and the filled targets", () => {
     expect(
       validateGoalForm(
         form({
@@ -397,7 +397,7 @@ describe("validateGoalForm", () => {
     })
   })
 
-  it("suggests Perder or Ganhar when the current weight is outside Manter's band", () => {
+  it("suggests Lose or Gain when the current weight is outside Maintain's band", () => {
     const maintain = form({ toleranceDigits: "10", type: "maintain" })
 
     expect(maintainBandHint("pt-BR", maintain, 72.5, t)).toBeNull()

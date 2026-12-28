@@ -100,7 +100,7 @@ function Dot({
   )
 }
 
-/** Weight's bar: fill up to the average (or the Manter band), the pace window and the dot. */
+/** Weight's bar: fill up to the average (or the Maintain band), the pace window and the dot. */
 export function TrackBar({
   tone,
   track,

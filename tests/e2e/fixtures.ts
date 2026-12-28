@@ -168,11 +168,11 @@ export const recordNotFound = new NotFoundError({
   message: "Measurement not found.",
 }).toJSON()
 
-/** The `GET /api/auth/session` body for a signed-in user, stored in the zone the browser reports so the app sends no zone sync. */
 /** The highlight the app draws over a masked number field on a touch screen. */
 export const highlightOf = (field: Locator) =>
   field.locator("xpath=following-sibling::*[@data-slot='input-highlight']")
 
+/** The `GET /api/auth/session` body for a signed-in user, stored in the zone the browser reports so the app sends no zone sync. */
 export const signedInSession: SessionResponse = {
   user: {
     displayName: "Ana",

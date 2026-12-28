@@ -63,19 +63,19 @@ describe("getChipTone", () => {
     expect(tone("weightKg", null, 80, goal())).toBe("neutral")
   })
 
-  it("marks weight moving toward or away for Perder", () => {
+  it("marks weight moving toward or away for Lose", () => {
     expect(tone("weightKg", 79, 80, goal())).toBe("toward")
     expect(tone("weightKg", 81, 80, goal())).toBe("away")
   })
 
-  it("inverts the weight direction for Ganhar", () => {
+  it("inverts the weight direction for Gain", () => {
     const gain = goal({ type: "gain", targetWeightKg: 85 })
 
     expect(tone("weightKg", 81, 80, gain)).toBe("toward")
     expect(tone("weightKg", 79, 80, gain)).toBe("away")
   })
 
-  it("compares the distance to the target for Manter weight", () => {
+  it("compares the distance to the target for Maintain weight", () => {
     const maintain = goal({
       type: "maintain",
       targetWeightKg: 75,

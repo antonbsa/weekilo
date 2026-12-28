@@ -1,7 +1,7 @@
 import * as z from "zod"
 import { JointPain } from "./measurements"
 
-/** One recorded day for the Tendências chart; every metric but the date can be missing. */
+/** One recorded day for the Trends chart; every metric but the date can be missing. */
 export const TrendPoint = z.strictObject({
   bmi: z.number().nullable(),
   bodyFatPercentage: z.number().nullable(),

@@ -78,7 +78,7 @@ describe("getGoalLine", () => {
     ])
   })
 
-  it("holds the target for a goal without a pace and for Manter", () => {
+  it("holds the target for a goal without a pace and for Maintain", () => {
     const noPace = getGoalLine(
       [goal()],
       "weightKg",

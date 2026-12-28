@@ -5,7 +5,7 @@ import { expect } from "@playwright/test"
 const loadedBadge =
   /^(New measurement|Editing|Nova medida|Editando|Nueva medida)$/
 
-/** Waits until Registro's day lookup has answered: the form resets on that answer, wiping anything typed earlier. */
+/** Waits until Entry's day lookup has answered: the form resets on that answer, wiping anything typed earlier. */
 export async function expectEntryLoaded(page: Page) {
   await expect(
     page.getByRole("status").filter({ hasText: loadedBadge }),

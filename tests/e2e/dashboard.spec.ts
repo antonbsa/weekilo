@@ -369,7 +369,7 @@ test("the info button opens the legend with the user's own numbers", async ({
   )
 })
 
-test("a Manter goal reads muscle as a floor and body fat and waist as ceilings", async ({
+test("a Maintain goal reads muscle as a floor and body fat and waist as ceilings", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -573,7 +573,7 @@ test("with a goal the chips of targeted metrics are toward or away and the rest 
 
   await page.goto("/")
 
-  // Weight rises on Perder, Body fat falls toward its target, Muscle is Stable, Mood has no target.
+  // Weight rises on Lose, Body fat falls toward its target, Muscle is Stable, Mood has no target.
   await expect(
     weekCard(page).getByText("Up 0.4 kg", { exact: true }),
   ).toHaveAttribute("data-tone", "away")

@@ -12,7 +12,7 @@ import { MEASUREMENT_LIMITS, isWithinMeasurementLimit } from "./measurement"
 import { addDays, daysBetween, isDateOnly } from "./date"
 import { average, roundToTwoDecimals } from "./numeric"
 
-/** Margins that absorb daily noise around the expected value on a pace and around a Manter secondary target (ADR 0054). */
+/** Margins that absorb daily noise around the expected value on a pace and around a Maintain secondary target (ADR 0054). */
 export const GOAL_MARGIN = {
   weight: 0.3,
   bodyFat: 0.3,
@@ -387,7 +387,7 @@ const SECONDARY_DIRECTION = {
   waist: "down",
 } as const satisfies Record<Exclude<GoalMetric, "weight">, GoalDirection>
 
-/** Whether a Perder or Ganhar secondary already met its limit at the start, so it has no path to travel. */
+/** Whether a Lose or Gain secondary already met its limit at the start, so it has no path to travel. */
 export function startsWithinLimit(goal: Goal, metric: GoalMetric): boolean {
   const target = targetOf(goal, metric)
   const start = startOf(goal, metric)
@@ -446,7 +446,7 @@ export function startOf(goal: Goal, metric: GoalMetric): number | null {
   }
 }
 
-/** Null for Manter weight (a band, not a direction) and for metrics without a target. A secondary keeps the side of its limit in every goal type: up for a floor, down for a ceiling. */
+/** Null for Maintain weight (a band, not a direction) and for metrics without a target. A secondary keeps the side of its limit in every goal type: up for a floor, down for a ceiling. */
 export function goalDirection(
   goal: Goal,
   metric: GoalMetric,
@@ -533,7 +533,7 @@ export function bandAround(
   }
 }
 
-/** A Manter metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
+/** A Maintain metric's accepted range. Weight: target ± tolerance. Muscle: a floor, body fat and waist: a ceiling, each eased by the margin. Null for weight without a tolerance; a missing bound is open. */
 export function maintainRange(
   goal: Goal,
   metric: GoalMetric,
