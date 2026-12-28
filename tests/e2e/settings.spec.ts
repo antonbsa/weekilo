@@ -7,6 +7,7 @@ import {
   test,
   noEventDays,
 } from "./fixtures"
+import { animationsEnd, letTimePass } from "./waits"
 import { openEntry } from "./open-entry"
 
 const CSV_HEADER =
@@ -441,7 +442,7 @@ test("an export failure stays until dismissed with the full text", async ({
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(failure(page)).toContainText("Tente novamente em instantes.")
-  await page.waitForTimeout(3500)
+  await letTimePass(page, 3500)
   await expect(failure(page)).toBeVisible()
 
   await failure(page).getByRole("button", { name: "Fechar" }).click()
@@ -689,7 +690,7 @@ test("a file-level error shows a persistent toast and no dialog", async ({
     'A coluna obrigatória "Peso" não foi encontrada.',
   )
   await expect(dialog(page)).toHaveCount(0)
-  await page.waitForTimeout(3500)
+  await letTimePass(page, 3500)
   await expect(failure(page)).toBeVisible()
   await expect(page.getByRole("button", { name: "Importar CSV" })).toBeEnabled()
 })
@@ -859,9 +860,7 @@ test("a dialog stacks full-width actions, the safe one first, at least 44px tall
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
 
   await expect(confirm).toBeVisible()
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  )
+  await animationsEnd(dialog)
 
   const cancelBox = await cancel.boundingBox()
   const confirmBox = await confirm.boundingBox()
@@ -933,9 +932,7 @@ async function openSlowLogoutDialog(page: Page) {
 
   const dialog = page.getByRole("alertdialog", { name: "Sair do Weekilo" })
   const confirm = dialog.getByRole("button", { name: "Sair", exact: true })
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  )
+  await animationsEnd(dialog)
 
   const labelWidth = (
     await confirm.locator('[data-slot="busy-label"]').boundingBox()
@@ -1855,7 +1852,7 @@ test("a failed toggle superseded by a later one shows no error and keeps both", 
   await expect.poll(() => fieldRequests).toBe(2)
   await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
   await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()
-  await page.waitForTimeout(500)
+  await letTimePass(page, 500)
   await expect(failure(page)).toHaveCount(0)
   await expect(fieldSwitch(page, "Gordura")).not.toBeChecked()
   await expect(fieldSwitch(page, "Cintura")).not.toBeChecked()

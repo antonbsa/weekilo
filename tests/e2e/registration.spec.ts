@@ -14,6 +14,7 @@ import {
   noEventDays,
   highlightOf,
 } from "./fixtures"
+import { cacheStored, letTimePass } from "./waits"
 import { expectEntryLoaded, openEntry } from "./open-entry"
 
 type StoredMeasurement = {
@@ -523,7 +524,7 @@ test.describe("with a mouse", () => {
 
     await clickCaret(page, weight, 1)
     // Outlasts a deferred move of the caret.
-    await page.waitForTimeout(100)
+    await letTimePass(page, 100)
     expect(await selectionOf(weight)).toEqual([1, 1])
 
     await page.keyboard.type("5")
@@ -600,7 +601,7 @@ test.describe("with a mouse", () => {
     await weight.focus()
     await page.keyboard.press("Tab")
     await expect(bodyFat).toBeFocused()
-    await page.waitForTimeout(100)
+    await letTimePass(page, 100)
     expect(await selectionOf(bodyFat)).toEqual([0, 4])
 
     await page.keyboard.type("153")
@@ -821,8 +822,7 @@ test("a waist saved offline becomes the hint of the next days", async ({
   await expect(field(page, "Waist")).toHaveAccessibleDescription(
     "7 days ago: 84.0",
   )
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   net.offline = true
   await field(page, "Weight").pressSequentially("725")
   await field(page, "Waist").pressSequentially("830")
@@ -849,8 +849,7 @@ test("a waist saved online is the hint of the next days without a network", asyn
   await field(page, "Waist").pressSequentially("830")
   await page.getByRole("button", { name: "Save" }).click()
   await expect(page).toHaveURL("/")
-  // The cache is written to the device a moment after the data arrives.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
   net.offline = true
 
   await openEntry(page, "2026-06-10")
@@ -1218,7 +1217,7 @@ test("a failed save keeps the values and shows a persistent failure toast", asyn
   expect(toastBox && footBox && toastBox.y + toastBox.height <= footBox.y).toBe(
     true,
   )
-  await page.waitForTimeout(3500)
+  await letTimePass(page, 3500)
   await expect(toast).toBeVisible()
   await toast.getByRole("button", { name: "Close" }).click()
   await expect(toast).toHaveCount(0)
@@ -1582,7 +1581,7 @@ test("signing in as another user after a 401 discards the queued change", async 
     "aria-hidden",
     "true",
   )
-  await page.waitForTimeout(1000)
+  await letTimePass(page, 1000)
   expect(state.puts).toEqual([])
 })
 
@@ -1679,8 +1678,7 @@ test("deleting the account leaves none of its data on the device", async ({
     .click()
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
-  // The cache is written to the device a moment after it changes.
-  await page.waitForTimeout(1500)
+  await cacheStored(page)
 
   const left = await deviceData(page)
 

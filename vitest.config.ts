@@ -2,6 +2,10 @@ import { fileURLToPath } from "node:url"
 
 import { defineConfig } from "vitest/config"
 
+import { assertInstallIsCurrent } from "./infra/scripts/check-install"
+
+assertInstallIsCurrent()
+
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
