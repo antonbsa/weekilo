@@ -1,5 +1,6 @@
 import { memo, useId, useMemo } from "react"
 
+import { DayMark, HaloText } from "@/components/chart-marks"
 import { DATA_DURATION_MS, useChartMotion } from "@/hooks/use-chart-motion"
 import { useLanguage } from "@/hooks/use-language"
 import {
@@ -8,6 +9,7 @@ import {
   type ChartFrame,
   type ChartMark,
 } from "@/lib/chart-frame"
+import { DENSE_POINTS, MAX_WEEKLY_DOTS } from "@/lib/chart-plot"
 import type { MetricTrend } from "@/lib/metric-trend"
 import { formatFixed } from "@/lib/number-format"
 import {
@@ -16,11 +18,7 @@ import {
   type MetricPoint,
 } from "@/lib/trend-metrics"
 import { cn } from "@/lib/utils"
-import {
-  DayMark,
-  HaloText,
-  WeekBands,
-} from "@/routes/home/components/track-marks"
+import { WeekBands } from "@/routes/home/components/track-marks"
 import {
   dayCenter,
   getAxisDays,
@@ -46,8 +44,6 @@ const PLOT: Record<TrackMode, TrackPlot> = {
 /** Keeps the marks at the ends of the plot from being cut. */
 const CLIP_PAD = 6
 const LINE_WIDTH: Record<TrackMode, number> = { dim: 1.75, open: 3, row: 2.5 }
-const MAX_WEEKLY_DOTS = 20
-const DENSE_POINTS = 120
 /** Room an end label takes; dots within it push the label away. */
 const END_LABEL_WIDTH = 40
 
