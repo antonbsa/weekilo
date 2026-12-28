@@ -13,8 +13,14 @@ migrations_dir = "../../infra/migrations"
 
 [env.production]
 name = "weekilo"
+# Stack traces in the logs point at the TypeScript, not at the bundle.
+upload_source_maps = true
 
 [env.production.observability]
+enabled = true
+
+# Groups failures into issues that can alert; a deploy without it turns them off (docs/operations/watch-production.md).
+[env.production.observability.issues]
 enabled = true
 
 # The daily reminder, water reminder and weekly summary jobs; preview sends nothing, so it has no trigger.
@@ -35,8 +41,14 @@ run_worker_first = ["/api/*", "/import-format.md", "/mcp"]
 
 [env.preview]
 name = "weekilo-preview"
+# Stack traces in the logs point at the TypeScript, not at the bundle.
+upload_source_maps = true
 
 [env.preview.observability]
+enabled = true
+
+# Groups failures into issues that can alert; a deploy without it turns them off (docs/operations/watch-production.md).
+[env.preview.observability.issues]
 enabled = true
 
 [[env.preview.d1_databases]]

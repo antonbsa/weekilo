@@ -7,6 +7,7 @@ import {
   saveMeasurementByDate,
 } from "@/api/measurements"
 import { canSendWrites, isConfirmedSessionUser } from "@/api/auth"
+import { reportSyncError } from "@/api/client-errors"
 import {
   invalidateMeasurementData,
   queryKeys,
@@ -33,7 +34,7 @@ export const outbox = new Outbox({
 })
 
 /** Resolves once the stored entries are in memory; a sync must wait for it so it never runs on an empty queue. */
-export const outboxLoaded = outbox.load().catch(() => undefined)
+export const outboxLoaded = outbox.load().catch(reportSyncError)
 
 const sync = createOutboxSync(outbox, {
   read: async (date) => (await getMeasurementByDate(date))?.item ?? null,
@@ -114,7 +115,7 @@ export function shouldQueueWrite(
 
 function syncInBackground(queryClient: QueryClient) {
   if (navigator.onLine) {
-    syncOutbox(queryClient, sessionUserId(queryClient)).catch(() => undefined)
+    syncOutbox(queryClient, sessionUserId(queryClient)).catch(reportSyncError)
   }
 }
 

@@ -140,7 +140,7 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 - **Account to account.** Every query on user data goes through a repository bound to one account, and tests assert that another account's rows never appear. The isolation rule is in the repository's agent instructions.
 - **Agent to API.** A personal token reads measurements, goals and daily water totals and nothing else; the session cookie does not work on those doors and a token does not work on any other route. See [agent access](agent-access.md).
 - **Secrets.** OAuth credentials, push keys and deployment credentials live only as Worker or GitHub secrets, never in the repository; a deploy fails before migrating when one is missing. See [delivery](delivery.md).
-- **Logs.** Logs never hold OAuth codes, tokens, session ids, CSV contents or measurement values.
+- **Logs.** Logs never hold OAuth codes, tokens, session ids, CSV contents or measurement values. An error in the web app is logged by its class and place in the code, without its message or the account ([ADR 0080](../decisions/0080-report-where-the-app-breaks-without-data.md)).
 - **Backups.** Dumps are encrypted before they leave the pipeline, with the private key held only in the owner's password manager. See [delivery](delivery.md#backups).
 - **Local sign-in and test hooks** exist only in local and end-to-end builds; the deployed bundles never include them.
 
@@ -149,6 +149,8 @@ As of 2026-12 the owner is the only user, so no usage figures exist and the orde
 - **Repairs itself:** an expired session is deleted on its next use; a push subscription the push service refuses is removed; a failed reminder for one device never stops the others.
 - **Needs a restore:** a bad write or migration is undone with D1 Time Travel to the minute within 30 days; losing the database or the Cloudflare account is restored from the daily encrypted export, at most 24 hours old. Every restore also removes the sessions and API tokens revoked since its point, because the restore would bring them back. Both are runbooks: [restore to a point in time](../operations/restore-to-a-point-in-time.md) and [restore from the off-site dump](../operations/restore-from-the-off-site-dump.md).
 - **Needs a human:** a failed backup run (GitHub emails the failure), a missing deploy secret (the deploy stops before it migrates), a revoked or leaked personal token, and a bad release, which is fixed by shipping a new one.
+
+Errors in production and a cron that stops raise an alert ([Watch production](../operations/watch-production.md)).
 
 ## Where To Go Next
 

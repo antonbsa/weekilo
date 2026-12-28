@@ -5,6 +5,8 @@ import type { User } from "./db/repositories/users"
 
 export type AppBindings = {
   DB: D1Database
+  /** Optional: the address of a monitor that alerts when the cron jobs stop calling it. */
+  CRON_HEARTBEAT_URL?: string
   /** Enables `POST /api/auth/dev-login`; set to "true" only in `.env.development`. */
   DEV_LOGIN_ENABLED?: string
   GITHUB_CLIENT_ID: string

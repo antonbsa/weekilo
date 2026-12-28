@@ -676,6 +676,8 @@
   "privacy.data.records.text": "peso, percentuais de gordura e músculo, metabolismo basal, cintura, altura, horas de sono, disposição, energia, dor articular, doença, álcool, pesagens fora do padrão, notas, metas e consumo de água.",
   "privacy.data.session.label": "Sessão:",
   "privacy.data.session.text": "um cookie que mantém você conectado e, por alguns minutos durante o login, um cookie temporário do fluxo de autorização. Não usamos cookies de publicidade nem de análise.",
+  "privacy.data.errors.label": "Erros técnicos:",
+  "privacy.data.errors.text": "quando o app quebra, o tipo do erro, o ponto do código e a tela em que aconteceu. Não guardamos de qual conta foi, e isso nunca inclui o que você registra.",
   "privacy.use.heading": "Como usamos",
   "privacy.use.purpose": "Os dados servem apenas para você entrar e ver o seu histórico. Cada conta acessa somente as próprias medidas. Não vendemos, não compartilhamos e não usamos seus dados para publicidade, e o app não tem rastreadores.",
   "privacy.use.sameEmail": "Se você entrar com GitHub e com Google usando o mesmo e-mail verificado, as duas formas de login abrem a mesma conta.",

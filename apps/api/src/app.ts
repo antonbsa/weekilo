@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception"
 import { AppError, InternalServerError, NotFoundError } from "@errors"
 import { apiTokenRoutes } from "./features/api-tokens/routes"
 import { authRoutes } from "./features/auth/routes"
+import { clientErrorRoutes } from "./features/client-errors/routes"
 import { collectorRoutes } from "./features/collector/routes"
 import { csvExportRoutes, csvImportRoutes } from "./features/csv/routes"
 import { dashboardRoutes } from "./features/dashboard/routes"
@@ -78,6 +79,7 @@ app.route("/api/collector", collectorRoutes)
 const protectedApi = new Hono<AppEnv>()
 
 for (const [prefix, routes] of [
+  ["/client-errors", clientErrorRoutes],
   ["/measurements", measurementRoutes],
   ["/dashboard", dashboardRoutes],
   ["/goal", goalRoutes],

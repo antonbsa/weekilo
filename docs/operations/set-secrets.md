@@ -1,6 +1,6 @@
 # Set An Environment's Secrets
 
-Use this page to create or rotate the Worker secrets of a deployed environment. The names, their meaning and which environments need them are in [configuration](../reference/configuration.md#worker-secrets-and-variables); the sign-in design is in [Auth and sessions](../architecture/auth-and-sessions.md).
+Use this page to create or rotate the Worker secrets of a deployed environment. The optional `CRON_HEARTBEAT_URL` is set in [Watch production](watch-production.md). The names, their meaning and which environments need them are in [configuration](../reference/configuration.md#worker-secrets-and-variables); the sign-in design is in [Auth and sessions](../architecture/auth-and-sessions.md).
 
 ## Prerequisites
 

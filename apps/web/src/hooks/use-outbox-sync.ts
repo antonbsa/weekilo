@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { isConfirmedSessionUser } from "@/api/auth"
+import { reportSyncError } from "@/api/client-errors"
 import { syncOutbox } from "@/api/outbox-store"
 import { flushProfileQueue } from "@/api/profile-queue-store"
 import { queryKeys } from "@/api/query-keys"
@@ -37,9 +38,9 @@ export function useOutboxSync() {
       return
     }
 
-    syncOutbox(queryClient, userId).catch(() => undefined)
-    flushProfileQueue(queryClient, userId).catch(() => undefined)
-    syncWaterQueue(queryClient, userId).catch(() => undefined)
+    syncOutbox(queryClient, userId).catch(reportSyncError)
+    flushProfileQueue(queryClient, userId).catch(reportSyncError)
+    syncWaterQueue(queryClient, userId).catch(reportSyncError)
   }
 
   useEffect(() => {

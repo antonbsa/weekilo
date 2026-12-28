@@ -50,6 +50,12 @@ export function PrivacyScreen() {
             </strong>{" "}
             {t("privacy.data.session.text")}
           </li>
+          <li>
+            <strong className="font-semibold text-foreground">
+              {t("privacy.data.errors.label")}
+            </strong>{" "}
+            {t("privacy.data.errors.text")}
+          </li>
         </ul>
 
         <h2 className={headingClass}>{t("privacy.use.heading")}</h2>

@@ -49,6 +49,7 @@ export const RESPONSE_CONTRACTS = {
   "GET /api/auth/session": { 200: SessionResponse },
   "POST /api/auth/logout": { 200: OkResponse },
   "POST /api/auth/dev-login": { 200: SessionResponse },
+  "POST /api/client-errors": { 200: OkResponse },
   "GET /api/collector/measurements": { 200: CollectorMeasurementsResponse },
   "GET /api/collector/water": { 200: CollectorWaterResponse },
   "GET /api/measurements": { 200: MeasurementListResponse },

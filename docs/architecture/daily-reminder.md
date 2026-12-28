@@ -40,14 +40,16 @@ sequenceDiagram
 
 ## Failure Modes
 
-| Failure                                            | What handles it                                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| The push service answers 404 or 410                | The subscription is deleted, so the device stops being tried                             |
-| Any other push failure                             | Logged with a job tag and not retried; the other devices and accounts still get theirs   |
-| One account's work throws                          | It is logged and the loop continues with the next account                                |
-| The job misses a minute                            | That reminder is skipped for the day; nothing catches up                                 |
-| Notification permission denied or push unsupported | The switch stays off, with a line saying why; the account's other devices are unaffected |
-| A VAPID key is missing                             | The deploy stops before migrating                                                        |
+| Failure                                               | What handles it                                                                                                               |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The push service answers 404 or 410                   | The subscription is deleted, so the device stops being tried                                                                  |
+| Any other push failure                                | Logged with a job tag and not retried; the other devices and accounts still get theirs                                        |
+| One account's work throws                             | It is logged and the loop continues with the next account                                                                     |
+| A whole job throws                                    | It is logged by name, the other jobs on the trigger still run and that minute sends no heartbeat                              |
+| The trigger stops firing, or a job fails every minute | The monitor outside Cloudflare stops getting its heartbeat and alerts ([Watch production](../operations/watch-production.md)) |
+| The job misses a minute                               | That reminder is skipped for the day; nothing catches up                                                                      |
+| Notification permission denied or push unsupported    | The switch stays off, with a line saying why; the account's other devices are unaffected                                      |
+| A VAPID key is missing                                | The deploy stops before migrating                                                                                             |
 
 ## Known Limits
 

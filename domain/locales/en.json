@@ -676,6 +676,8 @@
   "privacy.data.records.text": "weight, body fat and muscle percentages, resting metabolism, waist, height, hours of sleep, mood, energy, joint pain, illness, alcohol, off-protocol weigh-ins, notes, goals and water intake.",
   "privacy.data.session.label": "Session:",
   "privacy.data.session.text": "a cookie that keeps you signed in and, for a few minutes during sign-in, a temporary cookie for the authorization flow. We use no advertising or analytics cookies.",
+  "privacy.data.errors.label": "Technical errors:",
+  "privacy.data.errors.text": "when the app breaks, the type of error, the place in the code and the screen where it happened. We don't record whose account it was, and it never includes what you log.",
   "privacy.use.heading": "How we use it",
   "privacy.use.purpose": "The data is only used so you can sign in and see your history. Each account can only access its own measurements. We don't sell it, share it or use it for advertising, and the app has no trackers.",
   "privacy.use.sameEmail": "If you sign in with GitHub and with Google using the same verified email, both ways of signing in open the same account.",
