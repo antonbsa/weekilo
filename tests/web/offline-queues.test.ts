@@ -387,7 +387,9 @@ describe("random writes, syncs, lost answers and closed apps", () => {
             expect(device.stored()).toEqual(device.wanted())
           },
         ),
-        { numRuns: 300 },
+        process.env.SIMULATION_RUNS
+          ? { numRuns: Number(process.env.SIMULATION_RUNS), seed: 1 }
+          : { numRuns: 300 },
       )
     },
   )

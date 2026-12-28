@@ -304,6 +304,8 @@ export default [
       ".e2e-state/**",
       "**/dist/**",
       "coverage/**",
+      "reports/**",
+      ".stryker-tmp/**",
       "node_modules/**",
       "**/playwright-report/**",
       "**/test-results/**",
