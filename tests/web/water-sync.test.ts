@@ -107,6 +107,26 @@ describe("water sync", () => {
     expect(ids()).toEqual([])
   })
 
+  it.each([
+    ["a 5xx", apiError(new InternalServerError())],
+    ["no connection", new TypeError("Failed to fetch")],
+  ])("keeps a delete answered with %s in the queue", async (_name, error) => {
+    gateway.remove.mockRejectedValue(error)
+    await queue.undo("u1", log("a"))
+
+    expect(await sync("u1")).toBe("retry-later")
+    expect(queue.get("a")).toMatchObject({ op: "delete", status: "pending" })
+  })
+
+  it("keeps a drink answered with 404", async () => {
+    gateway.put.mockRejectedValue(apiError(new NotFoundError()))
+    await queue.queuePut("u1", log("a"), { attempted: false })
+
+    await sync("u1")
+
+    expect(queue.get("a")).toMatchObject({ op: "put", status: "failed" })
+  })
+
   it("sends the delete of a drink undone while it was in flight", async () => {
     await queue.queuePut("u1", log("a"), { attempted: false })
     gateway.put.mockImplementationOnce(async () => {
