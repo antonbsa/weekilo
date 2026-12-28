@@ -58,7 +58,7 @@ Last audit: 8bd8db3c (2026-12-27)
 
 - **Rule**: A `routes.ts` parses, guards, picks the status code and calls the feature's functions. A product rule sits in one of those functions, so the collector, MCP and the scheduled jobs can call it.
 - **Scope**: `apps/api/src/features/**`
-- **Source**: [API guidance](../../apps/api/AGENTS.md)
+- **Source**: this register, a practice every feature follows
 - **Check**: none
 - **Revisit when**: more than half of the features have services that only forward to a repository.
 - **Exceptions**: none
