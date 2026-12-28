@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 
 import { App } from "@/app"
+import { reportUncaughtErrors } from "@/api/client-errors"
 import { outbox } from "@/api/outbox-store"
 import { persistOptions } from "@/api/persist"
 import { createQueryClient } from "@/api/query-client"
@@ -13,6 +14,8 @@ import { ToastProvider } from "@/components/toast-provider"
 import { registerServiceWorker } from "@/lib/register-service-worker"
 import "@fontsource-variable/manrope"
 import "@/styles/tokens.css"
+
+reportUncaughtErrors()
 
 // iOS Safari ignores user-scalable=no for pinch, so cancel its gesture events.
 for (const type of ["gesturestart", "gesturechange", "gestureend"]) {

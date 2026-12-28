@@ -37,6 +37,7 @@ export type ValidationErrorCode =
   | "INVALID_WATER_CONTAINER"
   | "INVALID_WATER_LOG"
   | "INVALID_WATER_WINDOW"
+  | "VALIDATION_FAILED"
   | "WATER_CONTAINER_LIMIT_REACHED"
   | "WATER_CONTAINER_NAME_TAKEN"
   | "WATER_LAST_CONTAINER"
@@ -104,6 +105,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   INVALID_WATER_WINDOW: {
     action: "Set the stop time after the reminder time.",
     message: "The stop time must be after the reminder time.",
+  },
+  VALIDATION_FAILED: {
+    action: "Check the data and try again.",
+    message: "Invalid data.",
   },
   WATER_CONTAINER_LIMIT_REACHED: {
     action: "Delete a container to create another.",

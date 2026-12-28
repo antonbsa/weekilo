@@ -362,7 +362,7 @@ export default [
   },
   {
     files: ["apps/web/src/components/**"],
-    // It drops the stored cache after a render failure, when no hook can be trusted to run.
+    // It reports a render failure and drops the stored cache, when no hook can be trusted to run.
     ignores: ["apps/web/src/components/shell/crash-screen.tsx"],
     rules: {
       "@typescript-eslint/no-restricted-imports": webImports({

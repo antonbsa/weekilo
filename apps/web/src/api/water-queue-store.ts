@@ -6,6 +6,7 @@ import type { SessionUser } from "@contracts/auth"
 import type { WaterTodayResponse } from "@contracts/water"
 import { canSendWrites, isConfirmedSessionUser } from "@/api/auth"
 import { isNetworkError } from "@/api/client"
+import { reportSyncError } from "@/api/client-errors"
 import { queryKeys, resetSessionCache } from "@/api/query-keys"
 import { deleteWaterLog, putWaterLog } from "@/api/water"
 import { getTodayIsoDate } from "@/lib/date-format"
@@ -28,7 +29,7 @@ export const waterQueue = new WaterQueue({
 })
 
 /** Resolves once the stored entries are in memory; reads and writes wait for it so they never run on an empty queue. */
-export const waterQueueLoaded = waterQueue.load().catch(() => undefined)
+export const waterQueueLoaded = waterQueue.load().catch(reportSyncError)
 
 const sync = createWaterSync(waterQueue, {
   put: putWaterLog,
@@ -107,7 +108,7 @@ export async function syncWaterQueue(queryClient: QueryClient, userId: string) {
 function syncInBackground(queryClient: QueryClient) {
   if (navigator.onLine) {
     syncWaterQueue(queryClient, sessionUserId(queryClient)).catch(
-      () => undefined,
+      reportSyncError,
     )
   }
 }

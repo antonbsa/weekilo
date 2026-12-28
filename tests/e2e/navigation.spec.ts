@@ -341,6 +341,57 @@ test("a screen that breaks shows a translated message, and Reload recovers it", 
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
 })
 
+test("the app reports where it broke, once and without the data that broke it", async ({
+  page,
+}) => {
+  const reports: unknown[] = []
+
+  await mockApi(page)
+  await page.route("**/api/client-errors", (route) => {
+    reports.push(route.request().postDataJSON())
+
+    return route.fulfill({ json: { ok: true } })
+  })
+  await page.route("**/api/dashboard/weekly", (route) =>
+    route.fulfill({ json: { current: { note: "Slept badly" } } }),
+  )
+  await page.goto("/")
+  await expect(
+    page.getByRole("heading", { name: "Something went wrong" }),
+  ).toBeVisible()
+  await expect.poll(() => reports).toHaveLength(1)
+
+  await page.evaluate(() => {
+    // As thrown by the app's own code, once from a timer and once from a promise.
+    const broken = Object.assign(new RangeError("Slept badly"), {
+      stack: `RangeError\n at ${location.origin}/assets/index-abc.js:1:2`,
+    })
+
+    setTimeout(() => {
+      throw broken
+    })
+    Object.assign(window, { rejected: Promise.reject(broken) })
+  })
+  await expect.poll(() => reports).toHaveLength(2)
+
+  expect(reports).toEqual([
+    {
+      frames: expect.arrayContaining([
+        expect.stringMatching(/^[\w-]+\.js:\d+:\d+$/),
+      ]),
+      kind: "crash",
+      name: "TypeError",
+      path: "/",
+    },
+    {
+      frames: ["index-abc.js:1:2"],
+      kind: "uncaught",
+      name: "RangeError",
+      path: "/",
+    },
+  ])
+})
+
 test("Reload on a broken screen keeps the stored data without a network", async ({
   page,
 }) => {

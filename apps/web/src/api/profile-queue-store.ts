@@ -10,6 +10,7 @@ import {
   updateProfile,
 } from "@/api/auth"
 import { createFallbackApiError, isNetworkError } from "@/api/client"
+import { reportSyncError } from "@/api/client-errors"
 import {
   invalidateMeasurementData,
   queryKeys,
@@ -32,7 +33,7 @@ export const profileQueue = new ProfileQueue({
 })
 
 /** Resolves once the stored patch is in memory; reads and writes wait for it so they never run on an empty queue. */
-export const profileQueueLoaded = profileQueue.load().catch(() => undefined)
+export const profileQueueLoaded = profileQueue.load().catch(reportSyncError)
 
 const WATER_FIELDS = [
   "waterEnabled",
@@ -238,7 +239,7 @@ export async function saveProfile(
   showSaved(queryClient, before, next)
 
   if (navigator.onLine) {
-    flushProfileQueue(queryClient, before.id).catch(() => undefined)
+    flushProfileQueue(queryClient, before.id).catch(reportSyncError)
   }
 
   return next
