@@ -763,7 +763,7 @@ describe("commit-msg hook", () => {
 })
 
 describe("agent instructions", () => {
-  const files = ["AGENTS.md", "apps/api/AGENTS.md"]
+  const files = globSync("{,apps/*/}AGENTS.md", { cwd: fileURLToPath(root) })
   const scripts = (path: string) =>
     Object.keys(JSON.parse(read(path)).scripts ?? {})
   const manifests = [
