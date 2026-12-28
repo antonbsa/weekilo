@@ -150,6 +150,35 @@ describe("outbox sync", () => {
     expect(outbox.getSnapshot()).toEqual([])
   })
 
+  it.each<[string, Partial<Measurement>]>([
+    ["notes", { notes: "before run" }],
+    ["one joint's level", { jointPain: { kneeLeft: 3 } }],
+    [
+      "a joint the save doesn't have",
+      { jointPain: { hipLeft: 1, kneeLeft: 2 } },
+    ],
+  ])(
+    "fails a save as a conflict when the server's record differs only in %s",
+    async (_name, difference) => {
+      gateway.read.mockResolvedValue({
+        ...record("t2"),
+        jointPain: { kneeLeft: 2 },
+        notes: "after run",
+        ...difference,
+      })
+      await outbox.queueSave(
+        "u1",
+        "2026-06-10",
+        { jointPain: { kneeLeft: 2 }, notes: "after run", weightKg: 80 },
+        { id: "m1", updatedAt: "t1" },
+      )
+
+      await sync("u1")
+
+      expect(entryOf("2026-06-10")).toMatchObject({ failure: "conflict" })
+    },
+  )
+
   it("fails the entry as a conflict when a record exists where the entry knew of none", async () => {
     gateway.read.mockResolvedValue(record("t1"))
     await outbox.queueSave("u1", "2026-06-10", { weightKg: 81 }, null)
@@ -202,6 +231,33 @@ describe("outbox sync", () => {
 
     expect(await sync("u1")).toBe("done")
     expect(outbox.getSnapshot()).toEqual([])
+  })
+
+  it.each([
+    ["a 5xx", apiError(new InternalServerError())],
+    ["no connection", new TypeError("Failed to fetch")],
+  ])("keeps a delete answered with %s in the queue", async (_name, error) => {
+    gateway.read.mockResolvedValue(record("t1"))
+    gateway.remove.mockRejectedValue(error)
+    await outbox.queueDelete("u1", "2026-06-10", { id: "m1", updatedAt: "t1" })
+
+    expect(await sync("u1")).toBe("retry-later")
+    expect(entryOf("2026-06-10")).toMatchObject({
+      op: "delete",
+      status: "pending",
+    })
+  })
+
+  it("keeps the values of a save answered with 404", async () => {
+    gateway.save.mockRejectedValue(apiError(new NotFoundError()))
+    await outbox.queueSave("u1", "2026-06-10", { weightKg: 80 }, null)
+
+    await sync("u1")
+
+    expect(entryOf("2026-06-10")).toMatchObject({
+      input: { weightKg: 80 },
+      status: "failed",
+    })
   })
 
   it("fails the entry for good on a 4xx other than 401", async () => {

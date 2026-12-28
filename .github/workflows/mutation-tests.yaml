@@ -1,0 +1,65 @@
+name: Mutation tests
+
+# Only the code where a wrong line loses data or misreads a goal, and only when it or its tests change: a run takes minutes.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - main
+    paths:
+      - apps/web/src/api/*-store.ts
+      - apps/web/src/api/measurement-writes.ts
+      - apps/web/src/lib/outbox.ts
+      - apps/web/src/lib/*-queue.ts
+      - apps/web/src/lib/outbox-sync.ts
+      - apps/web/src/lib/water-sync.ts
+      - domain/goal*.ts
+      - tests/api/goal-*.test.ts
+      - tests/web/*-writes.test.ts
+      - tests/web/*queue*.ts
+      - tests/web/goal-*.test.ts
+      - tests/web/offline-device.ts
+      - tests/web/outbox*.test.ts
+      - tests/web/water-sync.test.ts
+      - stryker.config.mjs
+      - vitest.mutation.config.ts
+      - .github/workflows/mutation-tests.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-tests-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Mutation tests (${{ matrix.scope }})
+    if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The scopes of stryker.config.mjs.
+        scope: [goals, stores, sync]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      - name: Break one line at a time and expect the tests to notice
+        env:
+          MUTATION_SCOPE: ${{ matrix.scope }}
+        run: npm run test:mutation
+
+      # Lists each change no test noticed.
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          retention-days: 14
+          name: mutation-report-${{ matrix.scope }}
+          path: reports/mutation/mutation.html

@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import {
   existsSync,
+  globSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -13,6 +14,10 @@ import { fileURLToPath } from "node:url"
 import { FlatESLint } from "eslint/use-at-your-own-risk"
 import { describe, expect, it } from "vitest"
 import { parse } from "yaml"
+
+// @ts-expect-error The config is plain JavaScript.
+import * as mutation from "../../stryker.config.mjs"
+import mutationTests from "../../vitest.mutation.config"
 
 const root = new URL("../../", import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), "utf8")
@@ -603,6 +608,41 @@ describe("CI Playwright image", () => {
     expect(images).toEqual(
       images.map(() => `mcr.microsoft.com/playwright:v${locked}-noble`),
     )
+  })
+})
+
+describe("mutation tests", () => {
+  const workflow = read(".github/workflows/mutation-tests.yaml")
+  const { paths } = parse(workflow).on.pull_request as { paths: string[] }
+  const matching = (pattern: string) =>
+    globSync(pattern, { cwd: fileURLToPath(root) })
+
+  // GitHub reads no braces in a path filter, and a pattern that matches nothing only leaves files out.
+  it("start from paths that exist, spelled the way GitHub reads them", () => {
+    expect(
+      paths.filter((path) => /[{}]/.test(path) || matching(path).length === 0),
+    ).toEqual([])
+  })
+
+  it("start when any file they break or run changes", () => {
+    const triggers = new Set(paths.flatMap(matching))
+
+    for (const pattern of [
+      ...mutation.default.mutate,
+      ...(mutationTests.test?.include ?? []),
+    ]) {
+      expect(matching(pattern), pattern).not.toEqual([])
+      expect(
+        matching(pattern).filter((file) => !triggers.has(file)),
+        pattern,
+      ).toEqual([])
+    }
+  })
+
+  it("run every scope", () => {
+    const { matrix } = parse(workflow).jobs.mutation.strategy
+
+    expect(matrix.scope).toEqual(Object.keys(mutation.SCOPES))
   })
 })
 

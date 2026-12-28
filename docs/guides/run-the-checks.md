@@ -22,6 +22,12 @@ Use this page before opening a pull request. CI runs every tier on a pull reques
    npm run check-user-filters
    ```
 
+   When you touched an offline queue, its sync or the goal rules, also check that the tests notice a wrong line there. It breaks one line at a time in a copy of the code, and takes a few minutes, so name the file you changed.
+
+   ```sh
+   npm run test:mutation -- --mutate apps/web/src/lib/outbox-sync.ts
+   ```
+
 2. Run the browser flows of the screens you changed (`tests/e2e`, against a mocked API), by path.
 
    ```sh
@@ -68,6 +74,7 @@ Every command exits 0.
 | Vitest or Playwright stops with `node_modules is behind package-lock.json`  | The lockfile changed since the last install, as after a merge or a rebase                       | `nvm use`, then `npm ci`.                                                                                                                                     |
 | Vitest fails with `Timeout calling "onTaskUpdate"` though every test passed | Probably an overloaded machine                                                                  | Run it again with fewer workers: `npm run test:unit -- --maxWorkers=4`.                                                                                       |
 | `check-user-filters` reports `no isolation test fails without this filter`  | A repository filters by user and no test notices its absence                                    | Add a case to `tests/api/user-isolation.test.ts`.                                                                                                             |
+| `test:mutation` ends with `Final mutation score … under breaking threshold` | More lines of the queues or the goal rules can break with no test failing                       | Open `reports/mutation/mutation.html`, find the `Survived` changes in the lines you touched, and add the test that tells them apart.                          |
 | `persisted-shapes.test.ts` fails                                            | The shape of a response kept on the device changed, or a persisted query has no shape described | Raise `PERSIST_FORMAT_VERSION`, delete the old file in `tests/web/persisted-shapes/` and run the test to write the new one; describe a new query in the test. |
 | An E2E test fails with `A mock answers what the API never would`            | The mocked body breaks the route's contract                                                     | Fix the mock with the builders in `tests/e2e/fixtures.ts`; a test about broken data sets `hasBrokenMocks`.                                                    |
 | An E2E run stops because its port is already used                           | Another run holds the E2E port (5174 or 8788)                                                   | Pick a free one: `E2E_PORT=<port>`, or `E2E_API_PORT=<port>` for the real API.                                                                                |
