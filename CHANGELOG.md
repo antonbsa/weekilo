@@ -15,6 +15,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Fixed
 
+- When a goal started on an earlier day, the "current" values in its form are today's, not the ones from the day it started.
 - A setting you change while an earlier one is still syncing is no longer lost when the earlier one is refused.
 - A Maintain goal no longer suggests another type when your weight is exactly at the edge of its range.
 - When a goal can't be saved because of your current weight, the message shows it in pounds if you use pounds.

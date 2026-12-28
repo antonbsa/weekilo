@@ -144,7 +144,7 @@ function GoalEditor({
 }: {
   goal: Goal | null
   minStart: GoalStartBound | null
-  /** The start reference of today; the form refetches it when the start date moves. */
+  /** Today's values, which the hints call current; the checks use the start date's. */
   startReference: GoalMetricValues
 }) {
   const { language, t } = useLanguage()
@@ -333,8 +333,13 @@ function GoalEditor({
               digits={state.weightDigits}
               error={errorFor("targetWeightKg")}
               hint={
-                maintainBandHint(language, state, currentWeightKg, t, units) ??
-                ""
+                maintainBandHint(
+                  language,
+                  state,
+                  todayReference.weightKg,
+                  t,
+                  units,
+                ) ?? ""
               }
               id="goal-weight"
               metric="weightKg"
@@ -435,12 +440,7 @@ function GoalEditor({
                 config={field.input}
                 digits={state.secondaryDigits[key]}
                 error={errorFor(goalField)}
-                hint={currentValueHint(
-                  language,
-                  field,
-                  startReference?.[key],
-                  t,
-                )}
+                hint={currentValueHint(language, field, todayReference[key], t)}
                 id={`goal-target-${key}`}
                 key={key}
                 metric={key}
