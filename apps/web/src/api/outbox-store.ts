@@ -16,6 +16,7 @@ import { Outbox, type OutboxBase, type OutboxEntry } from "@/lib/outbox"
 import { createOutboxSync, type SyncOutcome } from "@/lib/outbox-sync"
 import type { SessionUser } from "@contracts/auth"
 import type {
+  Measurement,
   MeasurementInput,
   MeasurementLookup,
 } from "@contracts/measurements"
@@ -40,6 +41,21 @@ const sync = createOutboxSync(outbox, {
   save: saveMeasurementByDate,
 })
 
+/** Puts the server's answer to a write in the cache: the date's record, or null for none. The next offline change is based on it, and the refresh after a write may never arrive. */
+export function cacheRecord(
+  queryClient: QueryClient,
+  date: string,
+  measurement: Measurement | null,
+) {
+  queryClient.setQueryData<MeasurementLookup | null>(
+    queryKeys.measurementByDate(date),
+    (cached) =>
+      measurement
+        ? { heightCm: cached?.heightCm ?? null, item: measurement }
+        : null,
+  )
+}
+
 /** Sends the signed-in user's pending changes and refreshes what they touched; resolves with how the run ended. */
 export async function syncOutbox(
   queryClient: QueryClient,
@@ -58,13 +74,7 @@ export async function syncOutbox(
   const outcome = await sync(userId, {
     onSent: (entry, measurement) => {
       sent = true
-      queryClient.setQueryData<MeasurementLookup | null>(
-        queryKeys.measurementByDate(entry.date),
-        (cached) =>
-          measurement
-            ? { heightCm: cached?.heightCm ?? null, item: measurement }
-            : null,
-      )
+      cacheRecord(queryClient, entry.date, measurement)
     },
   })
 

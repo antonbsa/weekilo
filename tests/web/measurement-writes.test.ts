@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   saveMeasurementByDate: vi.fn(),
 }))
 const store = vi.hoisted(() => ({
+  cacheRecord: vi.fn(),
   queueDelete: vi.fn(),
   queueSave: vi.fn(),
   shouldQueueWrite: vi.fn(),
@@ -32,8 +33,11 @@ describe("measurement writes by date", () => {
     store.shouldQueueWrite.mockReturnValue(false)
   })
 
-  it("sends a save and refreshes Home's data", async () => {
+  it("sends a save, caches its answer and refreshes Home's data", async () => {
     const refetch = vi.spyOn(queryClient, "refetchQueries")
+    const saved = { id: "m1", weightKg: 80 }
+
+    api.saveMeasurementByDate.mockResolvedValue(saved)
 
     await expect(
       saveMeasurementOfDate(queryClient, DATE, { weightKg: 80 }),
@@ -42,6 +46,7 @@ describe("measurement writes by date", () => {
     expect(api.saveMeasurementByDate).toHaveBeenCalledWith(DATE, {
       weightKg: 80,
     })
+    expect(store.cacheRecord).toHaveBeenCalledWith(queryClient, DATE, saved)
     expect(refetch).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: queryKeys.dashboard }),
     )
@@ -101,6 +106,7 @@ describe("measurement writes by date", () => {
     )
 
     expect(api.deleteMeasurement).toHaveBeenCalledWith("m1")
+    expect(store.cacheRecord).toHaveBeenCalledWith(queryClient, DATE, null)
     expect(api.getMeasurementByDate).not.toHaveBeenCalled()
   })
 

@@ -27,6 +27,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - On a computer or a tablet in landscape, Home's week and its charts get narrower when you make the window smaller, instead of leaving the page to scroll sideways until you reload.
 - A goal with a weekly pace no longer ends one day late for some combinations of weight and pace.
 - A drink logged offline that takes more than 7 days to finish syncing no longer shows as failed when it was already saved, and undoing it now removes it from your account too.
+- Losing the connection right after saving or deleting a day no longer brings its old values back on screen, nor asks you to choose between your next edit and your own save.
 
 ## [0.11.0] - 2026-12-27
 
