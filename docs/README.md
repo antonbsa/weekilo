@@ -32,6 +32,7 @@ The [case study](case-study.md) covers Weekilo on one page; every page below goe
 ## Operate
 
 - **[Incident](operations/incident.md)**: the fastest way to stop the damage in production (roll back a release, disable the cron, restore the database), then where to look.
+- **[Watch production](operations/watch-production.md)**: the alerts on errors and on a stopped cron, and how to find the line of code behind one.
 - **[Cut a release](operations/cut-a-release.md)**: tagging, writing the changelog and publishing, which deploys production.
 - **[Undo a bad migration](operations/undo-a-bad-migration.md)**: rolling the database back to the bookmark recorded before the release.
 - **[Deploy manually](operations/deploy-manually.md)**: deploying a Worker from a shell, and checking the configuration with a dry run.

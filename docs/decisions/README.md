@@ -72,6 +72,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056
 - [0060 — Drizzle for D1 Queries and Generated Migrations](0060-drizzle-for-d1-queries-and-generated-migrations.md) · Accepted · amends 0045
 - [0078 — Keep API Responses Readable by the Previous Web Build](0078-keep-api-responses-readable-by-the-previous-web-build.md) · Accepted
+- [0080 — Report Where the App Breaks, Without Data](0080-report-where-the-app-breaks-without-data.md) · Accepted
 
 ### Web
 

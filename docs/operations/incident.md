@@ -17,13 +17,15 @@ Stop the damage first; find the cause afterwards.
 4. **A secret leaked.** Create a new value at the provider, then set it with `npx wrangler secret put <NAME> --env production` ([Set an environment's secrets](set-secrets.md)). What each rotation affects is in the Check of that page.
 5. **Look where it broke.**
 
-   | Look at                                                                            | Shows                                                  |
-   | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-   | Cloudflare dashboard → Workers → `weekilo` → Logs (observability is on)            | Request errors and exceptions of the Worker            |
-   | `gh run list --workflow deploy-release.yaml`, then `gh run view <id> --log-failed` | Whether the last deploy checked, migrated and deployed |
-   | The deploy run's job summary, "D1 bookmark before migrations"                      | The restore point taken before the last migrations     |
-   | `gh run list --workflow backup-d1.yaml`                                            | Whether the daily off-site copy is still being made    |
-   | `curl https://weekilo.antonbsa.dev/api/health`                                     | Whether the Worker answers at all                      |
+   | Look at                                                                            | Shows                                                                                                                                                         |
+   | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Cloudflare dashboard → Issues                                                      | Errors grouped, with when each one started                                                                                                                    |
+   | Cloudflare dashboard → Workers → `weekilo` → Logs (observability is on)            | Request errors and exceptions of the Worker, and where the web app broke (`clientError`, [read one](watch-production.md#find-the-line-behind-a-client-error)) |
+   | The heartbeat monitor                                                              | Since when the scheduled jobs stopped running                                                                                                                 |
+   | `gh run list --workflow deploy-release.yaml`, then `gh run view <id> --log-failed` | Whether the last deploy checked, migrated and deployed                                                                                                        |
+   | The deploy run's job summary, "D1 bookmark before migrations"                      | The restore point taken before the last migrations                                                                                                            |
+   | `gh run list --workflow backup-d1.yaml`                                            | Whether the daily off-site copy is still being made                                                                                                           |
+   | `curl https://weekilo.antonbsa.dev/api/health`                                     | Whether the Worker answers at all                                                                                                                             |
 
 ## Check
 

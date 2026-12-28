@@ -181,7 +181,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Revisit when**: a screen needs data with no React component mounted.
 - **Exceptions**:
   - `apps/web/src/main.tsx`: wires the query client and loads the queues at start.
-  - `apps/web/src/components/shell/crash-screen.tsx`: drops the stored cache after a render failure, when no hook can be trusted to run.
+  - `apps/web/src/components/shell/crash-screen.tsx`: reports a render failure and drops the stored cache, when no hook can be trusted to run.
 
 ## Offline writes go through a device queue
 

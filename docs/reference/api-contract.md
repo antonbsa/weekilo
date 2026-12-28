@@ -35,67 +35,67 @@ Every error response is a `SerializedAppError` ([`contracts/http.ts`](../../cont
 
 Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/http.ts).
 
-| Code                                   | Status | When                                                                                 | Params                          |
-| -------------------------------------- | ------ | ------------------------------------------------------------------------------------ | ------------------------------- |
-| `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                               |                                 |
-| `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                                         |                                 |
-| `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                                     |                                 |
-| `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code.                  |                                 |
-| `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.                    |                                 |
-| `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.                        |                                 |
-| `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                                   |                                 |
-| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked.                |                                 |
-| `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                                         |                                 |
-| `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.                            | `max`                           |
-| `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                                   | `max`                           |
-| `INVALID_DATE`                         | 400    | A date in the path or query is malformed or not a real calendar date.                |                                 |
-| `INVALID_GOALS_RANGE`                  | 400    | `from` is after `to` in `GET /api/goals`.                                            |                                 |
-| `INVALID_GOAL_START_DATE`              | 400    | `GET /api/goal` got a `startDate` that is malformed or after today.                  |                                 |
-| `INVALID_MEASUREMENT_ID`               | 400    | The measurement id in the path is malformed.                                         |                                 |
-| `INVALID_MEASUREMENT_INPUT`            | 400    | A measurement body breaks a rule.                                                    |                                 |
-| `INVALID_MEASUREMENTS_QUERY`           | 400    | The measurement list query breaks a rule.                                            |                                 |
-| `INVALID_PROFILE_INPUT`                | 400    | A profile body breaks a rule.                                                        |                                 |
-| `INVALID_PUSH_SUBSCRIPTION`            | 400    | A push subscription body is malformed.                                               |                                 |
-| `INVALID_WATER_CONTAINER`              | 400    | A container body breaks a rule (name, capacity or no field to change).               |                                 |
-| `INVALID_WATER_LOG`                    | 400    | A water log id or body breaks a rule (id, amount or `loggedAt`).                     |                                 |
-| `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.                      |                                 |
-| `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                                   | `max`                           |
-| `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.                      |                                 |
-| `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                                 |                                 |
-| `WATER_LOG_TIME_OUT_OF_RANGE`          | 400    | `loggedAt` is over 7 days back or over 5 minutes ahead.                              | `maxAgeDays`, `maxAheadMinutes` |
-| `WATER_TOTAL_BELOW_ZERO`               | 400    | A negative log, or deleting a positive one, would take a date's water total below 0. |                                 |
-| `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.                             |                                 |
-| `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to end.                                                |                                 |
-| `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                                 |                                 |
-| `WATER_CONTAINER_NOT_FOUND`            | 404    | The container isn't the caller's or doesn't exist.                                   |                                 |
-| `WATER_LOG_NOT_FOUND`                  | 404    | The water log isn't the caller's or doesn't exist.                                   |                                 |
-| `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                                              |                                 |
-| `CSV_EMPTY`                            | 400    | The CSV file is empty.                                                               |                                 |
-| `CSV_UNREADABLE`                       | 400    | The CSV can't be parsed (an unclosed quote).                                         |                                 |
-| `CSV_MISSING_COLUMN`                   | 400    | The `date` or weight column is missing.                                              | `column`, `alternative`         |
-| `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                                   | `first`, `second`               |
-| `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                                      |                                 |
-| `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                             | `count`                         |
-| `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                           |                                 |
-| `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                         |                                 |
-| `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                                       | `min`, `max`                    |
-| `GOAL_TOLERANCE_INVALID`               | 400    | `maintain` without a `toleranceKg` above zero.                                       |                                 |
-| `GOAL_MAINTAIN_HAS_PACE`               | 400    | `maintain` with a `deadline` or `weeklyRateKg`.                                      |                                 |
-| `GOAL_DEADLINE_AND_RATE_BOTH_SET`      | 400    | Both `deadline` and `weeklyRateKg` are set.                                          |                                 |
-| `GOAL_DEADLINE_INVALID`                | 400    | `deadline` isn't a date.                                                             |                                 |
-| `GOAL_DEADLINE_NOT_FUTURE`             | 400    | `deadline` isn't after today (the saved deadline is exempt).                         |                                 |
-| `GOAL_WEEKLY_RATE_INVALID`             | 400    | `weeklyRateKg` isn't a number above zero.                                            |                                 |
-| `GOAL_WEEKLY_RATE_TOO_SMALL`           | 400    | `weeklyRateKg` is below the minimum.                                                 | `min`                           |
-| `GOAL_SECONDARY_TARGET_OUT_OF_RANGE`   | 400    | A secondary target is outside its metric's limits.                                   | `metric`, `min`, `max`          |
-| `GOAL_START_DATE_INVALID`              | 400    | `startDate` isn't a date.                                                            |                                 |
-| `GOAL_START_DATE_IN_FUTURE`            | 400    | `startDate` is after today.                                                          |                                 |
-| `GOAL_START_BEFORE_FIRST_WEIGHT`       | 400    | `startDate` is before the first weight record.                                       | `date` (earliest start)         |
-| `GOAL_START_BEFORE_PREVIOUS_GOAL_END`  | 400    | `startDate` is not after the previous goal's end.                                    | `date` (that end date)          |
-| `GOAL_START_AFTER_DEADLINE`            | 400    | The goal doesn't start before its `deadline`.                                        |                                 |
-| `GOAL_NO_WEIGHT_RECORD`                | 400    | There is no weight record up to the start date.                                      |                                 |
-| `GOAL_LOSE_TARGET_NOT_BELOW_CURRENT`   | 400    | A `lose` target isn't below the start weight.                                        | `current`                       |
-| `GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT`   | 400    | A `gain` target isn't above the start weight.                                        | `current`                       |
-| `GOAL_SECONDARY_TARGET_EQUALS_CURRENT` | 400    | A secondary target equals its start reference.                                       | `metric`, `current`             |
+| Code                                   | Status | When                                                                                                     | Params                          |
+| -------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                                                   |                                 |
+| `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                                                             |                                 |
+| `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                                                         |                                 |
+| `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code, and a malformed client error report. |                                 |
+| `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.                                        |                                 |
+| `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.                                            |                                 |
+| `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                                                       |                                 |
+| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked.                                    |                                 |
+| `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                                                             |                                 |
+| `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.                                                | `max`                           |
+| `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                                                       | `max`                           |
+| `INVALID_DATE`                         | 400    | A date in the path or query is malformed or not a real calendar date.                                    |                                 |
+| `INVALID_GOALS_RANGE`                  | 400    | `from` is after `to` in `GET /api/goals`.                                                                |                                 |
+| `INVALID_GOAL_START_DATE`              | 400    | `GET /api/goal` got a `startDate` that is malformed or after today.                                      |                                 |
+| `INVALID_MEASUREMENT_ID`               | 400    | The measurement id in the path is malformed.                                                             |                                 |
+| `INVALID_MEASUREMENT_INPUT`            | 400    | A measurement body breaks a rule.                                                                        |                                 |
+| `INVALID_MEASUREMENTS_QUERY`           | 400    | The measurement list query breaks a rule.                                                                |                                 |
+| `INVALID_PROFILE_INPUT`                | 400    | A profile body breaks a rule.                                                                            |                                 |
+| `INVALID_PUSH_SUBSCRIPTION`            | 400    | A push subscription body is malformed.                                                                   |                                 |
+| `INVALID_WATER_CONTAINER`              | 400    | A container body breaks a rule (name, capacity or no field to change).                                   |                                 |
+| `INVALID_WATER_LOG`                    | 400    | A water log id or body breaks a rule (id, amount or `loggedAt`).                                         |                                 |
+| `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.                                          |                                 |
+| `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                                                       | `max`                           |
+| `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.                                          |                                 |
+| `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                                                     |                                 |
+| `WATER_LOG_TIME_OUT_OF_RANGE`          | 400    | `loggedAt` is over 7 days back or over 5 minutes ahead.                                                  | `maxAgeDays`, `maxAheadMinutes` |
+| `WATER_TOTAL_BELOW_ZERO`               | 400    | A negative log, or deleting a positive one, would take a date's water total below 0.                     |                                 |
+| `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.                                                 |                                 |
+| `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to end.                                                                    |                                 |
+| `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                                                     |                                 |
+| `WATER_CONTAINER_NOT_FOUND`            | 404    | The container isn't the caller's or doesn't exist.                                                       |                                 |
+| `WATER_LOG_NOT_FOUND`                  | 404    | The water log isn't the caller's or doesn't exist.                                                       |                                 |
+| `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                                                                  |                                 |
+| `CSV_EMPTY`                            | 400    | The CSV file is empty.                                                                                   |                                 |
+| `CSV_UNREADABLE`                       | 400    | The CSV can't be parsed (an unclosed quote).                                                             |                                 |
+| `CSV_MISSING_COLUMN`                   | 400    | The `date` or weight column is missing.                                                                  | `column`, `alternative`         |
+| `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                                                       | `first`, `second`               |
+| `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                                                          |                                 |
+| `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                                                 | `count`                         |
+| `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                                               |                                 |
+| `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                                             |                                 |
+| `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                                                           | `min`, `max`                    |
+| `GOAL_TOLERANCE_INVALID`               | 400    | `maintain` without a `toleranceKg` above zero.                                                           |                                 |
+| `GOAL_MAINTAIN_HAS_PACE`               | 400    | `maintain` with a `deadline` or `weeklyRateKg`.                                                          |                                 |
+| `GOAL_DEADLINE_AND_RATE_BOTH_SET`      | 400    | Both `deadline` and `weeklyRateKg` are set.                                                              |                                 |
+| `GOAL_DEADLINE_INVALID`                | 400    | `deadline` isn't a date.                                                                                 |                                 |
+| `GOAL_DEADLINE_NOT_FUTURE`             | 400    | `deadline` isn't after today (the saved deadline is exempt).                                             |                                 |
+| `GOAL_WEEKLY_RATE_INVALID`             | 400    | `weeklyRateKg` isn't a number above zero.                                                                |                                 |
+| `GOAL_WEEKLY_RATE_TOO_SMALL`           | 400    | `weeklyRateKg` is below the minimum.                                                                     | `min`                           |
+| `GOAL_SECONDARY_TARGET_OUT_OF_RANGE`   | 400    | A secondary target is outside its metric's limits.                                                       | `metric`, `min`, `max`          |
+| `GOAL_START_DATE_INVALID`              | 400    | `startDate` isn't a date.                                                                                |                                 |
+| `GOAL_START_DATE_IN_FUTURE`            | 400    | `startDate` is after today.                                                                              |                                 |
+| `GOAL_START_BEFORE_FIRST_WEIGHT`       | 400    | `startDate` is before the first weight record.                                                           | `date` (earliest start)         |
+| `GOAL_START_BEFORE_PREVIOUS_GOAL_END`  | 400    | `startDate` is not after the previous goal's end.                                                        | `date` (that end date)          |
+| `GOAL_START_AFTER_DEADLINE`            | 400    | The goal doesn't start before its `deadline`.                                                            |                                 |
+| `GOAL_NO_WEIGHT_RECORD`                | 400    | There is no weight record up to the start date.                                                          |                                 |
+| `GOAL_LOSE_TARGET_NOT_BELOW_CURRENT`   | 400    | A `lose` target isn't below the start weight.                                                            | `current`                       |
+| `GOAL_GAIN_TARGET_NOT_ABOVE_CURRENT`   | 400    | A `gain` target isn't above the start weight.                                                            | `current`                       |
+| `GOAL_SECONDARY_TARGET_EQUALS_CURRENT` | 400    | A secondary target equals its start reference.                                                           | `metric`, `current`             |
 
 An invalid request changes nothing.
 
@@ -117,6 +117,7 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `POST /api/auth/dev-login`              | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
 | `GET /api/collector/measurements`       | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
 | `GET /api/collector/water`              | token   | query `from`, `to`                                         | [`CollectorWaterResponse`](../../contracts/water.ts)               |
+| `POST /api/client-errors`               | session | [`ClientErrorReport`](../../contracts/client-errors.ts)    | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/measurements`                 | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
 | `GET /api/measurements/by-date/:date`   | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
 | `PUT /api/measurements/by-date/:date`   | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
@@ -147,6 +148,10 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `GET /api/tokens`                       | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
 | `POST /api/tokens`                      | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
 | `DELETE /api/tokens/:id`                | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+
+## Client Errors
+
+`POST /api/client-errors` writes where the web app broke to the Worker's log, without the account, and stores nothing. The body holds only the error's class, the screen's address and positions in the built files; anything else, an extra field included, answers 400 and is not logged ([ADR 0080](../decisions/0080-report-where-the-app-breaks-without-data.md)).
 
 ## Import Format
 
