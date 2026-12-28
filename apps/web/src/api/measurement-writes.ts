@@ -6,9 +6,15 @@ import {
   getMeasurementByDate,
   saveMeasurementByDate,
 } from "@/api/measurements"
-import { queueDelete, queueSave, shouldQueueWrite } from "@/api/outbox-store"
+import {
+  cacheRecord,
+  queueDelete,
+  queueSave,
+  shouldQueueWrite,
+} from "@/api/outbox-store"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
 import type {
+  Measurement,
   MeasurementInput,
   MeasurementLookup,
 } from "@contracts/measurements"
@@ -30,12 +36,12 @@ async function refreshHomeData(queryClient: QueryClient) {
 /**
  * Runs a direct write, or queues it when the device is offline, the session is not confirmed yet, the date already has a queued change that a direct write would overtake, or the connection drops mid-request.
  * A direct write resolves once Home's data is fresh.
- * `send` calls `sending` right before the request that writes, so a queued change knows the server may already have it.
+ * `send` calls `sending` right before the request that writes, so a queued change knows the server may already have it, and resolves with the date's record after the write.
  */
 async function write(
   queryClient: QueryClient,
   date: string,
-  send: (sending: () => void) => Promise<void>,
+  send: (sending: () => void) => Promise<Measurement | null>,
   queue: (maybeSent: boolean) => Promise<void>,
 ): Promise<WriteResult> {
   if (shouldQueueWrite(queryClient, date)) {
@@ -45,9 +51,10 @@ async function write(
   }
 
   let maybeSent = false
+  let measurement: Measurement | null
 
   try {
-    await send(() => {
+    measurement = await send(() => {
       maybeSent = true
     })
   } catch (error) {
@@ -61,6 +68,7 @@ async function write(
     return "queued"
   }
 
+  cacheRecord(queryClient, date, measurement)
   await refreshHomeData(queryClient)
 
   return "sent"
@@ -77,7 +85,8 @@ export function saveMeasurementOfDate(
     date,
     async (sending) => {
       sending()
-      await saveMeasurementByDate(date, input)
+
+      return saveMeasurementByDate(date, input)
     },
     (maybeSent) => queueSave(queryClient, date, input, maybeSent),
   )
@@ -98,6 +107,8 @@ export function deleteMeasurementOfDate(
         sending()
         await deleteMeasurement(id)
       }
+
+      return null
     },
     (maybeSent) => queueDelete(queryClient, date, maybeSent),
   )
