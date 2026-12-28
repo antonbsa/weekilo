@@ -129,7 +129,7 @@ export class MeasurementRepository {
       ...this.jointPainInserts(date, jointPain),
     ])
 
-    return mapMeasurementRow(row, jointPain)
+    return mapMeasurementRow(row!, jointPain)
   }
 
   async getByDate(date: string): Promise<Measurement | null> {
@@ -189,7 +189,7 @@ export class MeasurementRepository {
       ...this.importedJointPain(row),
     ])
 
-    await this.db.batch([first, ...rest])
+    await this.db.batch([first!, ...rest])
   }
 
   /** Upserts only the joints the file carries, so an empty cell keeps the stored level (ADR 0049, ADR 0058). */

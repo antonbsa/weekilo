@@ -5,7 +5,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 function toUtcMs(date: string): number {
   const [year, month, day] = date.split("-").map(Number)
 
-  return Date.UTC(year, month - 1, day)
+  return Date.UTC(year!, month! - 1, day)
 }
 
 /** Whether the value is a real calendar date in `YYYY-MM-DD`. */

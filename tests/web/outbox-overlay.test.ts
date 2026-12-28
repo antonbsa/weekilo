@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { OutboxEntry } from "../../apps/web/src/lib/outbox"
+import type { OutboxDelete, OutboxSave } from "../../apps/web/src/lib/outbox"
 import {
   hasPendingChangeIn,
   overlayHistoryWeeks,
@@ -14,11 +14,20 @@ import type { HistoryWeek } from "../../contracts/history"
 import type { ListedMeasurement } from "../../contracts/measurements"
 import type { TrendPoint } from "../../contracts/trends"
 
-const entry = (overrides: Partial<OutboxEntry>): OutboxEntry => ({
+const entry = (overrides: Partial<OutboxSave>): OutboxSave => ({
   baseUpdatedAt: null,
   date: "2026-06-10",
   input: { weightKg: 79 },
   op: "put",
+  status: "pending",
+  userId: "u1",
+  ...overrides,
+})
+
+const deletion = (overrides: Partial<OutboxDelete> = {}): OutboxDelete => ({
+  baseUpdatedAt: null,
+  date: "2026-06-10",
+  op: "delete",
   status: "pending",
   userId: "u1",
   ...overrides,
@@ -65,10 +74,10 @@ describe("overlayLookup", () => {
   })
 
   it("shows no record for a queued delete, and the record again once the delete failed", () => {
-    expect(overlayLookup(entry({ op: "delete" }), lookup, 180)).toBeNull()
-    expect(
-      overlayLookup(entry({ op: "delete", status: "failed" }), lookup, 180),
-    ).toBe(lookup)
+    expect(overlayLookup(deletion(), lookup, 180)).toBeNull()
+    expect(overlayLookup(deletion({ status: "failed" }), lookup, 180)).toBe(
+      lookup,
+    )
   })
 
   it("passes the lookup through without an entry", () => {
@@ -113,7 +122,7 @@ describe("overlayRecentRecords", () => {
     const result = overlayRecentRecords(
       records,
       [
-        entry({ date: "2026-06-09", op: "delete" }),
+        deletion({ date: "2026-06-09" }),
         entry({ date: "2026-06-08", status: "failed" }),
       ],
       "2026-06-10",
@@ -149,7 +158,7 @@ describe("overlayHistoryWeeks", () => {
   it("keeps a queued delete's row visible with a delete mark", () => {
     const [result] = overlayHistoryWeeks(
       weeks,
-      [entry({ date: "2026-06-09", op: "delete" })],
+      [deletion({ date: "2026-06-09" })],
       "2026-06-10",
       180,
     )
@@ -261,9 +270,7 @@ describe("overlayTrendPoints", () => {
   it("returns the points untouched without queued saves", () => {
     const points = [point("2026-06-08", 80)]
 
-    expect(overlayTrendPoints(points, [entry({ op: "delete" })], 180)).toBe(
-      points,
-    )
+    expect(overlayTrendPoints(points, [deletion()], 180)).toBe(points)
   })
 })
 
@@ -302,16 +309,18 @@ describe("overlayPreviousRecord", () => {
   })
 
   it("skips a record with a queued delete", () => {
-    const deletion = entry({ date: "2026-06-09", op: "delete" })
-
-    expect(overlayPreviousRecord(records, [deletion], "2026-06-12")).toBe(
-      records[0],
-    )
+    expect(
+      overlayPreviousRecord(
+        records,
+        [deletion({ date: "2026-06-09" })],
+        "2026-06-12",
+      ),
+    ).toBe(records[0])
   })
 
   it("ignores failed changes, which never sync by themselves", () => {
     const failed = [
-      entry({ date: "2026-06-09", op: "delete", status: "failed" }),
+      deletion({ date: "2026-06-09", status: "failed" }),
       entry({ date: "2026-06-10", status: "failed" }),
     ]
 
@@ -329,7 +338,7 @@ describe("overlayRecordedDays", () => {
       ["2026-06-07", "2026-06-09"],
       [
         entry({ date: "2026-05-31" }),
-        entry({ date: "2026-06-09", op: "delete" }),
+        deletion({ date: "2026-06-09" }),
         entry({ date: "2026-06-10" }),
         entry({ date: "2026-07-01" }),
       ],
@@ -343,7 +352,7 @@ describe("overlayRecordedDays", () => {
     const days = overlayRecordedDays(
       ["2026-06-09"],
       [
-        entry({ date: "2026-06-09", op: "delete", status: "failed" }),
+        deletion({ date: "2026-06-09", status: "failed" }),
         entry({ date: "2026-06-10", status: "failed" }),
       ],
       month,

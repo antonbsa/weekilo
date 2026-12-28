@@ -68,7 +68,7 @@ export function getTrendMetric(
   units: Units = METRIC_UNITS,
 ): TrendMetric {
   const metric =
-    TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]
+    TREND_METRICS.find((item) => item.key === key) ?? TREND_METRICS[0]!
 
   return unit === "mass" && hasUnitChoice(key)
     ? { ...metric, changeUnit: units.weight, unit: units.weight }
@@ -283,8 +283,8 @@ export function getWindowChip(
 
   return getVariationChip(
     language,
-    weeks[weeks.length - 1].average,
-    weeks[0].average,
+    weeks[weeks.length - 1]!.average,
+    weeks[0]!.average,
     metric.changeUnit,
     metric.decimals,
   )

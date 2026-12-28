@@ -72,7 +72,7 @@ export class GoalRepository {
   async insert(goal: NewGoal): Promise<Goal> {
     const [row] = await this.openGoal(goal)
 
-    return mapGoalRow(row)
+    return mapGoalRow(row!)
   }
 
   /** Replaces the targets, start date and start references of the active goal, keeping its id. */
@@ -96,7 +96,7 @@ export class GoalRepository {
       this.openGoal(goal),
     ])
 
-    return mapGoalRow(row)
+    return mapGoalRow(row!)
   }
 
   /** Returns false when the user has no goal with this id. */

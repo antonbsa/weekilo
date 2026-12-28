@@ -18,7 +18,7 @@ export function lastWaistBefore(
 
   for (const entry of entries) {
     if (entry.op === "put") {
-      waists.set(entry.date, entry.input?.waistCm ?? null)
+      waists.set(entry.date, entry.input.waistCm ?? null)
     } else if (entry.status === "pending") {
       waists.delete(entry.date)
     }

@@ -4,11 +4,10 @@ import type { HistoryWeek } from "@contracts/history"
 import type {
   ListedMeasurement,
   Measurement,
-  MeasurementInput,
   MeasurementLookup,
 } from "@contracts/measurements"
 import type { TrendPoint } from "@contracts/trends"
-import type { OutboxEntry } from "@/lib/outbox"
+import type { OutboxEntry, OutboxSave } from "@/lib/outbox"
 
 /** How the outbox changes a record on screen: a save or delete waiting to sync, or a change that failed and kept its values. */
 export type PendingMark = "delete" | "failed" | "save"
@@ -39,12 +38,15 @@ function markOf(entry: OutboxEntry): PendingMark {
       : "save"
 }
 
+const isPendingSave = (entry: OutboxEntry): entry is OutboxSave =>
+  entry.op === "put" && entry.status === "pending"
+
 /** A saved entry's values shaped as a stored record; ids and times come from the server record it is based on, when there is one. */
 export function measurementFromEntry(
-  entry: OutboxEntry,
+  entry: OutboxSave,
   current: Measurement | null,
 ): Measurement {
-  const input = entry.input as MeasurementInput
+  const { input } = entry
   const stamp = current?.updatedAt ?? entry.baseUpdatedAt ?? ""
 
   return {
@@ -73,7 +75,7 @@ export function measurementFromEntry(
 }
 
 function listed(
-  entry: OutboxEntry,
+  entry: OutboxSave,
   current: Measurement | null,
   heightCm: number | null,
 ): ListedMeasurement {
@@ -170,10 +172,9 @@ export function overlayRecentRecords(
   heightCm: number | null,
   limit: number,
 ): ListedMeasurement[] {
-  const saves = entries.filter(
-    (entry) =>
-      entry.op === "put" && entry.status === "pending" && entry.date <= today,
-  )
+  const saves = entries
+    .filter(isPendingSave)
+    .filter((entry) => entry.date <= today)
 
   if (saves.length === 0) {
     return records
@@ -311,9 +312,7 @@ export function overlayTrendPoints(
   entries: readonly OutboxEntry[],
   heightCm: number | null,
 ): MarkedTrendPoint[] {
-  const saves = entries.filter(
-    (entry) => entry.op === "put" && entry.status === "pending",
-  )
+  const saves = entries.filter(isPendingSave)
 
   if (saves.length === 0) {
     return points

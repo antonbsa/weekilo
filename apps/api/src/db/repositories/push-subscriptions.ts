@@ -116,7 +116,7 @@ export class PushSubscriptionRepository {
         ),
     ])
 
-    return flags
+    return flags!
   }
 
   /** Removes the user's own row for the endpoint; another account's row is never touched. */
