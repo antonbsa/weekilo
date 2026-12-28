@@ -167,6 +167,19 @@ test("the summary compares the start, today's average and the target", async ({
   ).toHaveText("Behind")
 })
 
+test("a saved goal is drawn before the weight of its start date loads", async ({
+  page,
+}) => {
+  await mockGoal(page)
+  await page.route("**/api/goal?startDate=*", () => {
+    // Never answered.
+  })
+  await page.goto("/goal")
+
+  await expect(chart(page).getByTestId("goal-line")).toHaveCount(1)
+  await expect(summary(page)).toContainText("Target by 07/3172.0 kg")
+})
+
 test("the chart follows the form, but not a target still being typed", async ({
   page,
 }) => {

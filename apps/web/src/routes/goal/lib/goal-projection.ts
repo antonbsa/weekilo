@@ -43,17 +43,21 @@ export type GoalDraft = {
 /** Reads the form while it is still being filled: a pace or tolerance that isn't usable yet counts as unset. */
 export function getGoalDraft({
   saved,
-  startWeightKg,
+  startWeightKg: loadedStartKg,
   state,
   units,
 }: {
   /** The active goal, whose stored values a field left as shown keeps. */
   saved: Goal | null
+  /** The start reference at the form's start date, null while it loads. */
   startWeightKg: number | null
   state: GoalFormState
   units: Units
 }): GoalDraft {
   const { startDate, type } = state
+  const startWeightKg =
+    loadedStartKg ??
+    (saved?.startDate === startDate ? saved.startWeightKg : null)
   const target = goalField("weightKg", units).stored(
     state.weightDigits,
     saved?.targetWeightKg,

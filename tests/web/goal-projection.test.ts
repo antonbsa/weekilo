@@ -86,6 +86,24 @@ const lineOf = (projection: ReturnType<typeof project>, id: string) =>
   projection.goalLine.find(({ goalId }) => goalId === id)?.points
 
 describe("getGoalDraft", () => {
+  const saved: Goal = {
+    deadline: null,
+    endDate: null,
+    id: "g1",
+    startBodyFatPercentage: null,
+    startDate: TODAY,
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startWeightKg: 80,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    targetWeightKg: 72.03,
+    toleranceKg: null,
+    type: "lose",
+    weeklyRateKg: null,
+  }
+
   it("reads the goal the form describes", () => {
     expect(
       draftOf({ deadline: "2026-08-10", paceChoice: "deadline" }).goal,
@@ -130,25 +148,14 @@ describe("getGoalDraft", () => {
     })
   })
 
-  it("keeps the stored kg of a target left as shown in pounds", () => {
-    const saved: Goal = {
-      deadline: null,
-      endDate: null,
-      id: "g1",
-      startBodyFatPercentage: null,
-      startDate: TODAY,
-      startMusclePercentage: null,
-      startWaistCm: null,
-      startWeightKg: 80,
-      targetBodyFatPercentage: null,
-      targetMusclePercentage: null,
-      targetWaistCm: null,
-      targetWeightKg: 72.03,
-      toleranceKg: null,
-      type: "lose",
-      weeklyRateKg: null,
-    }
+  it("starts from the saved weight until the one of its start date loads", () => {
+    const missing = { saved, startWeightKg: null }
 
+    expect(draftOf({}, missing).goal?.startWeightKg).toBe(80)
+    expect(draftOf({ startDate: "2026-06-01" }, missing).goal).toBeNull()
+  })
+
+  it("keeps the stored kg of a target left as shown in pounds", () => {
     expect(
       draftOf(goalToForm(saved, IMPERIAL), { saved, units: IMPERIAL }).goal
         ?.targetWeightKg,
