@@ -85,7 +85,7 @@ export function SettingsRow({
 }: SettingsRowProps) {
   const rowClass = cn(
     settingsRowClass,
-    "transition-opacity not-disabled:active:opacity-60",
+    "transition-opacity not-disabled:row-wash not-disabled:active:opacity-60",
     toneClass[tone],
     className,
   )

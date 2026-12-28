@@ -11,6 +11,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { expectHoverAnswer, expectNoHoverAnswer } from "./hover"
 import { letTimePass } from "./waits"
 
 // Fixed with page.clock, so the deadline is a day of the next month
@@ -136,6 +137,23 @@ async function openGoalPage(page: Page) {
   await goalRow(page).click()
   await expect(page).toHaveURL("/goal")
 }
+
+test("the date field shows its border under the mouse, under the focus one", async ({
+  page,
+}) => {
+  await mockGoalApi(page)
+  await openGoalPage(page)
+  await form(page).getByRole("radio", { name: "Deadline", exact: true }).click()
+
+  const date = page.getByRole("button", { name: /^Deadline date/ })
+
+  await expectHoverAnswer(date)
+  await date.focus()
+  await page.keyboard.press("Shift+Tab")
+  await page.keyboard.press("Tab")
+  await expect(date).toBeFocused()
+  await expectNoHoverAnswer(date)
+})
 
 test("defines a Lose goal with a deadline from the calendar and a secondary target", async ({
   page,

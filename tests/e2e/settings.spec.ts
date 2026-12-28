@@ -9,6 +9,7 @@ import {
   signedInSession,
   test,
 } from "./fixtures"
+import { expectHoverAnswer, expectNoHoverAnswer } from "./hover"
 import { animationsEnd, letTimePass } from "./waits"
 import { openEntry } from "./open-entry"
 
@@ -60,6 +61,25 @@ async function importCsv(page: Page) {
 const toast = (page: Page) =>
   page.locator('[data-slot="toast-region"]').getByRole("status")
 const failure = (page: Page) => page.getByRole("alert")
+
+test("a row that opens something fills under the mouse, unless disabled", async ({
+  context,
+  page,
+}) => {
+  await mockApi(page)
+  await mockSessionLanguage(page, "en")
+  await page.goto("/settings")
+
+  const goal = page.getByRole("button", { name: /^Goal/ })
+  const preferences = page.getByRole("link", { name: /^Preferences/ })
+
+  await expectHoverAnswer(goal)
+  await expectHoverAnswer(preferences)
+
+  await context.setOffline(true)
+  await expect(goal).toBeDisabled()
+  await expectNoHoverAnswer(goal)
+})
 
 test("an account in English sees Settings in English", async ({ page }) => {
   await mockApi(page)

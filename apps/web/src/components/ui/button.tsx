@@ -14,9 +14,10 @@ const buttonVariants = cva(
           "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-border",
-        plain: "text-primary active:opacity-60 focus-visible:ring-primary/30",
+        plain:
+          "text-primary hover:bg-primary/10 active:opacity-60 focus-visible:ring-primary/30",
         "plain-danger":
-          "text-destructive active:opacity-60 focus-visible:ring-destructive/30",
+          "text-destructive hover:bg-destructive/10 active:opacity-60 focus-visible:ring-destructive/30",
         danger:
           "bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20 focus-visible:ring-destructive/30",
       },

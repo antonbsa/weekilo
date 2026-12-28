@@ -557,6 +557,30 @@ test("with Water off the water reminder switch is disabled", async ({
   await expect(page.getByText("Ative a Água para usar.")).toBeVisible()
 })
 
+test("a switch row fills under the mouse, unless its switch is disabled", async ({
+  page,
+}) => {
+  await stubPush(page)
+  await mockApi(page)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/settings/reminders")
+  await expect(waterSwitch(page)).toBeDisabled()
+
+  const row = (id: string) => page.locator(`label[for="${id}"]`)
+  const fillOf = (id: string) =>
+    row(id).evaluate(
+      (element) => getComputedStyle(element, "::before").backgroundColor,
+    )
+
+  await row("water-reminder-switch").hover()
+  expect(await fillOf("water-reminder-switch")).toBe("rgba(0, 0, 0, 0)")
+
+  await row("reminder-switch").hover()
+  await expect
+    .poll(() => fillOf("reminder-switch"))
+    .not.toBe("rgba(0, 0, 0, 0)")
+})
+
 test("a denied permission leaves the switch off with one line about settings", async ({
   page,
 }) => {

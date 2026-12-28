@@ -112,6 +112,33 @@
   top: calc(73px + env(safe-area-inset-top, 0px));
 }
 
+/* Not transition-colors: a field's fill changes at once, as when the waist highlight goes. */
+@utility transition-border {
+  transition-property: border-color;
+  transition-duration: 150ms;
+}
+
+/* A clickable row's hover fill: behind its content and wider than it, so the text doesn't touch the edge. */
+@utility row-wash {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--spacing-1) calc(-1 * var(--spacing-2));
+    z-index: -1;
+    border-radius: var(--radius-md);
+    transition: background-color 150ms;
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+    }
+  }
+}
+
 /* Dark follows src/theme.ts: data-theme="dark", or the OS preference while data-theme is absent. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
