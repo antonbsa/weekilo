@@ -1,10 +1,12 @@
+import type { WaterLog } from "../../contracts/water"
 import {
+  emptyWeek,
   expect,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
-  noEventDays,
 } from "./fixtures"
 
 // As `offline.spec.ts`: the worker answers navigations offline, and `page.route` still sees the app's API calls.
@@ -15,6 +17,11 @@ const containers = [
 ]
 
 type Log = { amountMl: number; id: string; loggedAt: string }
+
+const toWaterLog = (log: Log): WaterLog => ({
+  date: log.loggedAt.slice(0, 10),
+  ...log,
+})
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({
@@ -38,16 +45,6 @@ async function mockApi(page: Page) {
       waterTargetMl: 2800 as number | null,
     },
   }
-  const week = {
-    averages: { jointPain: {} },
-    eventDays: noEventDays,
-    isCurrentWeek: true,
-    isPartialWeek: true,
-    measurementCount: 0,
-    recordedDates: [],
-    weekEndDate: "2026-06-14",
-    weekStartDate: "2026-06-08",
-  }
   const answer = (path: string, handle: (route: Route) => unknown) =>
     page.route(`**${path}`, async (route) => {
       if (server.offline) {
@@ -61,14 +58,12 @@ async function mockApi(page: Page) {
     json(route, { user: server.user }),
   )
   await answer("/api/tokens", (route) => json(route, { items: [] }))
-  await answer("/api/goal", (route) =>
-    json(route, { goal: null, startReference: {} }),
-  )
+  await answer("/api/goal", (route) => json(route, noGoal))
   await answer("/api/measurements?*", (route) => json(route, { items: [] }))
   await answer("/api/dashboard/weekly", (route) =>
     json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false },
     }),
   )
   await answer("/api/water/containers", (route) =>
@@ -77,7 +72,7 @@ async function mockApi(page: Page) {
   await answer("/api/water/today", (route) =>
     json(route, {
       date: "2026-06-12",
-      logs: server.logs,
+      logs: server.logs.map(toWaterLog),
       totalMl: server.logs.reduce((total, log) => total + log.amountMl, 0),
     }),
   )
@@ -113,7 +108,7 @@ async function mockApi(page: Page) {
       server.logs.push(log)
     }
 
-    return json(route, { log })
+    return json(route, { log: toWaterLog(log) })
   })
 
   return server

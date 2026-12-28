@@ -118,9 +118,7 @@ async function mockTrends(
 
     requests += 1
 
-    return status === 200
-      ? json(route, source)
-      : json(route, { message: "Falha ao carregar." }, status)
+    return status === 200 ? json(route, source) : route.fulfill({ status })
   })
 
   return () => requests

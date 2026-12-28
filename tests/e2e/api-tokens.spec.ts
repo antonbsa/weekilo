@@ -1,6 +1,7 @@
 import type { ApiTokenSummary } from "../../contracts/api-tokens"
 import {
   expect,
+  noGoal,
   type Page,
   type Route,
   signedInSession,
@@ -34,7 +35,7 @@ async function mockTokensApi(page: Page, initial: ApiTokenSummary[] = []) {
   await page.route("**/api/auth/session", (route) =>
     json(route, signedInSession),
   )
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/tokens", async (route) => {
     if (route.request().method() === "GET") {
       return json(route, { items: tokens })
@@ -153,7 +154,7 @@ test("a token list that fails to load offers to try again", async ({
   let failing = true
 
   await page.route("**/api/tokens", (route) =>
-    failing ? json(route, {}, 500) : route.fallback(),
+    failing ? route.fulfill({ status: 500 }) : route.fallback(),
   )
   await page.goto("/settings/ai-agents")
 

@@ -1,7 +1,11 @@
 import {
   expect,
   type Locator,
+  lookupOf,
+  noAverages,
+  noEventDays,
   type Page,
+  recordNotFound,
   type Route,
   showMeasurementFields,
   signedInEnglishSession,
@@ -56,18 +60,8 @@ const WEEKS = ["2026-11-02", "2026-10-26", "2026-10-19"].map((start) => {
   return {
     measurements: [...days].reverse().map(createMeasurement),
     summary: {
-      averages: {
-        bmi: null,
-        bodyFatKg: null,
-        bodyFatPercentage: null,
-        disposition: null,
-        muscleKg: null,
-        musclePercentage: null,
-        restingMetabolismKcal: null,
-        sleepHours: null,
-        waistCm: null,
-        weightKg: 72.6,
-      },
+      averages: { ...noAverages, weightKg: 72.6 },
+      eventDays: noEventDays,
       isCurrentWeek: false,
       isPartialWeek: false,
       measurementCount: 7,
@@ -122,18 +116,19 @@ async function mockApi(
 
     if (method === "PUT") {
       return failPut
-        ? json(route, { code: "INTERNAL_SERVER_ERROR" }, 500)
-        : json(route, { item: createMeasurement(date) })
+        ? route.fulfill({ status: 500 })
+        : json(route, { item: lookupOf(createMeasurement(date)).item })
     }
 
     return isStored
-      ? json(route, { heightCm: 180, item: createMeasurement(date) })
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404)
+      ? json(route, lookupOf(createMeasurement(date)))
+      : json(route, recordNotFound, 404)
   })
   await page.route("**/api/measurements/measurement-*", (route) =>
     json(route, { ok: true }),
   )
-  await page.route("**/api/goal*", (route) =>
+  await page.route("**/api/goals", (route) => json(route, { items: [] }))
+  await page.route("**/api/goal", (route) =>
     json(route, {
       goal: null,
       minStart: null,

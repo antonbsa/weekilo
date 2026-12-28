@@ -1,11 +1,13 @@
+import { UnauthorizedError } from "../../infra/errors"
 import { readFile } from "node:fs/promises"
 
 import {
   expect,
+  noAverages,
+  noEventDays,
   type Page,
   signedInSession,
   test,
-  noEventDays,
 } from "./fixtures"
 
 async function mockSession(page: Page, authenticated: boolean) {
@@ -38,9 +40,11 @@ async function mockWeeklyDashboard(page: Page) {
           weekStartDate: "2026-06-08",
           weekEndDate: "2026-06-14",
           measurementCount: 2,
+          recordedDates: ["2026-06-08", "2026-06-09"],
           isCurrentWeek: true,
           isPartialWeek: true,
           averages: {
+            ...noAverages,
             weightKg: 73,
             bmi: 25.87,
             bodyFatPercentage: 14,
@@ -48,7 +52,6 @@ async function mockWeeklyDashboard(page: Page) {
             musclePercentage: 44,
             muscleKg: 32.56,
             restingMetabolismKcal: 1700,
-            jointPain: {},
           },
           eventDays: noEventDays,
         },
@@ -56,9 +59,11 @@ async function mockWeeklyDashboard(page: Page) {
           weekStartDate: "2026-06-01",
           weekEndDate: "2026-06-07",
           measurementCount: 2,
+          recordedDates: ["2026-06-01", "2026-06-02"],
           isCurrentWeek: false,
           isPartialWeek: false,
           averages: {
+            ...noAverages,
             weightKg: 72,
             bmi: 25.51,
             bodyFatPercentage: 16.2,
@@ -66,7 +71,6 @@ async function mockWeeklyDashboard(page: Page) {
             musclePercentage: 42.75,
             muscleKg: 30.79,
             restingMetabolismKcal: 1690,
-            jointPain: {},
           },
           eventDays: noEventDays,
         },
@@ -280,7 +284,7 @@ test("logout returns to the login screen", async ({ page }) => {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
       body: JSON.stringify(
-        isAuthenticated ? signedInSession : { statusCode: 401 },
+        isAuthenticated ? signedInSession : new UnauthorizedError().toJSON(),
       ),
       contentType: "application/json",
       status: isAuthenticated ? 200 : 401,

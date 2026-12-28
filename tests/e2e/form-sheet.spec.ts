@@ -1,13 +1,14 @@
 import {
+  emptyWeek,
   expect,
+  highlightOf,
   type Locator,
+  noGoal,
   type Page,
   type Route,
   signedInEnglishSession,
   signedInSession,
   test,
-  noEventDays,
-  highlightOf,
 } from "./fixtures"
 import type { Language } from "../../contracts/auth"
 
@@ -34,21 +35,11 @@ async function mockApi(page: Page, session = signedInEnglishSession) {
       },
     }),
   )
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
-    const week = {
-      averages: { jointPain: {} },
-      eventDays: noEventDays,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      measurementCount: 0,
-      weekEndDate: "2026-06-14",
-      weekStartDate: "2026-06-08",
-    }
-
     return json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
     })
   })
   await page.route("**/api/measurements?*", (route) =>

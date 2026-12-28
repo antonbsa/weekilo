@@ -8,6 +8,7 @@ import {
   expect,
   type Locator,
   type Page,
+  recordNotFound,
   type Route,
   signedInEnglishSession,
   test,
@@ -175,7 +176,7 @@ async function mockHome(
 
     return status === 200
       ? json(route, { points: records.map(toTrendPoint) })
-      : json(route, { code: "INTERNAL_SERVER_ERROR" }, status)
+      : route.fulfill({ status })
   })
   await page.route("**/api/dashboard/weekly", async (route) => {
     await hold
@@ -208,7 +209,7 @@ async function mockHome(
   await page.route("**/api/measurements/by-date/*", (route) =>
     route.request().method() === "PUT"
       ? route.abort("internetdisconnected")
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404),
+      : json(route, recordNotFound, 404),
   )
   await page.route("**/api/water/containers", (route) =>
     json(route, {

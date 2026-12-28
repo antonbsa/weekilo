@@ -1,10 +1,11 @@
 import {
+  emptyWeek,
   expect,
+  noGoal,
   type Page,
   type Route,
   signedInSession,
   test,
-  noEventDays,
 } from "./fixtures"
 
 type PushStubOptions = {
@@ -142,7 +143,7 @@ async function mockApi(
   await page.route("**/api/auth/session", (route) => json(route, { user }))
   await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/push/vapid-public-key", (route) =>
     json(route, { publicKey: "AQID" }),
   )
@@ -183,19 +184,9 @@ async function mockApi(
     return json(route, { user })
   })
   await page.route("**/api/dashboard/weekly", (route) => {
-    const week = {
-      averages: { jointPain: {} },
-      eventDays: noEventDays,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      measurementCount: 0,
-      weekEndDate: "2026-06-14",
-      weekStartDate: "2026-06-08",
-    }
-
     return json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
     })
   })
   await page.route("**/api/measurements?*", (route) =>
@@ -505,6 +496,7 @@ test("with a goal, the weekly summary says when it arrives", async ({
   await mockApi(page)
   await page.route("**/api/goal", (route) =>
     json(route, {
+      ...noGoal,
       goal: {
         deadline: null,
         endDate: null,
@@ -644,7 +636,7 @@ test("signing out still works when deleting the subscription fails", async ({
   await page.route("**/api/push-subscriptions", (route) =>
     route.request().method() === "DELETE"
       ? route.fulfill({ status: 500 })
-      : json(route, { ok: true }),
+      : json(route, storedFlags(true, false)),
   )
   await page.goto("/settings")
   await page.getByRole("button", { name: "Sair" }).click()
@@ -664,7 +656,9 @@ test("deleting the account drops this device's subscription, and a failed deleti
   const calls = await mockApi(page, "07:00")
   let status = 503
 
-  await page.route("**/api/me", (route) => json(route, { ok: true }, status))
+  await page.route("**/api/me", (route) =>
+    status === 200 ? json(route, { ok: true }) : route.fulfill({ status }),
+  )
   await page.goto("/settings/delete-account")
 
   const confirmDeletion = async () => {

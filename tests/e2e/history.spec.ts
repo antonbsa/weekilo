@@ -5,7 +5,11 @@ import type {
 import {
   expect,
   hideMeasurementFields,
+  lookupOf,
+  noAverages,
+  noEventDays,
   type Page,
+  recordNotFound,
   type Route,
   showMeasurementFields,
   signedInEnglishSession,
@@ -60,19 +64,8 @@ function createWeek(
   return {
     measurements,
     summary: {
-      averages: {
-        bmi: null,
-        bodyFatKg: null,
-        bodyFatPercentage: null,
-        disposition: null,
-        muscleKg: null,
-        musclePercentage: null,
-        restingMetabolismKcal: null,
-        sleepHours: null,
-        waistCm: null,
-        weightKg: null,
-        ...averages,
-      },
+      averages: { ...noAverages, ...averages },
+      eventDays: noEventDays,
       isCurrentWeek: false,
       isPartialWeek: false,
       measurementCount: measurements.length,
@@ -140,7 +133,7 @@ async function mockHistory(
     requested.push(before)
 
     if (status !== 200) {
-      return json(route, { message: "Falha ao carregar." }, status)
+      return route.fulfill({ status })
     }
 
     return json(route, pages[requested.length - 1] ?? pages[pages.length - 1])
@@ -154,9 +147,7 @@ async function mockHistory(
       .flatMap((week) => week.measurements)
       .find((measurement) => measurement.date === date)
 
-    return item
-      ? json(route, { heightCm: 180, item })
-      : json(route, { message: "Medida não encontrada." }, 404)
+    return item ? json(route, lookupOf(item)) : json(route, recordNotFound, 404)
   })
 
   return requested

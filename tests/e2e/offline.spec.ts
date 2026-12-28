@@ -1,9 +1,10 @@
 import {
+  emptyWeek,
   expect,
+  noGoal,
+  type Page,
   signedInEnglishSession,
   test,
-  type Page,
-  noEventDays,
 } from "./fixtures"
 
 // The installed app's worker answers navigations offline, so these specs let it run; `page.route` still sees the app's own API calls.
@@ -21,19 +22,8 @@ async function mockHome(page: Page) {
             contentType: "application/json",
           }),
     )
-  const emptyWeek = {
-    averages: { jointPain: {} },
-    eventDays: noEventDays,
-    isCurrentWeek: true,
-    isPartialWeek: true,
-    measurementCount: 0,
-    recordedDates: [],
-    weekEndDate: "2026-06-14",
-    weekStartDate: "2026-06-08",
-  }
-
   await answer("/api/auth/session", signedInEnglishSession)
-  await answer("/api/goal", { goal: null, startReference: {} })
+  await answer("/api/goal", noGoal)
   await answer("/api/dashboard/weekly", {
     current: emptyWeek,
     previous: { ...emptyWeek, isCurrentWeek: false },
@@ -264,16 +254,19 @@ test("a new deploy waits while a new API token is on screen", async ({
       body: JSON.stringify(
         route.request().method() === "POST"
           ? {
-              createdAt: "2026-06-12T10:00:00.000Z",
-              id: "t1",
-              lastFour: "wxyz",
-              lastUsedAt: null,
-              name: "Agent",
+              item: {
+                createdAt: "2026-06-12T10:00:00.000Z",
+                id: "t1",
+                lastFour: "wxyz",
+                lastUsedAt: null,
+                name: "Agent",
+              },
               token: "blt_secret_wxyz",
             }
           : { items: [] },
       ),
       contentType: "application/json",
+      status: route.request().method() === "POST" ? 201 : 200,
     }),
   )
   await openControlled(page, "/settings/ai-agents")

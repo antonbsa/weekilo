@@ -1,7 +1,11 @@
 import {
   expect,
   type Locator,
+  noAverages,
+  noEventDays,
+  noGoal,
   type Page,
+  recordNotFound,
   type Route,
   signedInEnglishSession,
   test,
@@ -76,9 +80,7 @@ async function positionsDuring(control: Locator, segment: Locator) {
 
 /** Opens the goal page, whose Objective is a segmented control. */
 async function openObjective(page: Page) {
-  await page.route("**/api/goal", (route) =>
-    json(route, { goal: null, minStart: null, startReference: {} }),
-  )
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.goto("/meta")
 
   return page.getByRole("radiogroup", { name: "Objective" })
@@ -132,8 +134,8 @@ test("the fill follows its segment when the control changes width", async ({
 test("an Entry scale slides through its values, and its fill leaves when cleared", async ({
   page,
 }) => {
-  await page.route("**/api/measurements**", (route) =>
-    json(route, { item: null, items: [], nextCursor: null }),
+  await page.route("**/api/measurements?*", (route) =>
+    json(route, { items: [] }),
   )
   await page.goto("/entry")
 
@@ -299,8 +301,6 @@ test("a closed toast is removed with reduced motion too", async ({ page }) => {
   await expect(pill).toHaveCount(0)
 })
 
-const EMPTY_GOAL = { goal: null, minStart: null, startReference: {} }
-
 /** The distinct heights an element passes through until its animation ends, starting with the action. */
 async function heightsDuring(target: Locator, action: () => Promise<void>) {
   const heights = target.evaluate(
@@ -331,7 +331,7 @@ async function heightsDuring(target: Locator, action: () => Promise<void>) {
 test("a goal's pace fields open by height, each under its divider", async ({
   page,
 }) => {
-  await page.route("**/api/goal", (route) => json(route, EMPTY_GOAL))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.goto("/meta")
 
   const pace = page.getByRole("radiogroup", { name: "Deadline or pace" })
@@ -361,8 +361,8 @@ test("picked joints open their scales 8px apart", async ({ page }) => {
       },
     }),
   )
-  await page.route("**/api/measurements**", (route) =>
-    json(route, { items: [] }),
+  await page.route("**/api/measurements/by-date/*", (route) =>
+    route.fulfill({ json: recordNotFound, status: 404 }),
   )
   await page.goto("/entry")
   await page.getByRole("button", { name: "Choose joints" }).click()
@@ -388,12 +388,16 @@ test("picked joints open their scales 8px apart", async ({ page }) => {
 async function openTrends(page: Page, daysAgo: number[]) {
   const points = daysAgo.map((offset, index) => ({
     alcohol: null,
+    bmi: null,
     bodyFatPercentage: 20 + (index % 3),
     date: new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10),
     disposition: null,
     energy: null,
     jointPain: {},
     musclePercentage: null,
+    offProtocol: null,
+    restingMetabolismKcal: null,
+    sick: null,
     sleepHours: null,
     waistCm: null,
     weightKg: 80 - index / 2,
@@ -505,7 +509,8 @@ test("a card fades in over its skeleton, and shows at once when its data is cach
         {
           measurements: [],
           summary: {
-            averages: { jointPain: {} },
+            averages: noAverages,
+            eventDays: noEventDays,
             isCurrentWeek: false,
             isPartialWeek: false,
             measurementCount: 0,

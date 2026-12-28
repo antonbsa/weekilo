@@ -3,7 +3,11 @@ import type { Measurement } from "../../../contracts/measurements"
 import {
   expect,
   hideMeasurementFields,
+  lookupOf,
+  noAverages,
+  noEventDays,
   type Page,
+  recordNotFound,
   type Route,
   showMeasurementFields,
   signedInEnglishSession,
@@ -47,11 +51,9 @@ function createMeasurement(date: string, overrides: Partial<Measurement> = {}) {
 }
 
 const AVERAGES = {
-  bmi: null,
-  bodyFatKg: null,
+  ...noAverages,
   bodyFatPercentage: 18.6,
   disposition: 4,
-  muscleKg: null,
   musclePercentage: 41.4,
   restingMetabolismKcal: 1850.4,
   sleepHours: 7.5,
@@ -69,6 +71,7 @@ function createWeek(
     measurements,
     summary: {
       averages: { ...AVERAGES, ...averages },
+      eventDays: noEventDays,
       isCurrentWeek: false,
       isPartialWeek: false,
       measurementCount: measurements.length,
@@ -142,7 +145,7 @@ async function mockHistory(
     const before = new URL(route.request().url()).searchParams.get("before")
 
     if (status !== 200) {
-      return json(route, { message: "Failed." }, status)
+      return route.fulfill({ status })
     }
 
     const previous = pages.findIndex(({ nextBefore }) => nextBefore === before)
@@ -158,9 +161,7 @@ async function mockHistory(
       .flatMap((week) => week.measurements)
       .find((measurement) => measurement.date === date)
 
-    return item
-      ? json(route, { heightCm: 180, item })
-      : json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404)
+    return item ? json(route, lookupOf(item)) : json(route, recordNotFound, 404)
   })
 }
 

@@ -5,11 +5,14 @@ import type {
 import {
   expect,
   hideMeasurementFields,
-  noEventDays,
   type Locator,
+  lookupOf,
+  noEventDays,
+  noGoal,
   type Page,
-  showMeasurementFields,
+  recordNotFound,
   type Route,
+  showMeasurementFields,
   signedInEnglishSession,
   test,
 } from "./fixtures"
@@ -156,7 +159,7 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
     const status = statuses.shift() ?? 200
 
     if (status !== 200) {
-      return json(route, { message: "Falha ao carregar." }, status)
+      return route.fulfill({ status })
     }
 
     return json(route, {
@@ -165,15 +168,7 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
     })
   })
   await page.route("**/api/goal", (route) =>
-    json(route, {
-      goal: mocks.goal ?? null,
-      startReference: {
-        bodyFatPercentage: null,
-        musclePercentage: null,
-        waistCm: null,
-        weightKg: null,
-      },
-    }),
+    json(route, { ...noGoal, goal: mocks.goal ?? null }),
   )
   await page.route("**/api/measurements?*", (route) => {
     const url = new URL(route.request().url())
@@ -191,9 +186,7 @@ async function mockHome(page: Page, mocks: HomeMocks = {}) {
     const date = new URL(route.request().url()).pathname.split("/").pop()
     const item = measurements.find((measurement) => measurement.date === date)
 
-    return item
-      ? json(route, { heightCm: 180, item })
-      : json(route, { message: "Medida não encontrada." }, 404)
+    return item ? json(route, lookupOf(item)) : json(route, recordNotFound, 404)
   })
 
   return counters
@@ -434,9 +427,7 @@ test("a failed request shows the error in the card and Try again reloads it", as
   let failGoal = true
 
   await page.route("**/api/goal", (route) =>
-    failGoal
-      ? json(route, { message: "Falha ao carregar." }, 500)
-      : route.fallback(),
+    failGoal ? route.fulfill({ status: 500 }) : route.fallback(),
   )
 
   await page.goto("/")
@@ -613,9 +604,7 @@ test("a failed goal request leaves the weekly chips neutral", async ({
   page,
 }) => {
   await mockHome(page, { ...toneWeeks, goal: loseGoal })
-  await page.route("**/api/goal", (route) =>
-    json(route, { message: "Falha ao carregar." }, 500),
-  )
+  await page.route("**/api/goal", (route) => route.fulfill({ status: 500 }))
 
   await page.goto("/")
 
@@ -705,7 +694,7 @@ test("returning to the foreground refreshes Home and the history", async ({
     })
   })
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { message: "Medida não encontrada." }, 404),
+    json(route, recordNotFound, 404),
   )
   await page.route("**/api/measurements?*", (route) =>
     json(route, { items: [] }),

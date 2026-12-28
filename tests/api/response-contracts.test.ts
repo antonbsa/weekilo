@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { app } from "../../apps/api/src/app"
-import { RESPONSE_CONTRACTS, readBody } from "./contracts"
+import { RESPONSE_CONTRACTS } from "../response-contracts"
+import { readBody } from "./contracts"
 
 describe("response contracts registry", () => {
   // `<prefix>/*` entries are middleware; `ALL /mcp` is a real route.
