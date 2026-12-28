@@ -46,16 +46,16 @@ export async function updateProfile(
   const { waterContainers, measurements } = repositories
 
   // Turning on fills whatever is missing, so a target set while Water was off doesn't skip the stop time or the first container.
-  if ((await waterContainers.count()) === 0) {
-    await waterContainers.insert({
+  await waterContainers.insert(
+    {
       capacityMl: DEFAULT_WATER_CONTAINER_ML,
-      isDefault: true,
       name: translate(
         update.language ?? user.language,
         "water.defaultContainerName",
       ),
-    })
-  }
+    },
+    1,
+  )
 
   return repositories.users.updateProfile(user.id, {
     ...update,

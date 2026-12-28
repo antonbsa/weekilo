@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
+import { WATER_CONTAINERS_MAX } from "../../domain/water"
 import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
@@ -41,7 +42,23 @@ function setup() {
       )
       .all()
 
-  return { ...testEnv, deleteLog, goalRows, putLog, send, totalMl }
+  const addContainer = (name: string) =>
+    send("POST", "/api/water/containers", { capacityMl: 300, name })
+  const containerRows = () =>
+    testEnv.sqlite
+      .prepare("SELECT name, is_default FROM water_containers ORDER BY name")
+      .all()
+
+  return {
+    ...testEnv,
+    addContainer,
+    containerRows,
+    deleteLog,
+    goalRows,
+    putLog,
+    send,
+    totalMl,
+  }
 }
 
 /** The statuses in ascending order: which of two concurrent requests wins is up to the database. */
@@ -189,5 +206,58 @@ describe("the same write sent twice at once is accepted twice", () => {
       },
       { end_date: null, start_date: "2026-06-10", target_weight_kg: 75 },
     ])
+  })
+
+  it("for turning Water on, leaving one container", async () => {
+    const { containerRows, send } = setup()
+    const turnOn = () => send("PATCH", "/api/me", { waterEnabled: true })
+
+    expect(await statusesOf([turnOn(), turnOn()])).toEqual([200, 200])
+    expect(containerRows()).toMatchObject([{ is_default: 1 }])
+  })
+})
+
+describe("water containers created at once keep their rules", () => {
+  it("refuses the second of the same name", async () => {
+    const { addContainer, containerRows } = setup()
+    const responses = await Promise.all([
+      addContainer("Cup"),
+      addContainer("Cup"),
+    ])
+    const refused = responses.find(({ status }) => status !== 201)
+
+    expect(
+      await readBody(refused!, "POST /api/water/containers", 400),
+    ).toMatchObject({ code: "WATER_CONTAINER_NAME_TAKEN" })
+    expect(containerRows()).toEqual([{ is_default: 1, name: "Cup" }])
+  })
+
+  it("makes only one of the first two the default", async () => {
+    const { addContainer, containerRows } = setup()
+
+    expect(await statusesOf([addContainer("A"), addContainer("B")])).toEqual([
+      201, 201,
+    ])
+    expect(
+      containerRows()
+        .map((row) => row.is_default)
+        .sort(),
+    ).toEqual([0, 1])
+  })
+
+  it("refuses the second when only one more fits", async () => {
+    const { addContainer, containerRows } = setup()
+
+    for (let index = 1; index < WATER_CONTAINERS_MAX; index += 1) {
+      await addContainer(`Cup ${index}`)
+    }
+
+    const responses = await Promise.all([addContainer("A"), addContainer("B")])
+    const refused = responses.find(({ status }) => status !== 201)
+
+    expect(
+      await readBody(refused!, "POST /api/water/containers", 400),
+    ).toMatchObject({ code: "WATER_CONTAINER_LIMIT_REACHED" })
+    expect(containerRows()).toHaveLength(WATER_CONTAINERS_MAX)
   })
 })

@@ -413,8 +413,8 @@ describe("reset", () => {
       await new GoalRepository(d1, "dev-seed:user").getActive(),
     ).toMatchObject({ targetWeightKg: 70 })
     expect(
-      await new WaterContainerRepository(d1, "dev-seed:user").count(),
-    ).toBe(3)
+      await new WaterContainerRepository(d1, "dev-seed:user").list(),
+    ).toHaveLength(3)
     expect(
       await new WaterLogRepository(d1, "dev-seed:user").summaryByDate(
         "2026-06-11",

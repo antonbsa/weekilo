@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ne } from "drizzle-orm"
+import { and, asc, count, desc, eq, lt, ne, sql } from "drizzle-orm"
 
 import type { WaterContainer } from "@contracts/water"
 import { columnsWithout, createDb, type Db } from "../client"
@@ -45,15 +45,6 @@ export class WaterContainerRepository {
       )
   }
 
-  async count(): Promise<number> {
-    const [row] = await this.db
-      .select({ total: count() })
-      .from(waterContainers)
-      .where(eq(waterContainers.userId, this.userId))
-
-    return row?.total ?? 0
-  }
-
   async get(id: string): Promise<WaterContainer | null> {
     const [row] = await this.db
       .select(containerColumns)
@@ -63,22 +54,37 @@ export class WaterContainerRepository {
     return row ?? null
   }
 
-  async insert(input: {
-    name: string
-    capacityMl: number
-    isDefault: boolean
-  }): Promise<WaterContainer> {
-    const created = { ...input, id: this.createId() }
+  /** Adds a container, the default when it is the first; null when the user already has `max` or one with this name. Counts inside the write, since two requests that count before it would both pass. */
+  async insert(
+    { capacityMl, name }: { capacityMl: number; name: string },
+    max: number,
+  ): Promise<WaterContainer | null> {
     const timestamp = this.now().toISOString()
+    const owned = this.db
+      .select({ total: count().as("total") })
+      .from(waterContainers)
+      .where(eq(waterContainers.userId, this.userId))
+      .as("owned")
+    const [row] = await this.db
+      .insert(waterContainers)
+      .select(
+        this.db
+          .select({
+            id: sql<string>`${this.createId()}`.as("id"),
+            userId: sql<string>`${this.userId}`.as("user_id"),
+            name: sql<string>`${name}`.as("name"),
+            capacityMl: sql<number>`${capacityMl}`.as("capacity_ml"),
+            isDefault: sql<boolean>`${owned.total} = 0`.as("is_default"),
+            createdAt: sql<string>`${timestamp}`.as("created_at"),
+            updatedAt: sql<string>`${timestamp}`.as("updated_at"),
+          })
+          .from(owned)
+          .where(lt(owned.total, max)),
+      )
+      .onConflictDoNothing()
+      .returning(containerColumns)
 
-    await this.db.insert(waterContainers).values({
-      ...created,
-      userId: this.userId,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    })
-
-    return created
+    return row ?? null
   }
 
   async update(
