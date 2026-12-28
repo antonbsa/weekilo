@@ -103,7 +103,7 @@ export function SettingsScreen() {
           caret
           disabled={!online}
           label={t("settings.goal.section")}
-          onClick={() => openPage("/meta")}
+          onClick={() => openPage("/goal")}
           value={goalValue()}
         />
         <SettingsRow

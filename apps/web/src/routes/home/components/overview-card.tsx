@@ -331,7 +331,7 @@ export function OverviewCard({ today }: { today: string }) {
               className={cn(linkClass, "flex min-h-tap items-center text-sm")}
               replace={replace}
               state={originState}
-              to="/meta"
+              to="/goal"
             >
               {t("overview.setGoal")}
             </Link>

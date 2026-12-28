@@ -134,7 +134,7 @@ const save = (page: Page) => page.getByRole("button", { name: "Save" })
 async function openGoalPage(page: Page) {
   await page.goto("/settings")
   await goalRow(page).click()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
 }
 
 test("defines a Lose goal with a deadline from the calendar and a secondary target", async ({
@@ -351,7 +351,7 @@ test("only the None pace explains itself, and choosing another keeps the control
   page,
 }) => {
   await mockGoalApi(page)
-  await page.goto("/meta")
+  await page.goto("/goal")
 
   const hint = form(page).getByText(
     "Only tracks the distance to the target weight.",
@@ -480,7 +480,7 @@ test("an API error shows as a toast and keeps the page open", async ({
   await expect(page.locator('[data-slot="toast-region"]')).toContainText(
     "the target must be below the current weight",
   )
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
   expect(mock.puts).toHaveLength(1)
 })
 
@@ -502,7 +502,7 @@ test("Cancel asks before discarding typed values and returns to Settings", async
   })
 
   await dialog.getByRole("button", { name: "Keep editing" }).click()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
   await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
 
   await page.getByRole("button", { name: "Cancel" }).click()
@@ -524,7 +524,7 @@ test("going back in browser history asks before discarding typed values", async 
 
   await page.evaluate(() => history.back())
   await dialog.getByRole("button", { name: "Keep editing" }).click()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
   await expect(form(page).getByLabel("Target weight")).toHaveValue("72.0")
 
   await page.evaluate(() => history.back())
@@ -620,7 +620,7 @@ test("ending the goal asks for confirmation and returns to Settings", async ({
 
   await dialog.getByRole("button", { name: "Cancel" }).click()
   expect(mock.deletes()).toBe(0)
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
 
   await page.getByRole("button", { name: "End goal" }).click()
   await dialog.getByRole("button", { name: "End" }).click()
@@ -665,7 +665,7 @@ test("a goal that fails to end stays on its page and shows the error", async ({
 
   await expect(page.getByRole("alert")).toBeVisible()
   await expect(page.getByRole("alertdialog")).toBeHidden()
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
 })
 
 test("a new goal has nothing to end", async ({ page }) => {
@@ -739,7 +739,7 @@ test("each goal type has an icon above its name, and every name fits at 320px", 
 }) => {
   await page.setViewportSize({ height: 800, width: 320 })
   await mockGoalApi(page)
-  await page.goto("/meta")
+  await page.goto("/goal")
 
   const types = page
     .getByRole("radiogroup", { name: "Objective" })

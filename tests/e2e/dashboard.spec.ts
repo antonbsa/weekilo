@@ -274,7 +274,7 @@ test("with records and no goal the card shows the 7-day average and Set a goal o
 
   await card.getByRole("link", { name: "Set a goal" }).click()
 
-  await expect(page).toHaveURL("/meta")
+  await expect(page).toHaveURL("/goal")
 })
 
 test("a window without records shows a dash but no Log today", async ({

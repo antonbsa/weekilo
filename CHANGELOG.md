@@ -10,6 +10,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - On a phone or tablet, tapping a filled number field highlights its value without the selection handles that used to cover it. Type to replace it, or tap again to add a digit at the end.
 - On a computer or a tablet in landscape, the charts of weight, body fat, muscle, waist, sleep, mood and energy on Home are taller, so you can see how they change without opening each one.
 - On a computer or a tablet in landscape, logging a day keeps the sidebar and shows the form in two columns, with Cancel and Save at the top beside the date, so a whole day fits in the window with little or no scrolling.
+- The goal page's address is now `/goal`. A bookmark of the old address, `/meta`, shows "Page not found".
 - When the app breaks, it now reports the type of error, the place in the code and the screen, so it can be fixed. The report never includes what you log or whose account it was, and the privacy policy says so.
 
 ### Fixed

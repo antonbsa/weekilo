@@ -64,7 +64,7 @@ const router = createBrowserRouter(
         <Route element={<EntryLayout />}>
           <Route path="entry" element={<RegistrationScreen />} />
         </Route>
-        <Route path="meta" element={<GoalScreen />} />
+        <Route path="goal" element={<GoalScreen />} />
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />
