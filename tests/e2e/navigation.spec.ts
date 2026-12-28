@@ -1,10 +1,10 @@
 import {
+  emptyWeek,
   expect,
   type Page,
   type Route,
   signedInEnglishSession,
   test,
-  noEventDays,
 } from "./fixtures"
 import { cacheStored } from "./waits"
 import { expectEntryLoaded } from "./open-entry"
@@ -37,25 +37,6 @@ async function mockApi(page: Page, authenticated = true) {
     })
   })
   await page.route("**/api/dashboard/weekly", async (route) => {
-    const emptyWeek = {
-      weekStartDate: "2026-06-08",
-      weekEndDate: "2026-06-14",
-      measurementCount: 0,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      averages: {
-        weightKg: null,
-        bmi: null,
-        bodyFatPercentage: null,
-        bodyFatKg: null,
-        musclePercentage: null,
-        muscleKg: null,
-        restingMetabolismKcal: null,
-        jointPain: {},
-      },
-      eventDays: noEventDays,
-    }
-
     await route.fulfill({
       body: JSON.stringify({
         current: emptyWeek,
@@ -319,58 +300,64 @@ test("unknown paths show the not-found screen without the bar", async ({
   await expect(mainNav(page)).toHaveCount(0)
 })
 
-test("a screen that breaks shows a translated message, and Reload recovers it", async ({
-  page,
-}) => {
-  await mockApi(page)
+test.describe("a screen broken by its data", () => {
+  test.use({ hasBrokenMocks: true })
 
-  // A body of the wrong shape breaks Home while it renders.
-  const breakHome = (route: Route) => route.fulfill({ json: { current: {} } })
+  test("a screen that breaks shows a translated message, and Reload recovers it", async ({
+    page,
+  }) => {
+    await mockApi(page)
 
-  await page.route("**/api/dashboard/weekly", breakHome)
-  await page.goto("/")
+    // A body of the wrong shape breaks Home while it renders.
+    const breakHome = (route: Route) => route.fulfill({ json: { current: {} } })
 
-  await expect(
-    page.getByRole("heading", { name: "Something went wrong" }),
-  ).toBeVisible()
-  await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
-  // The broken data is written to the device a moment after it arrives, and must not break the reload too.
-  await cacheStored(page)
-  await page.unroute("**/api/dashboard/weekly", breakHome)
-  await page.getByRole("button", { name: "Reload" }).click()
+    await page.route("**/api/dashboard/weekly", breakHome)
+    await page.goto("/")
 
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
-})
+    await expect(
+      page.getByRole("heading", { name: "Something went wrong" }),
+    ).toBeVisible()
+    await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0)
+    // The broken data is written to the device a moment after it arrives, and must not break the reload too.
+    await cacheStored(page)
+    await page.unroute("**/api/dashboard/weekly", breakHome)
+    await page.getByRole("button", { name: "Reload" }).click()
 
-test("Reload on a broken screen keeps the stored data without a network", async ({
-  page,
-}) => {
-  await mockApi(page)
-  await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
-  await page.route("**/api/history/weeks*", (route) =>
-    route.fulfill({ json: { nextBefore: null, weeks: null } }),
-  )
-  await page.goto("/history")
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  })
 
-  const reload = page.getByRole("button", { name: "Reload" })
+  test("Reload on a broken screen keeps the stored data without a network", async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await page.goto("/")
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+    await page.route("**/api/history/weeks*", (route) =>
+      route.fulfill({ json: { nextBefore: null, weeks: null } }),
+    )
+    await page.goto("/history")
 
-  await expect(reload).toBeVisible()
-  await cacheStored(page)
+    const reload = page.getByRole("button", { name: "Reload" })
 
-  // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
-  await page.route("**/api/**", (route) => route.abort("internetdisconnected"))
-  await page.evaluate(() =>
-    Object.defineProperty(navigator, "onLine", { get: () => false }),
-  )
+    await expect(reload).toBeVisible()
+    await cacheStored(page)
 
-  const loaded = page.waitForEvent("load")
+    // Only the API goes away: with the whole network off, the page itself couldn't load without its worker.
+    await page.route("**/api/**", (route) =>
+      route.abort("internetdisconnected"),
+    )
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "onLine", { get: () => false }),
+    )
 
-  await reload.click()
-  await loaded
-  await page.goto("/")
+    const loaded = page.waitForEvent("load")
 
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+    await reload.click()
+    await loaded
+    await page.goto("/")
+
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible()
+  })
 })
 
 test("a stored theme preference is applied before React mounts", async ({

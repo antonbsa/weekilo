@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { app } from "../../apps/api/src/app"
 import { DEFAULT_MEASUREMENT_FIELDS } from "../../domain/measurement-fields"
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
-import { type ResponseRoute, readBody } from "./contracts"
+import type { ResponseRoute } from "../response-contracts"
+import { readBody } from "./contracts"
 import { createTestEnv, TEST_ORIGIN } from "./test-env"
 
 const DAY_MS = 24 * 60 * 60 * 1000

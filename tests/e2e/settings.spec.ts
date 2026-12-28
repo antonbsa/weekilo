@@ -1,11 +1,13 @@
 import {
+  emptyWeek,
   expect,
   type Locator,
+  noGoal,
   type Page,
+  recordNotFound,
   type Route,
   signedInSession,
   test,
-  noEventDays,
 } from "./fixtures"
 import { animationsEnd, letTimePass } from "./waits"
 import { openEntry } from "./open-entry"
@@ -32,21 +34,11 @@ async function mockApi(page: Page) {
   )
   await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
-  await page.route("**/api/goal", (route) => json(route, { goal: null }))
+  await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
-    const week = {
-      averages: { jointPain: {} },
-      eventDays: noEventDays,
-      isCurrentWeek: true,
-      isPartialWeek: true,
-      measurementCount: 0,
-      weekEndDate: "2026-06-14",
-      weekStartDate: "2026-06-08",
-    }
-
     return json(route, {
-      current: week,
-      previous: { ...week, isCurrentWeek: false, isPartialWeek: false },
+      current: emptyWeek,
+      previous: { ...emptyWeek, isCurrentWeek: false, isPartialWeek: false },
     })
   })
   await page.route("**/api/measurements?*", (route) =>
@@ -153,9 +145,7 @@ test("a failed language save reverts the language and shows the error", async ({
 }) => {
   await mockApi(page)
   await mockSessionLanguage(page, "en")
-  await page.route("**/api/me", (route) =>
-    json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500),
-  )
+  await page.route("**/api/me", (route) => route.fulfill({ status: 500 }))
   await page.goto("/settings/preferences")
 
   await page
@@ -188,7 +178,7 @@ test("a language save that fails after leaving Settings still reverts the langua
   await page.route("**/api/me", async (route) => {
     await gate
 
-    return json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+    return route.fulfill({ status: 500 })
   })
   await page.goto("/settings/preferences")
   await page
@@ -223,7 +213,7 @@ test("two failed language saves in a row end on the language the account has", a
 
   await page.route("**/api/me", async (route) => {
     await gate
-    await json(route, { code: "INTERNAL_ERROR", message: "Failed." }, 500)
+    await route.fulfill({ status: 500 })
     failedSaves += 1
   })
   await page.goto("/settings/preferences")
@@ -320,7 +310,7 @@ test("the calendar week start choice changes the date picker's first column and 
 }) => {
   await mockApi(page)
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { message: "Medida não encontrada." }, 404),
+    json(route, recordNotFound, 404),
   )
 
   const firstWeekday = page.getByRole("dialog").locator("th").first()
@@ -757,9 +747,7 @@ test("a failed account deletion keeps the user signed in and says why", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.route("**/api/me", (route) =>
-    json(route, { message: "Unavailable" }, 503),
-  )
+  await page.route("**/api/me", (route) => route.fulfill({ status: 503 }))
 
   const dialog = await openDeleteAccountDialog(page)
 
@@ -1083,7 +1071,7 @@ test("a height that fails to save shows the error in the dialog, which stays ope
 }) => {
   await mockApi(page)
   await mockProfile(page, { heightCm: 180 })
-  await page.route("**/api/me", (route) => json(route, {}, 500))
+  await page.route("**/api/me", (route) => route.fulfill({ status: 500 }))
   await page.goto("/settings/preferences")
   await heightRow(page).click()
   await heightDialog(page).getByRole("button", { name: "Salvar" }).click()
@@ -1174,7 +1162,9 @@ test("the Settings rows show what is set", async ({ page }) => {
     waterEnabled: true,
     waterTargetMl: 2600,
   })
-  await page.route("**/api/goal", (route) => json(route, { goal: ACTIVE_GOAL }))
+  await page.route("**/api/goal", (route) =>
+    json(route, { ...noGoal, goal: ACTIVE_GOAL }),
+  )
   await page.route("**/api/tokens", (route) =>
     json(route, {
       items: [
@@ -1519,7 +1509,7 @@ test("canceling Entry opened from Settings restores the Settings position", asyn
 }) => {
   await mockApi(page)
   await page.route("**/api/measurements/by-date/*", (route) =>
-    json(route, { code: "MEASUREMENT_NOT_FOUND" }, 404),
+    json(route, recordNotFound, 404),
   )
 
   const position = await openScrolledSettings(page)

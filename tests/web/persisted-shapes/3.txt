@@ -1,0 +1,256 @@
+api-tokens[].id: string
+api-tokens[].name: string
+api-tokens[].lastFour: string
+api-tokens[].createdAt: string
+api-tokens[].lastUsedAt: null | string
+dashboard.current.weekStartDate: string
+dashboard.current.weekEndDate: string
+dashboard.current.measurementCount: number
+dashboard.current.recordedDates[]: string
+dashboard.current.isCurrentWeek: boolean
+dashboard.current.isPartialWeek: boolean
+dashboard.current.averages.weightKg: null | number
+dashboard.current.averages.bmi: null | number
+dashboard.current.averages.bodyFatPercentage: null | number
+dashboard.current.averages.bodyFatKg: null | number
+dashboard.current.averages.musclePercentage: null | number
+dashboard.current.averages.muscleKg: null | number
+dashboard.current.averages.restingMetabolismKcal: null | number
+dashboard.current.averages.waistCm: null | number
+dashboard.current.averages.sleepHours: null | number
+dashboard.current.averages.disposition: null | number
+dashboard.current.averages.energy: null | number
+dashboard.current.averages.alcohol: null | number
+dashboard.current.averages.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+dashboard.current.eventDays.alcohol: number
+dashboard.current.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.days: number
+dashboard.current.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.highestLevel: number
+dashboard.current.eventDays.offProtocol: number
+dashboard.current.eventDays.sick: number
+dashboard.previous.weekStartDate: string
+dashboard.previous.weekEndDate: string
+dashboard.previous.measurementCount: number
+dashboard.previous.recordedDates[]: string
+dashboard.previous.isCurrentWeek: boolean
+dashboard.previous.isPartialWeek: boolean
+dashboard.previous.averages.weightKg: null | number
+dashboard.previous.averages.bmi: null | number
+dashboard.previous.averages.bodyFatPercentage: null | number
+dashboard.previous.averages.bodyFatKg: null | number
+dashboard.previous.averages.musclePercentage: null | number
+dashboard.previous.averages.muscleKg: null | number
+dashboard.previous.averages.restingMetabolismKcal: null | number
+dashboard.previous.averages.waistCm: null | number
+dashboard.previous.averages.sleepHours: null | number
+dashboard.previous.averages.disposition: null | number
+dashboard.previous.averages.energy: null | number
+dashboard.previous.averages.alcohol: null | number
+dashboard.previous.averages.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+dashboard.previous.eventDays.alcohol: number
+dashboard.previous.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.days: number
+dashboard.previous.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.highestLevel: number
+dashboard.previous.eventDays.offProtocol: number
+dashboard.previous.eventDays.sick: number
+goal.goal: null | object
+goal.goal.id: string
+goal.goal.type: "lose" | "gain" | "maintain"
+goal.goal.targetWeightKg: number
+goal.goal.toleranceKg: null | number
+goal.goal.deadline: null | string
+goal.goal.weeklyRateKg: null | number
+goal.goal.targetBodyFatPercentage: null | number
+goal.goal.targetMusclePercentage: null | number
+goal.goal.targetWaistCm: null | number
+goal.goal.startWeightKg: number
+goal.goal.startBodyFatPercentage: null | number
+goal.goal.startMusclePercentage: null | number
+goal.goal.startWaistCm: null | number
+goal.goal.startDate: string
+goal.goal.endDate: null | string
+goal.startReference.weightKg: null | number
+goal.startReference.bodyFatPercentage: null | number
+goal.startReference.musclePercentage: null | number
+goal.startReference.waistCm: null | number
+goal.minStart: null | object
+goal.minStart.date: string
+goal.minStart.reason: "first_weight" | "previous_goal"
+goal/at-start.goal: null | object
+goal/at-start.goal.id: string
+goal/at-start.goal.type: "lose" | "gain" | "maintain"
+goal/at-start.goal.targetWeightKg: number
+goal/at-start.goal.toleranceKg: null | number
+goal/at-start.goal.deadline: null | string
+goal/at-start.goal.weeklyRateKg: null | number
+goal/at-start.goal.targetBodyFatPercentage: null | number
+goal/at-start.goal.targetMusclePercentage: null | number
+goal/at-start.goal.targetWaistCm: null | number
+goal/at-start.goal.startWeightKg: number
+goal/at-start.goal.startBodyFatPercentage: null | number
+goal/at-start.goal.startMusclePercentage: null | number
+goal/at-start.goal.startWaistCm: null | number
+goal/at-start.goal.startDate: string
+goal/at-start.goal.endDate: null | string
+goal/at-start.startReference.weightKg: null | number
+goal/at-start.startReference.bodyFatPercentage: null | number
+goal/at-start.startReference.musclePercentage: null | number
+goal/at-start.startReference.waistCm: null | number
+goal/at-start.minStart: null | object
+goal/at-start.minStart.date: string
+goal/at-start.minStart.reason: "first_weight" | "previous_goal"
+goal/history[].id: string
+goal/history[].type: "lose" | "gain" | "maintain"
+goal/history[].targetWeightKg: number
+goal/history[].toleranceKg: null | number
+goal/history[].deadline: null | string
+goal/history[].weeklyRateKg: null | number
+goal/history[].targetBodyFatPercentage: null | number
+goal/history[].targetMusclePercentage: null | number
+goal/history[].targetWaistCm: null | number
+goal/history[].startWeightKg: number
+goal/history[].startBodyFatPercentage: null | number
+goal/history[].startMusclePercentage: null | number
+goal/history[].startWaistCm: null | number
+goal/history[].startDate: string
+goal/history[].endDate: null | string
+measurements/by-date.heightCm: null | number
+measurements/by-date.item.id: string
+measurements/by-date.item.date: string
+measurements/by-date.item.weightKg: number
+measurements/by-date.item.bodyFatPercentage: null | number
+measurements/by-date.item.musclePercentage: null | number
+measurements/by-date.item.restingMetabolismKcal: null | number
+measurements/by-date.item.waistCm: null | number
+measurements/by-date.item.sleepHours: null | number
+measurements/by-date.item.disposition: null | number
+measurements/by-date.item.energy: null | number
+measurements/by-date.item.alcohol: null | number
+measurements/by-date.item.offProtocol: null | true
+measurements/by-date.item.sick: null | true
+measurements/by-date.item.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/by-date.item.notes: null | string
+measurements/by-date.item.createdAt: string
+measurements/by-date.item.updatedAt: string
+measurements/history-weeks.pageParams[]: string
+measurements/history-weeks.pages[].weeks[].summary.weekStartDate: string
+measurements/history-weeks.pages[].weeks[].summary.weekEndDate: string
+measurements/history-weeks.pages[].weeks[].summary.measurementCount: number
+measurements/history-weeks.pages[].weeks[].summary.recordedDates[]: string
+measurements/history-weeks.pages[].weeks[].summary.isCurrentWeek: boolean
+measurements/history-weeks.pages[].weeks[].summary.isPartialWeek: boolean
+measurements/history-weeks.pages[].weeks[].summary.averages.weightKg: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.bmi: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.bodyFatPercentage: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.bodyFatKg: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.musclePercentage: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.muscleKg: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.restingMetabolismKcal: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.waistCm: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.sleepHours: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.disposition: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.energy: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.alcohol: null | number
+measurements/history-weeks.pages[].weeks[].summary.averages.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/history-weeks.pages[].weeks[].summary.eventDays.alcohol: number
+measurements/history-weeks.pages[].weeks[].summary.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.days: number
+measurements/history-weeks.pages[].weeks[].summary.eventDays.jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}.highestLevel: number
+measurements/history-weeks.pages[].weeks[].summary.eventDays.offProtocol: number
+measurements/history-weeks.pages[].weeks[].summary.eventDays.sick: number
+measurements/history-weeks.pages[].weeks[].measurements[].id: string
+measurements/history-weeks.pages[].weeks[].measurements[].date: string
+measurements/history-weeks.pages[].weeks[].measurements[].weightKg: number
+measurements/history-weeks.pages[].weeks[].measurements[].bodyFatPercentage: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].musclePercentage: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].restingMetabolismKcal: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].waistCm: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].sleepHours: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].disposition: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].energy: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].alcohol: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].offProtocol: null | true
+measurements/history-weeks.pages[].weeks[].measurements[].sick: null | true
+measurements/history-weeks.pages[].weeks[].measurements[].jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/history-weeks.pages[].weeks[].measurements[].notes: null | string
+measurements/history-weeks.pages[].weeks[].measurements[].createdAt: string
+measurements/history-weeks.pages[].weeks[].measurements[].updatedAt: string
+measurements/history-weeks.pages[].weeks[].measurements[].derived.bmi: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].derived.bodyFatKg: null | number
+measurements/history-weeks.pages[].weeks[].measurements[].derived.muscleKg: null | number
+measurements/history-weeks.pages[].nextBefore: null | string
+measurements/month[]: string
+measurements/previous[].id: string
+measurements/previous[].date: string
+measurements/previous[].weightKg: number
+measurements/previous[].bodyFatPercentage: null | number
+measurements/previous[].musclePercentage: null | number
+measurements/previous[].restingMetabolismKcal: null | number
+measurements/previous[].waistCm: null | number
+measurements/previous[].sleepHours: null | number
+measurements/previous[].disposition: null | number
+measurements/previous[].energy: null | number
+measurements/previous[].alcohol: null | number
+measurements/previous[].offProtocol: null | true
+measurements/previous[].sick: null | true
+measurements/previous[].jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/previous[].notes: null | string
+measurements/previous[].createdAt: string
+measurements/previous[].updatedAt: string
+measurements/previous[].derived.bmi: null | number
+measurements/previous[].derived.bodyFatKg: null | number
+measurements/previous[].derived.muscleKg: null | number
+measurements/seven-days[].id: string
+measurements/seven-days[].date: string
+measurements/seven-days[].weightKg: number
+measurements/seven-days[].bodyFatPercentage: null | number
+measurements/seven-days[].musclePercentage: null | number
+measurements/seven-days[].restingMetabolismKcal: null | number
+measurements/seven-days[].waistCm: null | number
+measurements/seven-days[].sleepHours: null | number
+measurements/seven-days[].disposition: null | number
+measurements/seven-days[].energy: null | number
+measurements/seven-days[].alcohol: null | number
+measurements/seven-days[].offProtocol: null | true
+measurements/seven-days[].sick: null | true
+measurements/seven-days[].jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/seven-days[].notes: null | string
+measurements/seven-days[].createdAt: string
+measurements/seven-days[].updatedAt: string
+measurements/seven-days[].derived.bmi: null | number
+measurements/seven-days[].derived.bodyFatKg: null | number
+measurements/seven-days[].derived.muscleKg: null | number
+measurements/trends.points[].bmi: null | number
+measurements/trends.points[].bodyFatPercentage: null | number
+measurements/trends.points[].date: string
+measurements/trends.points[].disposition: null | number
+measurements/trends.points[].energy: null | number
+measurements/trends.points[].alcohol: null | number
+measurements/trends.points[].jointPain{neck,shoulderLeft,shoulderRight,elbowLeft,elbowRight,wristLeft,wristRight,lowerBack,hipLeft,hipRight,kneeLeft,kneeRight,ankleLeft,ankleRight}: number
+measurements/trends.points[].musclePercentage: null | number
+measurements/trends.points[].offProtocol: null | true
+measurements/trends.points[].restingMetabolismKcal: null | number
+measurements/trends.points[].sick: null | true
+measurements/trends.points[].sleepHours: null | number
+measurements/trends.points[].waistCm: null | number
+measurements/trends.points[].weightKg: null | number
+session-user.id: string
+session-user.displayName: string
+session-user.email: null | string
+session-user.heightCm: null | number
+session-user.timeZone: null | string
+session-user.reminderTime: null | string
+session-user.measurementFields[]: "bodyFatPercentage" | "musclePercentage" | "restingMetabolismKcal" | "waistCm" | "sleepHours" | "disposition" | "energy" | "alcohol" | "jointPain" | "offProtocol" | "sick" | "notes"
+session-user.language: "en" | "pt-BR" | "es"
+session-user.weightUnit: "kg" | "lb"
+session-user.lengthUnit: "cm" | "in"
+session-user.waterEnabled: boolean
+session-user.waterTargetMl: null | number
+session-user.waterStopTime: null | string
+water/containers[].id: string
+water/containers[].name: string
+water/containers[].capacityMl: number
+water/containers[].isDefault: boolean
+water/today.date: string
+water/today.totalMl: number
+water/today.logs[].id: string
+water/today.logs[].amountMl: number
+water/today.logs[].loggedAt: string
+water/today.logs[].date: string
