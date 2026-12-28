@@ -13,10 +13,33 @@ import {
 import type { BatchItem } from "drizzle-orm/batch"
 
 import { isJointKey, recordedJointPain } from "@domain/joints"
-import type { JointPain, Measurement } from "@contracts/measurements"
-import type { ImportedMeasurementRow, SaveMeasurementInput } from "../../types"
+import type {
+  JointPain,
+  JointPainInput,
+  Measurement,
+  MeasurementInput,
+} from "@contracts/measurements"
 import { columnsWithout, createDb, type Db, excluded } from "../client"
 import { measurementJointPain, measurements } from "../schema"
+
+/**
+ * A measurement write: only the weight is required, since the repository defaults the other fields to null.
+ * The joint map is the parsed one, where a null map has already become `{}`, so it is typed without null.
+ */
+export type SaveMeasurementInput = Partial<
+  Omit<MeasurementInput, "jointPain">
+> & {
+  jointPain?: JointPainInput
+} & Pick<MeasurementInput, "weightKg">
+
+/** A valid import row; `fields` holds only the cells that carry a value, and `weightKg` is omitted only for a date that already has a record. */
+export type ImportedMeasurementRow = {
+  createdAt?: string
+  date: string
+  fields: Omit<SaveMeasurementInput, "weightKg">
+  updatedAt: string
+  weightKg?: number
+}
 
 type MeasurementRepositoryOptions = {
   createId?: () => string

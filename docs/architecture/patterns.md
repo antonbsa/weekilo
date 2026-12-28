@@ -65,11 +65,11 @@ Last audit: 8bd8db3c (2026-12-27)
 
 ## API code is organised by feature
 
-- **Rule**: `features/<name>/` holds a feature's `routes.ts` and its functions; `http/` holds what every request shares; `db/` holds persistence. A feature may import another's named function, never its routes, and the MCP tools reuse the functions behind the HTTP routes.
+- **Rule**: `features/<name>/` holds a feature's `routes.ts` and its functions; `http/` holds what every request shares; `db/` holds persistence. A feature may import another's named function, never its routes, and two features never import each other. The MCP tools reuse the functions behind the HTTP routes. `http/` imports no feature, and `db/` nothing else from the API.
 - **Scope**: `apps/api/src/**`
 - **Source**: this register, a practice every feature follows
-- **Check**: none
-- **Revisit when**: two features import each other.
+- **Check**: `.dependency-cruiser.mjs`
+- **Revisit when**: two features need each other's functions.
 - **Exceptions**:
   - `apps/api/src/http/require-session.ts`: imports `resolveSession` from the auth feature, which owns the session cookie.
 
@@ -155,19 +155,20 @@ Last audit: 8bd8db3c (2026-12-27)
 
 ## Web code lives with its only route, or in the shared layer
 
-- **Rule**: Code one route uses lives in that route's folder; code two or more use lives in the shared `components/`, `hooks/` or `lib/`. Sibling routes never import each other. `api/`, the per-resource hooks and `components/ui/` are shared whatever their consumers.
+- **Rule**: Code one route uses lives in that route's folder; code two or more use lives in the shared `components/`, `hooks/` or `lib/`. Sibling routes never import each other, a nested route may import from its parent but not the reverse, and shared code imports no route. `api/`, the per-resource hooks and `components/ui/` are shared whatever their consumers.
 - **Scope**: `apps/web/src/**`
 - **Source**: [ADR 0059](../decisions/0059-web-source-layout-and-conventions.md), [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none, partly `tests/infra/repo-conventions.test.ts`, which finds a file in the shared `lib/` that only one route uses
+- **Check**: `.dependency-cruiser.mjs` for the imports. For a shared file that only one route uses, partly `tests/infra/repo-conventions.test.ts`, which looks at `lib/`
 - **Revisit when**: a shared folder passes 60 files.
-- **Exceptions**: none
+- **Exceptions**:
+  - `apps/web/src/components/shell/auth-gate.tsx`: shows the login or no-connection screen in place of the route the user can't open.
 
 ## Web lib folders hold logic without React
 
 - **Rule**: A `lib/` file imports no React, no hook, no component and no `api/` module, so a unit test calls it directly.
 - **Scope**: `apps/web/src/lib/**`, `apps/web/src/routes/**/lib/**`
 - **Source**: [ADR 0061](../decisions/0061-web-route-folder-layout.md)
-- **Check**: none, partly `eslint.config.mjs`, which covers React and `api/` but not `@/hooks` or `@/components`
+- **Check**: `eslint.config.mjs` for React and `api/`, `.dependency-cruiser.mjs` for hooks and components
 - **Revisit when**: a third `lib/` file needs an `api/` module.
 - **Exceptions**:
   - `apps/web/src/lib/push-device.ts`: deletes this device's subscription on the server as part of turning push off.
