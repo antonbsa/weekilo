@@ -104,7 +104,7 @@ The goal overview and the water card sit side by side, the overview at full widt
 On [wide screens](#wide-screens) all weeks share one table instead, without the switch; the choice stays stored for narrow screens:
 
 - Columns: Dia, then the Detalhado metrics with their full names, the unit under each and the same decimals, then Notas. A field the account hid has no column. The header stays in view while scrolling, and the table never scrolls horizontally from 1024px up.
-- A week starts with a tinted, semibold row holding its period, its recorded days ("9–15 nov 4/7") and its averages; "Atualiza ao sincronizar" goes under the period while a change in the week waits to sync. The recorded days follow, newest first, in rows of 45px.
+- A week starts with a semibold row on the page background holding its period, its recorded days ("9–15 nov 4/7") and its averages; "Atualiza ao sincronizar" goes under the period while a change in the week waits to sync. The recorded days follow, newest first, in rows of 45px on a card of their own, as on the phone, with each date indented 8px from the period.
 - Notas shows the flag, thermometer and pending-sync icons, then the note's text on one line, cut with an ellipsis. While the account hides Notas, the icons go after the date.
 - Clicking anywhere in a day's row opens it in Entry; for the keyboard, the date is the button. Week, day and column headings are table headers, so screen readers announce them with each value.
 - "Carregar mais" continues the same table. Loading draws a week of skeleton rows of the loaded height under the real header, and a failed load shows its message in that space. The empty state is the phone's card.

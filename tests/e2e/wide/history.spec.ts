@@ -6,6 +6,7 @@ import {
   lookupOf,
   noAverages,
   noEventDays,
+  type Locator,
   type Page,
   recordNotFound,
   type Route,
@@ -223,6 +224,39 @@ test("every shown metric and the note has a column, under each week's averages",
     "",
   ])
   await expect(page.getByRole("switch")).toHaveCount(0)
+})
+
+/** Where the text starts, not the box of its element, whose padding makes the indent. */
+const textLeft = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const range = document.createRange()
+
+    range.selectNodeContents(element)
+
+    return range.getBoundingClientRect().left
+  })
+
+const background = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).backgroundColor)
+
+test("a week's days are indented, on a card its averages are outside of", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 1024 })
+  await mockHistory(page)
+  await page.goto("/history")
+
+  const week = weeks(page).first()
+  const title = week.getByRole("rowheader").first()
+  const date = day(page, "Wed 11/11").getByRole("button")
+
+  await expect(date).toBeVisible()
+
+  expect((await textLeft(date)) - (await textLeft(title))).toBe(8)
+  expect(await background(title)).toBe("rgba(0, 0, 0, 0)")
+  expect(await background(cells(page, "Wed 11/11").first())).toBe(
+    await background(table(page).getByRole("columnheader").first()),
+  )
 })
 
 test("the averages equal the ones on a narrow screen", async ({ page }) => {
