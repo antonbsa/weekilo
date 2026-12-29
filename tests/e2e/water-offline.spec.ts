@@ -208,6 +208,46 @@ test("Undo offline of a synced drink deletes it after reconnecting", async ({
   await expect(card(page)).toContainText(total("0"))
 })
 
+test("today's list has the drinks still waiting, and deletes them offline", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+  const list = page.getByRole("dialog", { name: "Water today" })
+  const deleteFirst = async () => {
+    await list
+      .getByRole("button", { name: /^Delete Bottle/ })
+      .first()
+      .click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click()
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  }
+
+  await openOnline(page)
+  await addBottle(page)
+  await expect.poll(() => server.logs.length).toBe(1)
+  await expect(card(page)).toContainText(total("500"))
+  await goOffline(page, server)
+  await addBottle(page)
+  await expect(card(page)).toContainText(total("1,000"))
+
+  await page.getByRole("button", { name: /see today's logs$/ }).click()
+  await expect(list.getByRole("listitem")).toHaveCount(2)
+  await deleteFirst()
+  await expect(list.getByRole("listitem")).toHaveCount(1)
+  await deleteFirst()
+  await expect(list).toContainText("Nothing logged today.")
+  await list.getByRole("button", { name: "Done" }).click()
+  await reconnect(page, server)
+
+  await expect.poll(() => server.logs).toEqual([])
+  await expect(card(page)).toContainText(total("0"))
+  // The first drink's log and deletion; the pending one never left the device.
+  expect(server.requests).toHaveLength(2)
+})
+
 test("a drink logged before midnight syncs with its time, and the new day starts at zero", async ({
   page,
 }) => {

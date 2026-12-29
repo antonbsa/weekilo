@@ -282,7 +282,7 @@ Routes behind the Web Push notifications ([ADR 0050](../decisions/0050-daily-log
 
 ## Water
 
-Containers and logs of the account's water intake ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md)); the switch, target and stop time are profile fields ([`PATCH /api/me`](#patch-apime)). The routes work whether Water is on or off: the switch hides the UI and the reminder, not the data. Amounts are in ml.
+Containers and logs of the account's water intake ([ADR 0064](../decisions/0064-water-intake-with-pace-reminders.md), [ADR 0082](../decisions/0082-list-todays-water-logs-by-container.md)); the switch, target and stop time are profile fields ([`PATCH /api/me`](#patch-apime)). The routes work whether Water is on or off: the switch hides the UI and the reminder, not the data. Amounts are in ml.
 
 - `GET /api/water/containers` lists the caller's containers, the default first, then by capacity.
 - `POST /api/water/containers` creates one from `name` (trimmed, 1 to 30 characters, unique among the caller's containers ignoring case) and `capacityMl` (a whole number from 10 to 3,000), answering 201. A user holds at most 6. The first container a user has is the default; later ones never take it over.

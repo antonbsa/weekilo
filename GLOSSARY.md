@@ -72,7 +72,7 @@ _Avoid_: registration screen
 
 ## Water
 
-**Water log**: An amount of water in ml the User records at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or adding any amount, and keeps its amount when its Container changes. It may be negative to correct the day's total (the **Daily water total** never goes below 0); it is never edited, only deleted by Undo.
+**Water log**: An amount of water in ml the User records at the moment of logging, which belongs to that moment's local date, kept even if the time zone later changes. It is logged by tapping a **Container** or adding any amount, and keeps its amount and the Container's name when its Container changes. It is never edited, only deleted, by Undo or from today's list. Older logs may be negative, from when that corrected the day's total (the **Daily water total** never goes below 0).
 
 _Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
 

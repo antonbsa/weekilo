@@ -1,0 +1,134 @@
+import { useState, type ReactNode } from "react"
+
+import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
+
+import { Button } from "@/components/busy-button"
+import { ConfirmationDialog } from "@/components/confirmation-dialog"
+import { IconButton } from "@/components/ui/icon-button"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { useLanguage } from "@/hooks/use-language"
+import { useDeleteWaterLog } from "@/hooks/use-water"
+import { formatClockTime } from "@/lib/date-format"
+import { formatApiErrorMessage } from "@/lib/error-text"
+import { formatDisplayNumber } from "@/lib/number-format"
+import type { DeviceWaterLog } from "@/lib/water-queue"
+
+type WaterLogSheetProps = {
+  logs: readonly DeviceWaterLog[]
+  totalMl: number
+  /** The button that opens the sheet. */
+  trigger: ReactNode
+}
+
+/** Today's Water logs, latest first, each with a button that deletes it. */
+export function WaterLogSheet({ logs, totalMl, trigger }: WaterLogSheetProps) {
+  const { language, t } = useLanguage()
+  const [selected, setSelected] = useState<DeviceWaterLog | null>(null)
+  const [isConfirming, setIsConfirming] = useState(false)
+  // Its error shows in the sheet, which covers the toasts.
+  const deleteLog = useDeleteWaterLog({})
+  const describe = (log: DeviceWaterLog) => ({
+    ml: formatDisplayNumber(language, log.amountMl),
+    name: log.containerName ?? t("water.unnamedLog"),
+    time: formatClockTime(log.loggedAt),
+  })
+
+  const details = selected ? describe(selected) : null
+
+  return (
+    <Sheet onOpenChange={() => deleteLog.reset()} wide="dialog">
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetContent aria-describedby={undefined}>
+        <div className="flex items-baseline justify-between gap-3">
+          <SheetTitle>{t("water.logsTitle")}</SheetTitle>
+          <span className="shrink-0 text-base font-semibold tabular-nums">
+            {formatDisplayNumber(language, totalMl)} ml
+          </span>
+        </div>
+        {deleteLog.error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {formatApiErrorMessage(language, deleteLog.error)}
+          </p>
+        ) : null}
+        {logs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t("water.logsEmpty")}
+          </p>
+        ) : (
+          <ul
+            aria-label={t("water.logsTitle")}
+            className="divide-y divide-border"
+          >
+            {logs.map((log) => {
+              const { ml, name, time } = describe(log)
+
+              return (
+                <li
+                  className="flex min-h-control items-center gap-1 py-1"
+                  key={log.id}
+                >
+                  <span className="grid min-w-0 flex-1 pr-2">
+                    <span className="truncate text-base font-medium">
+                      {name}
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {time}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-base tabular-nums">
+                    {ml} ml
+                  </span>
+                  {/* The negative margin lines the icon up with the sheet's inset. */}
+                  <IconButton
+                    aria-label={t("water.deleteLog", { ml, name, time })}
+                    className="-mr-3"
+                    onClick={() => {
+                      setSelected(log)
+                      setIsConfirming(true)
+                    }}
+                  >
+                    <Trash aria-hidden="true" />
+                  </IconButton>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button type="button" variant="secondary">
+              {t("common.done")}
+            </Button>
+          </SheetClose>
+        </SheetFooter>
+        <ConfirmationDialog
+          confirmLabel={t("common.delete")}
+          confirmingLabel={t("common.deleting")}
+          description={
+            details
+              ? `${details.name} · ${details.ml} ml, ${details.time}`
+              : undefined
+          }
+          isConfirming={deleteLog.isPending}
+          onConfirm={() => {
+            if (selected) {
+              deleteLog.mutate(selected, {
+                onSettled: () => setIsConfirming(false),
+              })
+            }
+          }}
+          onOpenChange={(open) => !deleteLog.isPending && setIsConfirming(open)}
+          open={isConfirming}
+          title={t("water.deleteTitle")}
+        />
+      </SheetContent>
+    </Sheet>
+  )
+}

@@ -107,12 +107,14 @@ test("a form keeps 24px before its buttons, plus the error line only while there
   expect(await gapBetween(error, cancel)).toBe(24)
 })
 
-test("adjusting today's water focuses the amount", async ({ page }) => {
+test("adding another amount of water focuses it", async ({ page }) => {
   await mockApi(page)
   await page.goto("/")
-  await page.getByRole("button", { name: "Adjust today's water" }).click()
+  await page.getByRole("button", { name: "Add another amount" }).click()
 
-  await expect(page.getByLabel("Amount")).toBeFocused()
+  await expect(
+    page.getByRole("textbox", { name: "Other amount" }),
+  ).toBeFocused()
 })
 
 test("with a mouse the form is a centered dialog with its actions below the fields", async ({
@@ -438,11 +440,11 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await mockApi(page)
-    await page.goto("/")
-    await page.getByRole("button", { name: "Adjust today's water" }).click()
+    await page.goto("/settings/water/containers")
+    await page.getByRole("button", { name: /^Bottle/ }).click()
 
     const sheet = page.getByRole("dialog")
-    const mode = sheet.getByRole("radiogroup", { name: "Add or remove" })
+    const name = sheet.getByLabel("Name")
 
     // Let the opening slide finish before measuring.
     await animationsEnd(sheet)
@@ -458,9 +460,9 @@ test.describe("on a phone", () => {
       })
 
     // The inset plus the sheet's border.
-    expect(await left(mode)).toBe(17)
+    expect(await left(name)).toBe(17)
     expect(cancelText).toBe(17)
-    expect(await gapBetween(mode, sheet.getByText("Amount"))).toBe(16)
+    expect(await gapBetween(name, sheet.getByText("Capacity"))).toBe(16)
   })
 
   test("a bottom sheet insets its content 16px", async ({ page }) => {
@@ -479,19 +481,19 @@ test.describe("on a phone", () => {
 
   for (const [language, rows] of Object.entries({
     en: {
-      adjust: "Adjust today's water",
+      amount: "Add another amount",
       height: /^Height/,
       stop: /^Stop drinking at/,
       target: /^Daily target/,
     },
     es: {
-      adjust: "Ajustar el agua de hoy",
+      amount: "Añadir otra cantidad",
       height: /^Altura/,
       stop: /^Dejar de beber/,
       target: /^Meta diaria/,
     },
     "pt-BR": {
-      adjust: "Ajustar a água de hoje",
+      amount: "Adicionar outra quantidade",
       height: /^Altura/,
       stop: /^Parar de beber/,
       target: /^Meta diária/,
@@ -517,7 +519,7 @@ test.describe("on a phone", () => {
       }
 
       await page.goto("/")
-      await expectWholeTitle(page.getByRole("button", { name: rows.adjust }))
+      await expectWholeTitle(page.getByRole("button", { name: rows.amount }))
       await page.goto("/settings/water")
       await expectWholeTitle(page.getByRole("button", { name: rows.target }))
       await expectWholeTitle(page.getByRole("button", { name: rows.stop }))

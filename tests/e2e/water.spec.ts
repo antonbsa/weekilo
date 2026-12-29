@@ -14,7 +14,7 @@ const containers = [
   { capacityMl: 250, id: "c2", isDefault: false, name: "Glass" },
 ]
 
-type Log = { amountMl: number; id: string }
+type Log = Pick<WaterLog, "amountMl" | "id"> & Partial<WaterLog>
 
 const toWaterLog = (log: Log): WaterLog => ({
   date: "2026-06-12",
@@ -107,12 +107,12 @@ async function mockApi(page: Page, waterEnabled = true) {
 
 const card = (page: Page) => page.locator('[data-slot="water-card"]')
 const toast = (page: Page) => page.locator('[data-slot="toast"]')
-const adjustForm = (page: Page) =>
-  page.getByRole("dialog", { name: "Adjust water" })
+const amountForm = (page: Page) =>
+  page.getByRole("dialog", { name: "Other amount" })
 const amounts = (logs: Log[]) => logs.map((log) => log.amountMl)
 
-async function openAdjust(page: Page) {
-  await page.getByRole("button", { name: "Adjust today's water" }).click()
+async function openAmount(page: Page) {
+  await page.getByRole("button", { name: "Add another amount" }).click()
 }
 
 test("the default container logs its capacity, and Undo deletes only that log", async ({
@@ -134,7 +134,7 @@ test("the default container logs its capacity, and Undo deletes only that log", 
   expect(server.logs).toEqual([{ amountMl: 300, id: "earlier" }])
 })
 
-test("another container logs from the sheet, and adjusting removes water", async ({
+test("another container logs from the sheet, and any other amount from its form", async ({
   page,
 }) => {
   const server = await mockApi(page)
@@ -142,17 +142,137 @@ test("another container logs from the sheet, and adjusting removes water", async
   await page.goto("/")
   await page.getByRole("button", { name: "Other containers" }).click()
   await page.getByRole("button", { name: /^Glass/ }).click()
-  await expect(card(page)).toContainText(/(?<!\d)250 of 2,800 ml/)
+  await expect(toast(page)).toContainText("Glass · 250 ml logged")
 
-  await openAdjust(page)
-  await adjustForm(page).getByRole("radio", { name: "Remove" }).click()
-  await adjustForm(page).getByLabel("Amount").pressSequentially("100")
-  await adjustForm(page).getByRole("button", { name: "Remove" }).click()
+  await openAmount(page)
+  await amountForm(page).getByRole("button", { name: "Add" }).click()
+  await expect(amountForm(page).getByRole("alert")).toHaveText(
+    "Enter 10 to 3,000 ml.",
+  )
+  await amountForm(page).getByLabel("Other amount").pressSequentially("100")
+  await amountForm(page).getByRole("button", { name: "Add" }).click()
 
-  await expect(adjustForm(page)).toBeHidden()
-  await expect(toast(page)).toContainText("Removed 100 ml")
-  await expect(card(page)).toContainText(/(?<!\d)150 of 2,800 ml/)
-  expect(amounts(server.logs)).toEqual([250, -100])
+  await expect(amountForm(page)).toBeHidden()
+  await expect(toast(page)).toContainText("Logged 100 ml")
+  await expect(card(page)).toContainText(/(?<!\d)350 of 2,800 ml/)
+  expect(
+    server.logs.map(({ amountMl, containerName }) => [amountMl, containerName]),
+  ).toEqual([
+    [250, "Glass"],
+    [100, null],
+  ])
+})
+
+const logList = (page: Page) =>
+  page.getByRole("dialog", { name: "Water today" })
+const openLogs = (page: Page) =>
+  page.getByRole("button", { name: /see today's logs$/ }).click()
+
+/** Two containers of the same size, an amount typed by hand and a removal made before the list existed. */
+const sameSizeLogs: Log[] = [
+  { amountMl: 500, id: "typed", loggedAt: at(8, 5) },
+  {
+    amountMl: 250,
+    containerName: "Glass",
+    id: "glass",
+    loggedAt: at(9, 40),
+  },
+  { amountMl: -100, id: "removal", loggedAt: at(11, 0) },
+  {
+    amountMl: 250,
+    containerName: "Coffee",
+    id: "coffee",
+    loggedAt: at(16, 10),
+  },
+]
+
+function at(hours: number, minutes: number) {
+  return new Date(2026, 5, 12, hours, minutes).toISOString()
+}
+
+test("the total opens today's logs, which tell containers of the same size apart", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+
+  server.logs = sameSizeLogs
+  await page.goto("/")
+  await openLogs(page)
+
+  await expect(logList(page).getByRole("listitem")).toHaveText([
+    "Coffee16:10250 ml",
+    "Other amount11:00-100 ml",
+    "Glass09:40250 ml",
+    "Other amount08:05500 ml",
+  ])
+})
+
+test("deleting a log asks first and removes only that one", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+  const confirm = page.getByRole("alertdialog")
+  const deleteCoffee = logList(page).getByRole("button", {
+    name: "Delete Coffee, 250 ml, 16:10",
+  })
+
+  server.logs = sameSizeLogs
+  await page.goto("/")
+  await openLogs(page)
+
+  await deleteCoffee.click()
+  await expect(confirm).toContainText("Coffee · 250 ml, 16:10")
+  await confirm.getByRole("button", { name: "Cancel" }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(logList(page).getByRole("listitem")).toHaveCount(4)
+
+  await deleteCoffee.click()
+  await confirm.getByRole("button", { name: "Delete" }).click()
+
+  await expect(confirm).toHaveCount(0)
+  await expect(logList(page).getByRole("listitem")).toHaveCount(3)
+  await expect(logList(page)).toContainText("650 ml")
+  expect(server.logs.map(({ id }) => id)).toEqual(["typed", "glass", "removal"])
+
+  // The deleted row held the focus, and the keyboard still closes the sheet.
+  await page.keyboard.press("Escape")
+  await expect(logList(page)).toHaveCount(0)
+  await expect(card(page)).toContainText(/(?<!\d)650 of 2,800 ml/)
+})
+
+test("a deletion that fails keeps the log and says so in the list", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+
+  server.logs = sameSizeLogs
+  server.failWrites = true
+  await page.goto("/")
+  await openLogs(page)
+  await logList(page)
+    .getByRole("button", { name: /^Delete Glass/ })
+    .click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click()
+
+  await expect(logList(page).getByRole("alert")).toContainText(
+    "Could not save water.",
+  )
+  await expect(logList(page).getByRole("listitem")).toHaveCount(4)
+
+  await logList(page).getByRole("button", { name: "Done" }).click()
+  await openLogs(page)
+  await expect(logList(page).getByRole("alert")).toHaveCount(0)
+})
+
+test("a day with nothing logged says so in the list", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/")
+  await openLogs(page)
+
+  await expect(logList(page)).toContainText("Nothing logged today.")
 })
 
 test("a log whose answer is lost counts as logged when today's water has it", async ({
@@ -223,7 +343,7 @@ test("the containers sheet takes no more input while it slides out", async ({
   await expect(sheet).toHaveCount(0)
 })
 
-test("an adjustment that fails after leaving Home shows its error", async ({
+test("an amount that fails after leaving Home shows its error", async ({
   page,
 }) => {
   const server = await mockApi(page)
@@ -237,15 +357,15 @@ test("an adjustment that fails after leaving Home shows its error", async ({
   await page.goto("/settings/water")
   await page.getByRole("link", { name: /^Containers/ }).click()
   await page.getByRole("link", { name: "Home" }).click()
-  await openAdjust(page)
-  await adjustForm(page).getByLabel("Amount").pressSequentially("300")
+  await openAmount(page)
+  await amountForm(page).getByLabel("Other amount").pressSequentially("300")
 
   const sent = page.waitForRequest("**/api/water/logs/*")
 
-  await adjustForm(page).getByRole("button", { name: "Add" }).click()
+  await amountForm(page).getByRole("button", { name: "Add" }).click()
   await sent
   await page.goBack()
-  await expect(adjustForm(page)).toBeHidden()
+  await expect(amountForm(page)).toBeHidden()
   release()
 
   await expect(toast(page)).toContainText("Could not save water.")
@@ -432,7 +552,7 @@ test("a water card that fails to load offers Try again at the loaded height", as
   failing = false
   await card(page).getByRole("button", { name: "Try again" }).click()
   await expect(
-    card(page).getByRole("button", { name: "Adjust today's water" }),
+    card(page).getByRole("button", { name: "Add another amount" }),
   ).toBeVisible()
   expect((await card(page).boundingBox())!.height).toBe(failed!.height)
 })
@@ -444,28 +564,28 @@ test.describe("on a phone", () => {
     viewport: { height: 844, width: 390 },
   })
 
-  test("a failed adjustment shows its error in the sheet, which stays open", async ({
+  test("a failed amount shows its error in the sheet, which stays open", async ({
     page,
   }) => {
     const server = await mockApi(page)
 
     server.failWrites = true
     await page.goto("/")
-    await openAdjust(page)
-    await adjustForm(page).getByLabel("Amount").pressSequentially("300")
-    await adjustForm(page).getByRole("button", { name: "Add" }).click()
+    await openAmount(page)
+    await amountForm(page).getByLabel("Other amount").pressSequentially("300")
+    await amountForm(page).getByRole("button", { name: "Add" }).click()
 
-    await expect(adjustForm(page).getByRole("alert")).toContainText(
+    await expect(amountForm(page).getByRole("alert")).toContainText(
       "Could not save water.",
     )
     await expect(toast(page)).toHaveCount(0)
 
     // Reopening starts clean.
-    await adjustForm(page).getByRole("button", { name: "Cancel" }).click()
-    await expect(adjustForm(page)).toBeHidden()
-    await openAdjust(page)
-    await expect(adjustForm(page).getByLabel("Amount")).toHaveValue("")
-    await expect(adjustForm(page).getByRole("alert")).toHaveCount(0)
+    await amountForm(page).getByRole("button", { name: "Cancel" }).click()
+    await expect(amountForm(page)).toBeHidden()
+    await openAmount(page)
+    await expect(amountForm(page).getByLabel("Other amount")).toHaveValue("")
+    await expect(amountForm(page).getByRole("alert")).toHaveCount(0)
   })
 
   test("a form keeps its content while it slides out, but takes no more input", async ({

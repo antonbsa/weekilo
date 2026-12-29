@@ -116,7 +116,7 @@ type Drink = Required<Pick<DeviceWaterLog, "amountMl" | "containerName">>
 const LOG_WATER_KEY = ["log-water"]
 
 /**
- * Logs a signed amount now (negative removes water), one at a time: `log` ignores a call while another is saving, even one started before leaving Home.
+ * Logs a drink now, one at a time: `log` ignores a call while another is saving, even one started before leaving Home.
  * `onSuccess` gets the log, so it can be undone, whether the server has it or it waits in the Water queue.
  */
 export function useLogWater(
@@ -155,7 +155,7 @@ export function useLogWater(
   }
 }
 
-/** Undoes a log, as the toast's Undo; stays pending until it is deleted or queued. */
+/** Deletes a log, from the toast's Undo or today's list; stays pending until it is deleted or queued. */
 export function useDeleteWaterLog(
   options: LogMutationOptions<void, DeviceWaterLog>,
 ) {
