@@ -108,6 +108,8 @@ export type OverviewLegend = {
 }
 
 export type Overview = {
+  /** A Lose or Gain goal past its deadline, set or implied by its rate. */
+  deadlinePassed: boolean
   emptyAccount: boolean
   /** Null unless the weight row has a path track. */
   legend: OverviewLegend | null
@@ -446,8 +448,10 @@ export function buildOverview(
 ): Overview {
   const progress = goalProgress(records, goal, today)
   const weight = buildRow(language, progress.weight, goal, units, today)
+  const deadline = goal ? effectiveDeadline(goal) : null
 
   return {
+    deadlinePassed: deadline !== null && today > deadline,
     emptyAccount: records.length === 0,
     legend: buildLegend(language, progress.weight, weight, goal, units),
     secondary: progress.secondary.map((row) =>

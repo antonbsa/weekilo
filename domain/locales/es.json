@@ -555,6 +555,7 @@
   "overview.legend.meaning.distance_only": "meta sin plazo: solo la distancia",
   "overview.legend.secondary": "Grasa, músculo, cintura",
   "overview.legend.gauge": "El indicador pequeño muestra solo el ritmo: la ventana siempre está en el medio. Punto a la izquierda es atrasado, a la derecha adelantado.",
+  "overview.legend.progress": "Con el plazo vencido, la barra pequeña va del valor inicial a la meta, rellena hasta el promedio de 7 días, con lo que falta debajo. Sin valor inicial, aparece solo lo que falta.",
   "overview.legend.limit": "Una meta que ya empezó dentro de su límite no tiene ritmo, solo si estás dentro de él.",
   "overview.legend.slack": "Variación aceptada",
   "overview.slack.pace": "Alrededor del valor esperado para hoy",

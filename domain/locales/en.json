@@ -555,6 +555,7 @@
   "overview.legend.meaning.distance_only": "goal without a deadline: distance only",
   "overview.legend.secondary": "Body fat, muscle, waist",
   "overview.legend.gauge": "The small gauge shows pace only; the window always sits in the middle. Dot left is behind, right is ahead.",
+  "overview.legend.progress": "Past the deadline, the small bar runs from the start value to the target, filled up to the 7-day average, with what's left under it. Without a start value there is only what's left.",
   "overview.legend.limit": "A target already within its limit at the start has no pace, only whether you are within it.",
   "overview.legend.slack": "Accepted variation",
   "overview.slack.pace": "Around the value expected for today",

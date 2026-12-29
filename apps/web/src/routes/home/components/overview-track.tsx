@@ -98,6 +98,32 @@ export function PaceGauge({
   )
 }
 
+/** A secondary's way from its start value to its target, once there is no pace to show. */
+export function ProgressBar({
+  position,
+  tone,
+}: {
+  position: number
+  tone: GoalTone
+}) {
+  return (
+    <span
+      aria-hidden
+      className="block h-1 w-full overflow-hidden rounded-full bg-muted"
+      data-slot="overview-progress"
+    >
+      <span
+        className={cn(
+          "block h-full rounded-full",
+          moveClass,
+          toneFillClass[tone],
+        )}
+        style={{ width: percent(position) }}
+      />
+    </span>
+  )
+}
+
 /** A start or target end label of a path track. */
 export function TrackEnds({ from, to }: { from: string; to: string }) {
   return (

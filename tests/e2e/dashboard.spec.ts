@@ -369,6 +369,61 @@ test("the info button opens the legend with the user's own numbers", async ({
   )
 })
 
+for (const count of [1, 3]) {
+  test(`past the deadline, ${count} secondary target shows its progress and distance`, async ({
+    page,
+  }) => {
+    await mockHome(page, {
+      goal: {
+        ...overviewGoal,
+        deadline: "2026-06-11",
+        ...(count === 3 && {
+          startMusclePercentage: null,
+          startWaistCm: 90,
+          targetMusclePercentage: 42,
+          targetWaistCm: 80,
+        }),
+      },
+      measurements: [
+        createMeasurement(TODAY, {
+          bodyFatPercentage: 13,
+          musclePercentage: 40.9,
+          waistCm: 92,
+          weightKg: 76.2,
+        }),
+      ],
+    })
+
+    await page.goto("/")
+
+    const card = overviewCard(page)
+    const tiles = card.locator('[data-slot="overview-secondary"]')
+    const bars = tiles.locator('[data-slot="overview-progress"]')
+
+    await expect(tiles).toHaveCount(count)
+    await expect(tiles.nth(0)).toContainText("1.0 p.p. to go")
+    await expect(tiles.nth(0)).toContainText("Deadline passed")
+    await expect(card.locator('[data-slot="overview-window"]')).toHaveCount(0)
+
+    if (count === 3) {
+      // Muscle has no start value and waist grew past its own
+      await expect(bars).toHaveCount(2)
+      await expect(tiles.nth(1)).toContainText("1.1 p.p. to go")
+      await expect(tiles.nth(2)).toContainText("12.0 cm to go")
+      await expect(bars.nth(1).locator("> *")).toHaveCSS("width", "0px")
+    } else {
+      await expect(bars).toHaveCount(1)
+    }
+
+    await card.getByRole("button", { name: "How to read this card" }).click()
+
+    const dialog = page.getByRole("dialog", { name: "How to read this card" })
+
+    await expect(dialog).toContainText("Past the deadline, the small bar")
+    await expect(dialog).not.toContainText("The small gauge")
+  })
+}
+
 test("a Maintain goal reads muscle as a floor and body fat and waist as ceilings", async ({
   page,
 }) => {

@@ -33,7 +33,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 ### Read the Week on Home
 
-- The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge, and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
+- The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge (past the deadline, a progress bar and the remaining distance), and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
 - The "This week" block shows the current week's averages and how they moved against the previous full week. Alcohol, joint pain and the off-protocol and sick flags show how many days they happened instead, with the previous week's count beside them ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 - Its header shows the recorded days as day dots, the count against the weekly target and the count of the comparison week.
 - On wide screens each metric of the block continues into its chart, so Home also does what Trends does on a phone ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).

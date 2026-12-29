@@ -25,6 +25,7 @@ import {
 import { OverviewLegendDialog } from "@/routes/home/components/overview-legend"
 import {
   PaceGauge,
+  ProgressBar,
   TrackBar,
   TrackEnds,
 } from "@/routes/home/components/overview-track"
@@ -114,13 +115,37 @@ function SecondaryMarker({ row }: { row: OverviewRow }) {
       title={row.remaining}
     >
       <Flag aria-hidden size={14} weight="bold" />
+      <span className="sr-only">{row.remaining}</span>
     </span>
   ) : null
 }
 
-/** A fixed-height row, so tiles side by side stay aligned: the pace gauge, else the status in its tone, else nothing. */
+/** Past the deadline: the bar, when there is a start value, over what's left. A tile without a bar keeps its room, so bars and distances stay level. */
+function SecondaryOverdue({ row }: { row: OverviewRow }) {
+  const { remaining, status, track } = row
+
+  return (
+    <span className="grid content-start gap-1">
+      {track?.kind === "path" ? (
+        <ProgressBar
+          position={track.position}
+          tone={status?.tone ?? "neutral"}
+        />
+      ) : (
+        <span className="h-1" />
+      )}
+      <span className="text-xs font-medium tabular-nums">{remaining}</span>
+    </span>
+  )
+}
+
+/** A fixed-height row, so tiles side by side stay aligned: the pace gauge, else the status in its tone, else nothing. Past the deadline it grows to hold the progress and the distance. */
 function SecondaryGauge({ row }: { row: OverviewRow }) {
   const { pace, status } = row
+
+  if (status?.kind === "deadline_passed") {
+    return <SecondaryOverdue row={row} />
+  }
 
   return (
     <span className="flex h-4 items-center">
@@ -285,6 +310,7 @@ export function OverviewCard({ today }: { today: string }) {
           <SectionTitle inCard>{t("overview.title")}</SectionTitle>
           {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
+              deadlinePassed={overview.deadlinePassed}
               hasSecondary={overview.secondary.length > 0}
               legend={overview.legend}
               rows={[overview.weight, ...overview.secondary]}

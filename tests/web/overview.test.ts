@@ -306,6 +306,66 @@ describe("buildOverview", () => {
     expect(muscle(null)).toMatchObject({ average: "—", pace: null })
   })
 
+  it("keeps a secondary's progress once the deadline has passed", () => {
+    const at = (
+      today: string,
+      fat: number,
+      startBodyFatPercentage: number | null = 22,
+    ) =>
+      buildOverview(
+        "en",
+        [record(76, { bodyFatPercentage: fat }, today)],
+        goal({
+          deadline: "2026-06-10",
+          startBodyFatPercentage,
+          targetBodyFatPercentage: 16,
+        }),
+        today,
+      )
+
+    const onDeadline = at("2026-06-10", 17.5)
+
+    expect(onDeadline.deadlinePassed).toBe(false)
+    expect(onDeadline.secondary[0]?.pace).not.toBeNull()
+
+    const dayAfter = at("2026-06-11", 17.5)
+
+    expect(dayAfter.deadlinePassed).toBe(true)
+    expect(dayAfter.secondary[0]).toMatchObject({
+      pace: null,
+      remaining: "1.5 p.p. to go",
+      status: { kind: "deadline_passed" },
+      track: { kind: "path", position: 0.75 },
+    })
+
+    expect(at("2026-06-11", 17.5, null).secondary[0]).toMatchObject({
+      remaining: "1.5 p.p. to go",
+      status: { kind: "deadline_passed" },
+      track: null,
+    })
+    expect(at("2026-06-11", 23).secondary[0]).toMatchObject({
+      remaining: "7.0 p.p. to go",
+      track: { position: 0 },
+    })
+  })
+
+  it("reads a rate's implied date as a passed deadline, and never for Maintain", () => {
+    // 8 kg at 1 kg a week ends on 2026-07-27
+    const rate = goal({ deadline: null, weeklyRateKg: 1 })
+    const passed = (current: Goal, today: string) =>
+      buildOverview("en", [record(76, {}, today)], current, today)
+        .deadlinePassed
+
+    expect(passed(rate, "2026-07-27")).toBe(false)
+    expect(passed(rate, "2026-07-28")).toBe(true)
+    expect(
+      passed(
+        goal({ deadline: null, toleranceKg: 1, type: "maintain" }),
+        "2026-07-28",
+      ),
+    ).toBe(false)
+  })
+
   it("keeps zero and one secondary goals as plain lists", () => {
     expect(
       buildOverview("pt-BR", [record(76)], goal(), TODAY).secondary,
