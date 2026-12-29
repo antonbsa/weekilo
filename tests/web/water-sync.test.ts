@@ -61,6 +61,21 @@ describe("water sync", () => {
     expect(ids()).toEqual([])
   })
 
+  it("sends the container the drink was logged from", async () => {
+    await queue.queuePut(
+      "u1",
+      { ...log("a"), containerName: "Coffee" },
+      { attempted: false },
+    )
+    await sync("u1")
+
+    expect(gateway.put).toHaveBeenCalledWith("a", {
+      amountMl: 500,
+      containerName: "Coffee",
+      loggedAt: log("a").loggedAt,
+    })
+  })
+
   it("never sends another user's entries", async () => {
     await addDrinks()
 

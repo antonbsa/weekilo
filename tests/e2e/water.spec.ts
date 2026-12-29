@@ -124,7 +124,7 @@ test("the default container logs its capacity, and Undo deletes only that log", 
   await page.goto("/")
   await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
 
-  await expect(toast(page)).toContainText("Logged 500 ml")
+  await expect(toast(page)).toContainText("Bottle · 500 ml logged")
   await expect(card(page)).toContainText(/(?<!\d)800 of 2,800 ml/)
   expect(amounts(server.logs)).toEqual([300, 500])
 
@@ -164,7 +164,7 @@ test("a log whose answer is lost counts as logged when today's water has it", as
   await page.goto("/")
   await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
 
-  await expect(toast(page)).toContainText("Logged 500 ml")
+  await expect(toast(page)).toContainText("Bottle · 500 ml logged")
   await expect(card(page)).toContainText(/(?<!\d)500 of 2,800 ml/)
 
   await toast(page).getByRole("button", { name: "Undo" }).click()
@@ -256,7 +256,7 @@ test("a failed Undo shows its error after leaving Home", async ({ page }) => {
 
   await page.goto("/")
   await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
-  await expect(toast(page)).toContainText("Logged 500 ml")
+  await expect(toast(page)).toContainText("Bottle · 500 ml logged")
   await page.getByRole("link", { name: "Settings" }).click()
   await page.getByRole("link", { name: /^Water/ }).click()
   await expect(page.getByRole("switch", { name: "Track water" })).toBeVisible()
@@ -534,7 +534,7 @@ test("Undo of a drink already removed elsewhere counts as done", async ({
 
   await page.goto("/")
   await page.getByRole("button", { name: "Add Bottle, 500 ml" }).click()
-  await expect(toast(page)).toContainText("Logged 500 ml")
+  await expect(toast(page)).toContainText("Bottle · 500 ml logged")
 
   server.logs = []
   await page.route("**/api/water/logs/*", (route) =>

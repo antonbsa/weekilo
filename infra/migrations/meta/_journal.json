@@ -43,6 +43,13 @@
       "when": 1798231671704,
       "tag": "20261225204751_add_weekly_summary_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798580575062,
+      "tag": "20261229214255_add_water_log_container",
+      "breakpoints": true
     }
   ]
 }

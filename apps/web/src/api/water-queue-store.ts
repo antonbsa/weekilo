@@ -60,9 +60,11 @@ async function patchToday(
     }
 
     const others = today.logs.filter((item) => item.id !== log.id)
-    const { amountMl, date, id, loggedAt } = log
+    const { amountMl, containerName, date, id, loggedAt } = log
     const logs =
-      op === "put" ? [...others, { amountMl, date, id, loggedAt }] : others
+      op === "put"
+        ? [...others, { amountMl, containerName, date, id, loggedAt }]
+        : others
 
     return {
       ...today,
@@ -137,6 +139,7 @@ export async function writeWaterLog(
   try {
     await putWaterLog(log.id, {
       amountMl: log.amountMl,
+      containerName: log.containerName,
       loggedAt: log.loggedAt,
     })
   } catch (error) {

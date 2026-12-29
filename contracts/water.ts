@@ -70,6 +70,8 @@ export const WaterLogInput = z.strictObject({
     ),
   /** The device's ISO 8601 UTC instant. */
   loggedAt: z.iso.datetime(),
+  /** The Container's name when it was tapped; null or absent for any other amount. */
+  containerName: ContainerName.nullish(),
 })
 export type WaterLogInput = z.infer<typeof WaterLogInput>
 
@@ -79,6 +81,8 @@ export const WaterLog = z.strictObject({
   amountMl: z.number(),
   loggedAt: z.string(),
   date: z.string(),
+  /** Always sent; absent only in a log a device stored before it existed. */
+  containerName: z.string().nullish(),
 })
 export type WaterLog = z.infer<typeof WaterLog>
 

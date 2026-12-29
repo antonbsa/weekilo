@@ -753,6 +753,7 @@
   "water.add": "Adicionar {name}, {capacity} ml",
   "water.idealNow": "Ideal agora: {ml} ml",
   "water.logged": "Registrado {ml} ml",
+  "water.loggedContainer": "{name} · {ml} ml registrados",
   "water.undo": "Desfazer",
   "water.removed": "Removido {ml} ml",
   "water.adjustTitle": "Ajustar água",

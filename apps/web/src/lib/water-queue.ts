@@ -3,6 +3,8 @@ import type { LastSync } from "@/lib/outbox"
 /** A Water log as the device knows it; `date` is the local date it was logged on. */
 export type DeviceWaterLog = {
   amountMl: number
+  /** The Container tapped; null for any other amount, and absent in a log queued before it was recorded. */
+  containerName?: string | null
   date: string
   id: string
   loggedAt: string

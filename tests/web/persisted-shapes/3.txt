@@ -254,3 +254,4 @@ water/today.logs[].id: string
 water/today.logs[].amountMl: number
 water/today.logs[].loggedAt: string
 water/today.logs[].date: string
+water/today.logs[].containerName?: null | string

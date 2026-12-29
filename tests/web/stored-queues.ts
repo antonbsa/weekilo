@@ -111,4 +111,31 @@ export const STORED_QUEUES: Record<string, StoredQueues> = {
     },
     "weekilo-water-queue": { [drink.id]: drink },
   },
+  // Adds the container a drink was logged from.
+  "v0.13.0": {
+    default: { "weekilo-pending-profile": profile },
+    "weekilo-outbox": {
+      [DELETED.date]: {
+        baseUpdatedAt: DELETED.updatedAt,
+        date: DELETED.date,
+        id: DELETED.id,
+        op: "delete",
+        status: "pending",
+        unanswered: [null],
+        userId: "ana",
+      },
+      "2026-06-11": {
+        baseUpdatedAt: null,
+        date: "2026-06-11",
+        input,
+        op: "put",
+        status: "pending",
+        unanswered: [input],
+        userId: "ana",
+      },
+    },
+    "weekilo-water-queue": {
+      [drink.id]: { ...drink, containerName: "Bottle" },
+    },
+  },
 }

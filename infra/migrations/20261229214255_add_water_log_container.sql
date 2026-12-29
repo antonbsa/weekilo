@@ -1,0 +1,1 @@
+ALTER TABLE `water_logs` ADD `container_name` text;

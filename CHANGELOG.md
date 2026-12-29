@@ -6,6 +6,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Changed
 
+- The message after you log water names the container, so a tap on the wrong one shows while you can still undo it.
 - With a mouse, scale options, dates, arrows, text buttons, fields, Settings and switch rows and calendar days now light up as you point at them.
 
 ## [0.12.0] - 2026-12-28

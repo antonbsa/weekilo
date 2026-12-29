@@ -37,6 +37,7 @@ import { WaterGlass } from "@/routes/home/components/water-glass"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
+import type { WaterContainer } from "@contracts/water"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { SectionTitle } from "@/components/section-title"
 
@@ -71,12 +72,14 @@ function WaterCardBody() {
         showError(error)
       }
     },
-    onSuccess: (log, amountMl) => {
+    onSuccess: (log) => {
+      const ml = formatDisplayNumber(language, Math.abs(log.amountMl))
+
       setIsAdjustOpen(false)
       toast.showSuccess(
-        t(amountMl < 0 ? "water.removed" : "water.logged", {
-          ml: formatDisplayNumber(language, Math.abs(amountMl)),
-        }),
+        log.containerName
+          ? t("water.loggedContainer", { ml, name: log.containerName })
+          : t(log.amountMl < 0 ? "water.removed" : "water.logged", { ml }),
         {
           label: t("water.undo"),
           onAction: () => deleteLog.mutate(log),
@@ -174,10 +177,9 @@ function WaterCardBody() {
 
   const isSaving = logWater.isSaving || deleteLog.isPending
 
-  /** Logs a signed amount: negative removes water. */
-  function handleLog(amountMl: number) {
+  function logContainer({ capacityMl, name }: WaterContainer) {
     setIsSheetOpen(false)
-    logWater.log(amountMl)
+    logWater.log({ amountMl: capacityMl, containerName: name })
   }
 
   function openAdjust() {
@@ -218,7 +220,7 @@ function WaterCardBody() {
                       "rounded-r-none not-disabled:active:scale-100",
                   )}
                   disabled={isSaving}
-                  onClick={() => handleLog(defaultContainer.capacityMl)}
+                  onClick={() => logContainer(defaultContainer)}
                 >
                   <Plus aria-hidden="true" size={18} weight="bold" />
                   <span className="truncate">{defaultContainer.name}</span>
@@ -251,7 +253,7 @@ function WaterCardBody() {
                       {otherContainers.map((container) => (
                         <OptionRow
                           key={container.id}
-                          onClick={() => handleLog(container.capacityMl)}
+                          onClick={() => logContainer(container)}
                           value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
                         >
                           {container.name}
@@ -334,7 +336,7 @@ function WaterCardBody() {
         }
         isSaving={isSaving}
         onOpenChange={(open) => !isSaving && setIsAdjustOpen(open)}
-        onSave={handleLog}
+        onSave={(amountMl) => logWater.log({ amountMl, containerName: null })}
         open={isAdjustOpen}
         totalMl={totalMl}
       />
