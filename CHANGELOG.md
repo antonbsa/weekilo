@@ -4,8 +4,14 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Added
+
+- Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
+
 ### Changed
 
+- The button beside your default container on the water card now only adds another amount. To take water off, delete the log from today's list.
+- The message after you log water names the container, so a tap on the wrong one shows while you can still undo it.
 - With a mouse, scale options, dates, arrows, text buttons, fields, Settings and switch rows and calendar days now light up as you point at them.
 
 ## [0.12.0] - 2026-12-28

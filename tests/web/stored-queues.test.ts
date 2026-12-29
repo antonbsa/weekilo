@@ -48,7 +48,13 @@ describe("changes queued by an earlier release", () => {
       items: [expect.objectContaining({ date: saved.date, ...saved.input! })],
     })
     expect(await device.read("/api/water/today")).toMatchObject({
-      logs: [{ amountMl: drink!.amountMl, loggedAt: drink!.loggedAt }],
+      logs: [
+        {
+          amountMl: drink!.amountMl,
+          containerName: drink!.containerName ?? null,
+          loggedAt: drink!.loggedAt,
+        },
+      ],
     })
     expect(await device.read("/api/auth/session")).toMatchObject({
       user: stored.default["weekilo-pending-profile"].patch,
@@ -92,7 +98,7 @@ describe("the newest sample", () => {
     )
     const { patch } = newest.default["weekilo-pending-profile"]
     const { input } = newest["weekilo-outbox"]["2026-06-11"]!
-    const { amountMl, date, id, loggedAt } = Object.values(
+    const { amountMl, containerName, date, id, loggedAt } = Object.values(
       newest["weekilo-water-queue"],
     )[0] as DeviceWaterLog
 
@@ -106,7 +112,7 @@ describe("the newest sample", () => {
     await outbox.queueDelete("ana", DELETED.date, DELETED, true)
     await water.queuePut(
       "ana",
-      { amountMl, date, id, loggedAt },
+      { amountMl, containerName, date, id, loggedAt },
       { attempted: false },
     )
     await profile.queue("ana", patch)

@@ -472,16 +472,21 @@ describe("containers", () => {
     }
   })
 
-  it("leaves past logs' amounts unchanged when a container is edited or deleted", async () => {
+  it("leaves past logs unchanged when a container is edited or deleted", async () => {
     const { ana, containers, putLog, send, today, turnOn } = setup()
 
     await turnOn(ana)
 
     const [bottle] = await containers(ana)
 
-    await putLog(ana, "a", { amountMl: bottle.capacityMl, loggedAt: NOW })
+    await putLog(ana, "a", {
+      amountMl: bottle.capacityMl,
+      containerName: bottle.name,
+      loggedAt: NOW,
+    })
     await send("PATCH", ana, `/api/water/containers/${bottle.id}`, {
       capacityMl: 900,
+      name: "Flask",
     })
     await send("POST", ana, "/api/water/containers", {
       capacityMl: 300,
@@ -489,7 +494,9 @@ describe("containers", () => {
     })
     await send("DELETE", ana, `/api/water/containers/${bottle.id}`)
 
-    expect((await today(ana)).logs.map((l) => l.amountMl)).toEqual([500])
+    expect((await today(ana)).logs).toEqual([
+      expect.objectContaining({ amountMl: 500, containerName: "Bottle" }),
+    ])
   })
 })
 
@@ -503,12 +510,26 @@ describe("logs", () => {
 
       expect(
         (await readBody(response, "PUT /api/water/logs/:id", 200)).log,
-      ).toEqual({ amountMl: 500, date: TODAY, id: "log-1", loggedAt: NOW })
+      ).toEqual({
+        amountMl: 500,
+        containerName: null,
+        date: TODAY,
+        id: "log-1",
+        loggedAt: NOW,
+      })
     }
 
     expect(await today(ana)).toEqual({
       date: TODAY,
-      logs: [{ amountMl: 500, date: TODAY, id: "log-1", loggedAt: NOW }],
+      logs: [
+        {
+          amountMl: 500,
+          containerName: null,
+          date: TODAY,
+          id: "log-1",
+          loggedAt: NOW,
+        },
+      ],
       totalMl: 500,
     })
   })
@@ -613,7 +634,7 @@ describe("logs", () => {
         200,
       )
 
-      expect(log).toEqual({ ...body, date: TODAY, id })
+      expect(log).toEqual({ ...body, containerName: null, date: TODAY, id })
       // Another account's id is no replay.
       await expectCode(
         await putLog(bia, id, body),
@@ -641,6 +662,8 @@ describe("logs", () => {
       { amountMl: 100 },
       { amountMl: 100, loggedAt: "yesterday" },
       { amountMl: 100, loggedAt: NOW, extra: 1 },
+      { amountMl: 100, containerName: " ", loggedAt: NOW },
+      { amountMl: 100, containerName: "x".repeat(31), loggedAt: NOW },
     ]) {
       await expectCode(await putLog(ana, "x", body), 400, "INVALID_WATER_LOG")
     }
@@ -748,7 +771,7 @@ describe("logs", () => {
             200,
           )
         ).log,
-      ).toEqual({ amountMl: -500, date: TODAY, id: "b", loggedAt: NOW })
+      ).toMatchObject({ amountMl: -500, date: TODAY, id: "b", loggedAt: NOW })
     }
 
     expect((await today(ana)).totalMl).toBe(0)

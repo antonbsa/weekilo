@@ -228,6 +228,15 @@ export function formatRowDate(language: Language, value: string): string {
   return `${shortName(language, "weekday", value)} ${formatDayMonth(language, value)}`
 }
 
+/** The device's local "HH:MM" of an instant, 24-hour in every language like the app's other times. */
+export function formatClockTime(instant: string): string {
+  const date = new Date(instant)
+
+  return [date.getHours(), date.getMinutes()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":")
+}
+
 /** Accepts only a real ISO date that is not in the future. */
 export function isPastOrTodayIsoDate(value: string | null): value is string {
   return isDateOnly(value) && value <= getTodayIsoDate()

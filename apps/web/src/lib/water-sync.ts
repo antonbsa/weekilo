@@ -24,6 +24,7 @@ async function sendOne(
     } else {
       await gateway.put(entry.id, {
         amountMl: entry.amountMl,
+        containerName: entry.containerName,
         loggedAt: entry.loggedAt,
       })
     }

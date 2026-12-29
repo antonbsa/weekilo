@@ -24,7 +24,7 @@ const MINUTE_MS = 60_000
 const DAY_MS = 24 * 60 * MINUTE_MS
 const LOG_ID_PATTERN = /^[\w-]{1,64}$/
 
-/** Idempotent: the first write of an id decides its amount, time and local date, and replays return that log. A negative amount may not take the date's total below zero. */
+/** Idempotent: the first write of an id decides its amount, container name, time and local date, and replays return that log. A negative amount may not take the date's total below zero. */
 export async function putWaterLog(
   repository: WaterLogRepository,
   user: User,
@@ -60,6 +60,7 @@ export async function putWaterLog(
     amountMl: input.amountMl,
     loggedAt: loggedAt.toISOString(),
     date,
+    containerName: input.containerName,
   })
 
   if (!stored) {

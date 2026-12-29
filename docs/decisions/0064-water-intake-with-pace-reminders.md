@@ -2,7 +2,7 @@
 status: Accepted
 area: product
 amends: ["0012", "0050", "0053", "0054", "0063"]
-amended-by: ["0072"]
+amended-by: ["0072", "0082"]
 ---
 
 # 0064 — Water Intake with Pace Reminders

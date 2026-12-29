@@ -98,7 +98,7 @@ describe("today's shown water", () => {
     await queue.queuePut("u1", log("a", 500), { attempted: false })
     await queue.queuePut("u1", log("b", -100), { attempted: false })
 
-    expect(shown()).toEqual({ hasPending: true, totalMl: 700 })
+    expect(shown()).toMatchObject({ hasPending: true, totalMl: 700 })
   })
 
   it("starts a new date at zero plus that date's pending logs", async () => {
@@ -106,6 +106,7 @@ describe("today's shown water", () => {
 
     expect(shown("2026-06-11", { logs: [], totalMl: 0 })).toEqual({
       hasPending: false,
+      logs: [],
       totalMl: 0,
     })
   })
@@ -127,6 +128,38 @@ describe("today's shown water", () => {
     await queue.queuePut("u1", log("a", 500), { attempted: true })
     await queue.markFailed("a", "INVALID_WATER_LOG")
 
-    expect(shown()).toEqual({ hasPending: false, totalMl: 300 })
+    expect(shown()).toEqual({
+      hasPending: false,
+      logs: today.logs,
+      totalMl: 300,
+    })
+  })
+
+  it("lists the logs latest first, with pending ones in and pending deletes out", async () => {
+    const server = {
+      logs: [
+        log("early", 300, 8),
+        log("morning", 200, 9),
+        log("late", 250, 12),
+      ],
+      totalMl: 750,
+    }
+
+    await queue.queuePut(
+      "u1",
+      { ...log("pending", 250, 10), containerName: "Coffee" },
+      { attempted: false },
+    )
+    await queue.queuePut("u1", log("late", 250, 12), { attempted: true })
+    await queue.undo("u1", log("early", 300, 8))
+
+    const { logs, totalMl } = shown("2026-06-10", server)
+
+    expect(logs.map(({ containerName, id }) => [id, containerName])).toEqual([
+      ["late", undefined],
+      ["pending", "Coffee"],
+      ["morning", undefined],
+    ])
+    expect(totalMl).toBe(700)
   })
 })

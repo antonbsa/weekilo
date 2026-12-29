@@ -215,6 +215,8 @@ export const waterLogs = sqliteTable(
     // The local date in the account's time zone when the log was written; never recomputed.
     date: text().notNull(),
     createdAt: text().notNull(),
+    // Copied like the amount, so renaming or deleting the container never rewrites the log.
+    containerName: text(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.id] }),

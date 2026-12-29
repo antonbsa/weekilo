@@ -41,6 +41,9 @@ export class WaterLogRepository {
             createdAt: sql<string>`${this.now().toISOString()}`.as(
               "created_at",
             ),
+            containerName: sql<string | null>`${log.containerName ?? null}`.as(
+              "container_name",
+            ),
           })
           .from(day)
           .where(allowsChange(day.totalMl, log.amountMl)),

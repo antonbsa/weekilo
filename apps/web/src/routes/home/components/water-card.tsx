@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 
 import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown"
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Check } from "@phosphor-icons/react/dist/csr/Check"
 import { ClockCountdown } from "@phosphor-icons/react/dist/csr/ClockCountdown"
 import { CloudArrowUp } from "@phosphor-icons/react/dist/csr/CloudArrowUp"
-import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
+import { Drop } from "@phosphor-icons/react/dist/csr/Drop"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
 
 import { Button } from "@/components/busy-button"
@@ -31,12 +32,14 @@ import { formatApiErrorMessage, formatLoadErrorMessage } from "@/lib/error-text"
 import { toIsoDate } from "@/lib/date-format"
 import { formatDisplayNumber } from "@/lib/number-format"
 import { buildWaterCard } from "@/routes/home/lib/water-card"
-import { WaterAdjustDialog } from "@/routes/home/components/water-adjust-dialog"
+import { WaterAmountDialog } from "@/routes/home/components/water-amount-dialog"
 import { WaterCardLayout } from "@/routes/home/components/water-card-layout"
+import { WaterLogSheet } from "@/routes/home/components/water-log-sheet"
 import { WaterGlass } from "@/routes/home/components/water-glass"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useNow } from "@/routes/home/hooks/use-now"
 import { cn } from "@/lib/utils"
+import type { WaterContainer } from "@contracts/water"
 import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { SectionTitle } from "@/components/section-title"
 
@@ -56,9 +59,9 @@ function WaterCardBody() {
   const now = useNow()
   const date = toIsoDate(now)
   const water = useShownWaterToday(date)
-  const [isAdjustOpen, setIsAdjustOpen] = useState(false)
+  const [isAmountOpen, setIsAmountOpen] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const isAdjustShownRef = useRef(false)
+  const isAmountShownRef = useRef(false)
   const targetMl = user?.waterTargetMl ?? null
   const stopTime = user?.waterStopTime ?? null
   const showError = (error: unknown) =>
@@ -66,17 +69,19 @@ function WaterCardBody() {
   const deleteLog = useDeleteWaterLog({ onError: showError })
   const logWater = useLogWater({
     onError: (error) => {
-      // The adjust form covers the toasts, so it shows its own error.
-      if (!isAdjustShownRef.current) {
+      // The amount form covers the toasts, so it shows its own error.
+      if (!isAmountShownRef.current) {
         showError(error)
       }
     },
-    onSuccess: (log, amountMl) => {
-      setIsAdjustOpen(false)
+    onSuccess: (log) => {
+      const ml = formatDisplayNumber(language, log.amountMl)
+
+      setIsAmountOpen(false)
       toast.showSuccess(
-        t(amountMl < 0 ? "water.removed" : "water.logged", {
-          ml: formatDisplayNumber(language, Math.abs(amountMl)),
-        }),
+        log.containerName
+          ? t("water.loggedContainer", { ml, name: log.containerName })
+          : t("water.logged", { ml }),
         {
           label: t("water.undo"),
           onAction: () => deleteLog.mutate(log),
@@ -87,12 +92,12 @@ function WaterCardBody() {
 
   // Cleared on unmount, since a save can fail after the user leaves Home with the form open.
   useEffect(() => {
-    isAdjustShownRef.current = isAdjustOpen
+    isAmountShownRef.current = isAmountOpen
 
     return () => {
-      isAdjustShownRef.current = false
+      isAmountShownRef.current = false
     }
-  }, [isAdjustOpen])
+  }, [isAmountOpen])
 
   function reload() {
     containers.refetch()
@@ -152,7 +157,7 @@ function WaterCardBody() {
     )
   }
 
-  const { hasPending, totalMl } = water.today
+  const { hasPending, logs, totalMl } = water.today
   const {
     defaultContainer,
     expectedRatio,
@@ -174,15 +179,14 @@ function WaterCardBody() {
 
   const isSaving = logWater.isSaving || deleteLog.isPending
 
-  /** Logs a signed amount: negative removes water. */
-  function handleLog(amountMl: number) {
+  function logContainer({ capacityMl, name }: WaterContainer) {
     setIsSheetOpen(false)
-    logWater.log(amountMl)
+    logWater.log({ amountMl: capacityMl, containerName: name })
   }
 
-  function openAdjust() {
+  function openAmount() {
     logWater.reset()
-    setIsAdjustOpen(true)
+    setIsAmountOpen(true)
   }
 
   return (
@@ -193,13 +197,13 @@ function WaterCardBody() {
           <>
             <Button
               aria-haspopup="dialog"
-              aria-label={t("water.adjustOpen")}
+              aria-label={t("water.otherAmountOpen")}
               className="w-control px-0"
               disabled={isSaving}
-              onClick={openAdjust}
+              onClick={openAmount}
               variant="secondary"
             >
-              <PencilSimple aria-hidden="true" size={18} weight="bold" />
+              <Drop aria-hidden="true" size={18} weight="bold" />
             </Button>
             {/* One split button: the 48 px caret keeps the other containers a full-size tap target beside the default. */}
             <div className="flex min-w-0 flex-1 gap-px">
@@ -218,7 +222,7 @@ function WaterCardBody() {
                       "rounded-r-none not-disabled:active:scale-100",
                   )}
                   disabled={isSaving}
-                  onClick={() => handleLog(defaultContainer.capacityMl)}
+                  onClick={() => logContainer(defaultContainer)}
                 >
                   <Plus aria-hidden="true" size={18} weight="bold" />
                   <span className="truncate">{defaultContainer.name}</span>
@@ -251,7 +255,7 @@ function WaterCardBody() {
                       {otherContainers.map((container) => (
                         <OptionRow
                           key={container.id}
-                          onClick={() => handleLog(container.capacityMl)}
+                          onClick={() => logContainer(container)}
                           value={`${formatDisplayNumber(language, container.capacityMl)} ml`}
                         >
                           {container.name}
@@ -273,7 +277,7 @@ function WaterCardBody() {
         }
         ideal={
           pace.state === "reached" ? null : (
-            <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums xs:text-sm">
               {t("water.idealNow", {
                 ml: formatDisplayNumber(language, idealMl),
               })}
@@ -303,7 +307,23 @@ function WaterCardBody() {
         }
         title={
           <SectionTitle inCard>
-            {t("water.title")}
+            <WaterLogSheet
+              logs={logs}
+              totalMl={totalMl}
+              trigger={
+                // Its `after:` layer covers the card, so a tap anywhere but the action buttons opens the list.
+                // eslint-disable-next-line no-restricted-syntax -- the card's title is itself the button, at its own text size
+                <button
+                  aria-haspopup="dialog"
+                  className="inline-flex items-center outline-none after:absolute after:inset-0 after:rounded-xl after:transition-colors hover:after:bg-foreground/3 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 active:after:bg-foreground/6"
+                  type="button"
+                >
+                  {t("water.title")}
+                  <span className="sr-only">, {t("water.logsOpen")}</span>
+                  <CaretRight aria-hidden="true" size={14} weight="bold" />
+                </button>
+              }
+            />
             {hasPending ? (
               <span
                 className="ml-1 inline-block align-middle"
@@ -328,15 +348,14 @@ function WaterCardBody() {
           </p>
         }
       />
-      <WaterAdjustDialog
+      <WaterAmountDialog
         error={
           logWater.error ? formatApiErrorMessage(language, logWater.error) : ""
         }
         isSaving={isSaving}
-        onOpenChange={(open) => !isSaving && setIsAdjustOpen(open)}
-        onSave={handleLog}
-        open={isAdjustOpen}
-        totalMl={totalMl}
+        onOpenChange={(open) => !isSaving && setIsAmountOpen(open)}
+        onSave={(amountMl) => logWater.log({ amountMl, containerName: null })}
+        open={isAmountOpen}
       />
     </>
   )
