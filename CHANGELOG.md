@@ -6,7 +6,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ### Added
 
-- Tap the total on Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
+- Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
 
 ### Changed
 

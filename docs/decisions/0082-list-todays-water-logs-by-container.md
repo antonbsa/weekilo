@@ -18,7 +18,7 @@ The amount and the time don't settle it either: the user keeps two 250 ml Contai
 
 ## Decision
 
-- **Today's logs are listed.** The total on the water card opens a sheet with them, latest first: the Container, the time and the amount. It covers today only; past days keep only their total.
+- **Today's logs are listed.** Tapping the water card, anywhere but its action buttons, opens a sheet with them, latest first: the Container, the time and the amount. It covers today only; past days keep only their total.
 - **A log keeps its Container's name.** The name is copied when the log is made, like the amount, so renaming or deleting a Container never rewrites a log. The device sends it, so a log made offline keeps the name it was tapped with. It is null for any other amount and for logs made before this decision, which the list shows alike.
 - **A mistake is corrected by deleting the log.** Each row has a delete button that asks first, and works offline through the Water queue like Undo. The form no longer removes water; it only adds an amount that is none of the Containers. A container drunk in part is deleted and added again as another amount.
 - **The name only identifies the log.** A Container may be named after what it holds, but every drink counts the same: there is no drink type, hydration factor or total per drink, and ADR 0064's limit on tracking other intakes stands. The collector and the MCP server still return only daily totals.

@@ -277,7 +277,7 @@ function WaterCardBody() {
         }
         ideal={
           pace.state === "reached" ? null : (
-            <p className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums xs:text-sm">
               {t("water.idealNow", {
                 ml: formatDisplayNumber(language, idealMl),
               })}
@@ -307,7 +307,23 @@ function WaterCardBody() {
         }
         title={
           <SectionTitle inCard>
-            {t("water.title")}
+            <WaterLogSheet
+              logs={logs}
+              totalMl={totalMl}
+              trigger={
+                // Its `after:` layer covers the card, so a tap anywhere but the action buttons opens the list.
+                // eslint-disable-next-line no-restricted-syntax -- the card's title is itself the button, at its own text size
+                <button
+                  aria-haspopup="dialog"
+                  className="inline-flex items-center outline-none after:absolute after:inset-0 after:rounded-xl after:transition-colors hover:after:bg-foreground/3 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 active:after:bg-foreground/6"
+                  type="button"
+                >
+                  {t("water.title")}
+                  <span className="sr-only">, {t("water.logsOpen")}</span>
+                  <CaretRight aria-hidden="true" size={14} weight="bold" />
+                </button>
+              }
+            />
             {hasPending ? (
               <span
                 className="ml-1 inline-block align-middle"
@@ -320,33 +336,16 @@ function WaterCardBody() {
           </SectionTitle>
         }
         total={
-          <WaterLogSheet
-            logs={logs}
-            totalMl={totalMl}
-            trigger={
-              // eslint-disable-next-line no-restricted-syntax -- the card's large total is itself the button, at its own text size
-              <button
-                aria-haspopup="dialog"
-                className="group -my-1 flex min-h-tap max-w-full items-center gap-1 rounded-md text-left text-2xl font-bold tabular-nums transition-opacity outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60 tall:my-0 tall:text-5xl tall:font-semibold tall:tracking-tight"
-                type="button"
-              >
-                <span>
-                  {formatDisplayNumber(language, totalMl)}{" "}
-                  <small className="text-sm font-normal text-muted-foreground tall:block tall:tracking-normal">
-                    {t("water.ofTarget", {
-                      target: formatDisplayNumber(language, targetMl),
-                    })}
-                  </small>
-                  <span className="sr-only">, {t("water.logsOpen")}</span>
-                </span>
-                <CaretRight
-                  aria-hidden="true"
-                  className="shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-                  size={20}
-                />
-              </button>
-            }
-          />
+          <p className="-my-1 flex min-h-tap items-center text-2xl font-bold tabular-nums tall:my-0 tall:text-5xl tall:font-semibold tall:tracking-tight">
+            <span>
+              {formatDisplayNumber(language, totalMl)}{" "}
+              <small className="text-sm font-normal text-muted-foreground tall:block tall:tracking-normal">
+                {t("water.ofTarget", {
+                  target: formatDisplayNumber(language, targetMl),
+                })}
+              </small>
+            </span>
+          </p>
         }
       />
       <WaterAmountDialog

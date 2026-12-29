@@ -190,7 +190,7 @@ function at(hours: number, minutes: number) {
   return new Date(2026, 5, 12, hours, minutes).toISOString()
 }
 
-test("the total opens today's logs, which tell containers of the same size apart", async ({
+test("the card opens today's logs, which tell containers of the same size apart", async ({
   page,
 }) => {
   const server = await mockApi(page)
@@ -206,6 +206,75 @@ test("the total opens today's logs, which tell containers of the same size apart
     "Other amount08:05500 ml",
   ])
 })
+
+test("a tap anywhere on the card but its row of actions opens the list", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/")
+
+  const total = card(page).getByText("of 2,800 ml")
+  const pace = card(page).locator('[data-slot="water-pace"]')
+  const glass = card(page).locator('[data-slot="water-glass"]')
+
+  await expect(total).toBeVisible()
+
+  for (const target of [total, pace, glass]) {
+    const box = await target.boundingBox()
+
+    if (!box) {
+      throw new Error("The card is not drawn")
+    }
+
+    // By position, since the button that opens the list lies over them.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(logList(page)).toBeVisible()
+    await logList(page).getByRole("button", { name: "Done" }).click()
+    await expect(logList(page)).toHaveCount(0)
+  }
+
+  const drop = await card(page)
+    .getByRole("button", { name: "Add another amount" })
+    .boundingBox()
+
+  if (!drop) {
+    throw new Error("The buttons are not drawn")
+  }
+
+  // The gap between the buttons, where a missed tap lands.
+  await page.mouse.click(drop.x + drop.width + 4, drop.y + drop.height / 2)
+  await openAmount(page)
+  await expect(amountForm(page)).toBeVisible()
+  await expect(logList(page)).toHaveCount(0)
+})
+
+for (const language of ["en", "pt-BR", "es"] as const) {
+  test(`the title row fits the card on a 320 px screen in ${language}`, async ({
+    page,
+  }) => {
+    const server = await mockApi(page)
+
+    server.user.language = language
+    await page.setViewportSize({ height: 640, width: 320 })
+    await page.goto("/")
+
+    const ideal = await card(page)
+      .getByText(/^Ideal/)
+      .boundingBox()
+    const actions = await card(page)
+      .getByRole("button", { name: /Bottle/ })
+      .locator("..")
+      .boundingBox()
+
+    if (!ideal || !actions) {
+      throw new Error("The card is not drawn")
+    }
+
+    expect(ideal.x + ideal.width).toBeLessThanOrEqual(
+      actions.x + actions.width + 0.5,
+    )
+  })
+}
 
 test("deleting a log asks first and removes only that one", async ({
   page,

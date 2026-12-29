@@ -24,7 +24,7 @@ export function WaterCardLayout({
   return (
     <Card
       className={cn(
-        "grid grid-cols-4 grid-rows-water-card gap-x-3 py-3 tall:grid-cols-water-card tall:gap-y-2 tall:py-4",
+        "relative grid grid-cols-4 grid-rows-water-card gap-x-3 py-3 tall:grid-cols-water-card tall:gap-y-2 tall:py-4",
         className,
       )}
       data-slot="water-card"
@@ -40,7 +40,8 @@ export function WaterCardLayout({
         {total}
         {pace}
       </div>
-      <div className="col-span-3 mt-2 flex gap-2 tall:col-span-2 tall:mt-0">
+      {/* Positioned, so the buttons and their gaps stay above the title's card-wide tap area. */}
+      <div className="relative col-span-3 mt-2 flex gap-2 tall:col-span-2 tall:mt-0">
         {actions}
       </div>
     </Card>

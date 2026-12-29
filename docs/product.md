@@ -80,7 +80,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 1. The user turns on "Track water" under Settings > Water; the account starts with a suggested daily target, a 21:00 stop-drinking time and one 500 ml container, which the user adjusts before adding the containers they drink from.
 2. Home shows a water card first, with today's total, the target and whether the user is on pace or behind, and by how much in ml.
-3. Each time the user drinks, they tap the container they used; a message after each log names it and offers "Undo". The drop button adds any other amount, and tapping the total lists today's logs, where a wrong one can be deleted.
+3. Each time the user drinks, they tap the container they used; a message after each log names it and offers "Undo". The drop button adds any other amount, and tapping the rest of the card lists today's logs, where a wrong one can be deleted.
 4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
 ### Import and Export CSV
