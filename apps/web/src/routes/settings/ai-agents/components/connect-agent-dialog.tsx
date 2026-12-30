@@ -2,6 +2,7 @@ import { useState } from "react"
 import { cn } from "@/lib/utils"
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogFooter,
@@ -46,69 +47,71 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
         <DialogHeader>
           <DialogTitle>{t("settings.connect.title")}</DialogTitle>
         </DialogHeader>
-        <SegmentedControl
-          aria-label={t("settings.connect.client")}
-          onValueChange={(value) => {
-            setClient(value as Client)
-            reset()
-          }}
-          value={client}
-        >
-          {CLIENTS.map((option) => (
-            <SegmentedControlItem key={option.value} value={option.value}>
-              {option.label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        <DialogBody className="grid gap-4">
+          <SegmentedControl
+            aria-label={t("settings.connect.client")}
+            onValueChange={(value) => {
+              setClient(value as Client)
+              reset()
+            }}
+            value={client}
+          >
+            {CLIENTS.map((option) => (
+              <SegmentedControlItem key={option.value} value={option.value}>
+                {option.label}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
 
-        {client === "claude-ai" ? (
-          <>
-            <ol className="grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground">
-              <li>{t("settings.connect.claudeAi.step1")}</li>
-              <li>
-                {t("settings.connect.claudeAi.step2")}{" "}
-                <code className={codeClass}>{mcpUrl}</code>.
-              </li>
-              <li>
-                {t("settings.connect.claudeAi.step3Before")}{" "}
-                <code className={codeClass}>
-                  Authorization: Bearer &lt;token&gt;
-                </code>{" "}
-                {t("settings.connect.claudeAi.step3After")}
-              </li>
-            </ol>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.connect.claudeAi.team")}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.connect.claudeCode.intro")}
-            </p>
-            <div className="flex items-start gap-2">
-              <pre
-                className={cn(
-                  codeClass,
-                  "min-w-0 flex-1 rounded-md bg-muted px-3 py-3 whitespace-pre-wrap",
-                )}
-              >
-                {command}
-              </pre>
-              <CopyButton
-                copied={isJustCopied}
-                label={t("settings.connect.copyCommand")}
-                onCopy={() => copy(command)}
+          {client === "claude-ai" ? (
+            <>
+              <ol className="grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground">
+                <li>{t("settings.connect.claudeAi.step1")}</li>
+                <li>
+                  {t("settings.connect.claudeAi.step2")}{" "}
+                  <code className={codeClass}>{mcpUrl}</code>.
+                </li>
+                <li>
+                  {t("settings.connect.claudeAi.step3Before")}{" "}
+                  <code className={codeClass}>
+                    Authorization: Bearer &lt;token&gt;
+                  </code>{" "}
+                  {t("settings.connect.claudeAi.step3After")}
+                </li>
+              </ol>
+              <p className="text-xs text-muted-foreground">
+                {t("settings.connect.claudeAi.team")}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                {t("settings.connect.claudeCode.intro")}
+              </p>
+              <div className="flex items-start gap-2">
+                <pre
+                  className={cn(
+                    codeClass,
+                    "min-w-0 flex-1 rounded-md bg-muted px-3 py-3 whitespace-pre-wrap",
+                  )}
+                >
+                  {command}
+                </pre>
+                <CopyButton
+                  copied={isJustCopied}
+                  label={t("settings.connect.copyCommand")}
+                  onCopy={() => copy(command)}
+                />
+              </div>
+              <CopyStatus
+                copiedText={t("settings.connect.commandCopied")}
+                failedText={t("settings.connect.commandCopyFailed")}
+                isFading={isFading}
+                status={copyStatus}
               />
-            </div>
-            <CopyStatus
-              copiedText={t("settings.connect.commandCopied")}
-              failedText={t("settings.connect.commandCopyFailed")}
-              isFading={isFading}
-              status={copyStatus}
-            />
-          </>
-        )}
+            </>
+          )}
+        </DialogBody>
 
         <DialogFooter>
           <DialogClose asChild>

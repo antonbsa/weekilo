@@ -10,11 +10,15 @@ export const modalOverlayClass =
 export const sheetOverlayClass = cn(modalOverlayClass, "duration-200")
 export const modalTitleClass = "text-xl font-semibold text-foreground"
 export const modalDescriptionClass = "text-sm text-muted-foreground"
-/** Actions stack full width with the safe one first; a caller only supplies the buttons in that order. */
-export const modalFooterClass = "flex flex-col gap-2 pt-2 [&>*]:w-full"
+/** Actions stack full width with the safe one first, or sit in a row on the right on wide screens; a caller only supplies the buttons in that order. */
+export const modalFooterClass =
+  "flex flex-col gap-2 pt-2 wide:flex-row wide:justify-end [&>*]:w-full wide:[&>*]:w-auto"
+/** On wide screens, scrolls what is between the title and the actions; the padding keeps focus rings from being clipped. */
+export const modalBodyClass =
+  "wide:-mx-6 wide:-my-1 wide:min-h-0 wide:overflow-y-auto wide:px-6 wide:py-1"
 export const modalHeaderClass = "flex flex-col gap-2"
 export const dialogContentClass =
-  "fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-5/6 max-w-dialog -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+  "fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-5/6 max-w-dialog -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground duration-100 outline-none wide:flex wide:max-w-dialog-wide wide:flex-col data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
 
 function Dialog({
   ...props
@@ -34,6 +38,7 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
+/** A dialog for reading, the wider of the two widths on wide screens. */
 function DialogContent({
   className,
   ...props
@@ -45,7 +50,11 @@ function DialogContent({
         data-slot="dialog-overlay"
       />
       <DialogPrimitive.Content
-        className={cn(dialogContentClass, className)}
+        className={cn(
+          dialogContentClass,
+          "wide:max-w-dialog-reading",
+          className,
+        )}
         data-slot="dialog-content"
         {...props}
       />
@@ -58,6 +67,16 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       className={cn(modalHeaderClass, className)}
       data-slot="dialog-header"
+      {...props}
+    />
+  )
+}
+
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(modalBodyClass, className)}
+      data-slot="dialog-body"
       {...props}
     />
   )
@@ -101,6 +120,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

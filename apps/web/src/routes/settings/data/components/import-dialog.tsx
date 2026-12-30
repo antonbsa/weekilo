@@ -60,7 +60,8 @@ export function ImportDialog({
         </DialogHeader>
 
         {children !== null && (
-          <div className="-mr-6 grid min-h-0 flex-1 gap-3 overflow-y-auto pr-6">
+          // The rows clip their content, so without `auto-rows-max` a short dialog would squash them instead of scrolling.
+          <div className="-mr-6 grid min-h-0 flex-1 gap-3 overflow-y-auto pr-6 wide:auto-rows-max">
             {children}
           </div>
         )}
@@ -139,7 +140,10 @@ export function ImportDetailRow({
           />
         </button>
       </SheetTrigger>
-      <SheetContent aria-describedby={undefined} className="flex flex-col">
+      <SheetContent
+        aria-describedby={undefined}
+        className="flex flex-col wide:max-w-dialog-reading"
+      >
         <SheetHeader>
           <SheetTitle>{detail.title}</SheetTitle>
           {detail.subtitle && (

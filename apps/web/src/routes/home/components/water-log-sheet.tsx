@@ -7,6 +7,7 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { IconButton } from "@/components/ui/icon-button"
 import {
   Sheet,
+  SheetBody,
   SheetClose,
   SheetContent,
   SheetFooter,
@@ -62,44 +63,46 @@ export function WaterLogSheet({ logs, totalMl, trigger }: WaterLogSheetProps) {
             {t("water.logsEmpty")}
           </p>
         ) : (
-          <ul
-            aria-label={t("water.logsTitle")}
-            className="divide-y divide-border"
-          >
-            {logs.map((log) => {
-              const { ml, name, time } = describe(log)
+          <SheetBody>
+            <ul
+              aria-label={t("water.logsTitle")}
+              className="divide-y divide-border"
+            >
+              {logs.map((log) => {
+                const { ml, name, time } = describe(log)
 
-              return (
-                <li
-                  className="flex min-h-control items-center gap-1 py-1"
-                  key={log.id}
-                >
-                  <span className="grid min-w-0 flex-1 pr-2">
-                    <span className="truncate text-base font-medium">
-                      {name}
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {time}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-base tabular-nums">
-                    {ml} ml
-                  </span>
-                  {/* The negative margin lines the icon up with the sheet's inset. */}
-                  <IconButton
-                    aria-label={t("water.deleteLog", { ml, name, time })}
-                    className="-mr-3"
-                    onClick={() => {
-                      setSelected(log)
-                      setIsConfirming(true)
-                    }}
+                return (
+                  <li
+                    className="flex min-h-control items-center gap-1 py-1"
+                    key={log.id}
                   >
-                    <Trash aria-hidden="true" />
-                  </IconButton>
-                </li>
-              )
-            })}
-          </ul>
+                    <span className="grid min-w-0 flex-1 pr-2">
+                      <span className="truncate text-base font-medium">
+                        {name}
+                      </span>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {time}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-base tabular-nums">
+                      {ml} ml
+                    </span>
+                    {/* The negative margin lines the icon up with the sheet's inset. */}
+                    <IconButton
+                      aria-label={t("water.deleteLog", { ml, name, time })}
+                      className="-mr-3"
+                      onClick={() => {
+                        setSelected(log)
+                        setIsConfirming(true)
+                      }}
+                    >
+                      <Trash aria-hidden="true" />
+                    </IconButton>
+                  </li>
+                )
+              })}
+            </ul>
+          </SheetBody>
         )}
         <SheetFooter>
           <SheetClose asChild>

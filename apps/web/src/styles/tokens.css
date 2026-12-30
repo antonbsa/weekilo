@@ -77,6 +77,13 @@
   container-type: size;
 }
 
+/* The wide layout in CSS, at the same limit as useIsWideScreen; Tailwind's `lg` is in rem and moves with the browser's font size. */
+@custom-variant wide {
+  @media (min-width: 1024px) {
+    @slot;
+  }
+}
+
 /* The least height that fits the stacked Home water card with its pace on two lines. */
 @custom-variant tall {
   @container (min-height: 228px) {
@@ -326,8 +333,10 @@
   --spacing-icon: 20px;
   --container-switch: 56px;
   --container-dialog: 340px;
-  /* Dialogs whose content is reading text (steps, commands). */
+  /* Dialogs on wide screens, and on narrow ones those whose content is reading text (steps, commands). */
   --container-dialog-wide: 420px;
+  /* Reading dialogs on wide screens. */
+  --container-dialog-reading: 560px;
   --container-sheet: 430px;
   --container-form: 520px;
   /* Wide screens: the widest a screen gets beside the sidebar. */

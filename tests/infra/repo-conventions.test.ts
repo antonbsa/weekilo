@@ -167,7 +167,7 @@ describe("web route layout", () => {
 
   it("keeps form fields out of plain dialogs, which jump with the iPhone keyboard (use FormSheet, ADR 0065)", () => {
     const field =
-      /<(form|input|Input|MlField|NumberField|MaskedNumberInput|Textarea|TimePicker)\b/
+      /<(form|input|Input|MlField|NumberField|MaskedNumberInput|Textarea|TimePicker|UnitInput)\b/
     const offenders = filesUnder(webSrc).filter((file) => {
       if (!file.includes("/routes/") || !file.endsWith(".tsx")) {
         return false

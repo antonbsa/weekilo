@@ -3,6 +3,7 @@ import { Dialog as SheetPrimitive, Popover as PopoverPrimitive } from "radix-ui"
 
 import {
   dialogContentClass,
+  modalBodyClass,
   modalDescriptionClass,
   modalFooterClass,
   modalHeaderClass,
@@ -131,6 +132,16 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(modalBodyClass, className)}
+      data-slot="sheet-body"
+      {...props}
+    />
+  )
+}
+
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -184,6 +195,7 @@ function SheetDescription({
 
 export {
   Sheet,
+  SheetBody,
   SheetClose,
   SheetContent,
   SheetDescription,
