@@ -104,8 +104,9 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 ### Connect an AI Agent
 
 - A chat app such as Claude.ai, Claude Code or ChatGPT is given only the MCP address: it opens Weekilo, where the user signs in if needed and sees who is asking and where the access goes, then allows or refuses it. Allowing connects the app; refusing sends the user back to it with no access.
-- Under Settings > AI agents the user creates a named personal API token, shown once and copied to the clipboard.
-- An agent or script that presents the token reads the user's measurements, goals and daily water totals, read-only, through the collector endpoints or the MCP server; "How to connect" gives the steps for a Claude.ai connector and for Claude Code.
+- Settings > AI agents has the address, "How to connect" with the sign-in steps for Claude.ai, Claude Code and ChatGPT, and the connected apps, each with its name and the date it was connected. The user revokes one after a confirmation; the others and the tokens keep working.
+- For a script, or a client that can't sign in, the user creates a named personal API token on the same screen, shown once and copied to the clipboard.
+- An agent or script that presents the token reads the user's measurements, goals and daily water totals, read-only, through the collector endpoints or the MCP server.
 - The user revokes a token after a confirmation.
 
 ## Behavior Rules
@@ -184,7 +185,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 ### Agent Access
 
-- A connected app can read and change the account's data, which the consent says; no tool changes anything yet. Its connection ends after 30 days without use, and when the account is deleted. It works only on the MCP server ([ADR 0085](decisions/0085-connect-mcp-clients-by-signing-in.md)).
+- A connected app can read and change the account's data, which the consent says; no tool changes anything yet. Its connection ends after 30 days without use, when the user revokes it in Settings, within about a minute, and when the account is deleted. An app connected twice is two connections, and connections don't count toward the limit of tokens. It works only on the MCP server ([ADR 0085](decisions/0085-connect-mcp-clients-by-signing-in.md)).
 - A user holds at most three tokens, each with a name unique among theirs. A token is shown once, and revoking it stops it at once.
 - A token reads measurements, goals and daily water totals and nothing else: the session cookie doesn't authorize the collector endpoint or the MCP server, a token authorizes no other route, and it never writes data ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - The public page `/import-format.md` describes the CSV format as instructions for an agent.
@@ -192,7 +193,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Interface
 
 - Interface text is English with pt-BR and es translations, chosen per account. It follows the system's light or dark theme unless the user picks one ([ADR 0034](decisions/0034-support-light-dark-and-system-themes.md)).
-- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Profile settings, including the Water switch, target and stop time, can be changed offline and sync later; turning Water on for the first time, container edits, the reminder switches, API tokens, CSV import and export, goal editing, sign-in and account deletion need a connection.
+- The app can be installed on a phone. It opens offline with the last-known data, and measurements can be logged, edited and deleted offline: they show as pending and sync when the app is open and online ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)). Water logs and Undo work offline too, and the water card counts pending logs in its total and pace ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)). Profile settings, including the Water switch, target and stop time, can be changed offline and sync later; turning Water on for the first time, container edits, the reminder switches, API tokens, connected apps, CSV import and export, goal editing, sign-in and account deletion need a connection.
 - Every screen has loading, empty and error states, and the interface avoids gamified fitness visuals and generic motivational copy.
 
 ## Non-Goals

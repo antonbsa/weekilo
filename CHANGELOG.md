@@ -7,6 +7,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 ### Added
 
 - Connect Claude.ai, Claude Code, ChatGPT or another MCP app by giving it only your Weekilo MCP address and signing in, with no token to copy. Weekilo first shows who is asking and where the access goes, and you allow or refuse it. A connection ends after 30 days without use, or when you delete your account; personal tokens keep working.
+- Settings > AI agents lists the apps you connected, with the date of each, and you can revoke any of them. "How to connect" now shows how to connect Claude.ai, Claude Code and ChatGPT by signing in; tokens are for scripts and for apps that can't sign in.
 - Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
 - Export JSON, under Settings > Import and export, downloads everything you recorded in one file: measurements, goals and water. Export CSV stays for spreadsheets.
 - See your active goal and your previous ones on the goal page, which opens from Settings or with a tap on Home's goal card, also offline. Each previous goal opens with its result, its weight chart and how its other targets ended.
