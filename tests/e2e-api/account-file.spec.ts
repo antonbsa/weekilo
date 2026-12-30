@@ -31,7 +31,7 @@ test("a file exported from one account restores into another", async ({
 
   const downloadPromise = page.waitForEvent("download")
 
-  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await page.getByRole("button", { name: "Baixar JSON" }).click()
 
   const path = await (await downloadPromise).path()
   const exported = JSON.parse(await readFile(path, "utf8"))

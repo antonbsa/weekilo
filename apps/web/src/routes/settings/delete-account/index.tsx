@@ -13,7 +13,7 @@ import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/components/back-link"
-import { ExportRow } from "@/routes/settings/components/export-row"
+import { ExportRows } from "@/routes/settings/components/export-rows"
 
 /** Settings subscreen that says what deleting the account removes, offers the JSON export and deletes it after a confirmation. */
 export function DeleteAccountScreen() {
@@ -48,8 +48,8 @@ export function DeleteAccountScreen() {
         {t("settings.deleteAccount.intro")}
       </p>
 
-      <Card className="mt-4">
-        <ExportRow
+      <Card className="mt-4 divide-y divide-border">
+        <ExportRows
           format="json"
           note={t("settings.deleteAccount.exportNote")}
         />

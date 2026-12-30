@@ -10,7 +10,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Settings > AI agents lists the apps you connected, with the date of each, and you can revoke any of them. "How to connect" now shows how to connect Claude.ai, Claude Code and ChatGPT by signing in; tokens are for scripts and for apps that can't sign in.
 - Plan your goal with a connected app and let it save it: it can adjust your current goal, start a new one, which keeps the previous one in your history, or end it. Weekilo's own rules for goals still apply, and personal tokens still only read.
 - Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
-- Export JSON, under Settings > Import and export, downloads everything you recorded in one file: measurements, goals and water. Export CSV stays for spreadsheets.
+- Download JSON, under Settings > Import and export, saves everything you recorded in one file: measurements, goals and water. The CSV stays for spreadsheets.
+- Export your CSV or JSON straight to another app: Export CSV and Export JSON open your device's share menu, so you can save the file to Google Drive or send it to another app. They appear where the browser can share that kind of file.
 - See your active goal and your previous ones on the goal page, which opens from Settings or with a tap on Home's goal card, also offline. Each previous goal opens with its result, its weight chart and how its other targets ended.
 - Delete a previous goal from its page, such as one set by mistake. Its line leaves Trends and your measurements stay.
 - Start a new goal from the goal page and the current one stays in your history, even with the same targets. The app asks before ending it.
@@ -21,7 +22,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Saving a change to your goal now only adjusts it, even when you move its start later; to begin again, start a new goal.
 - On a computer, History sets the days of each week apart on their own card, indented under the week's averages, so the two no longer read as the same kind of row.
 - After a goal's deadline, Home keeps showing how far each body fat, muscle and waist target is, with a progress bar and what's left to go.
-- Settings > Delete account now offers Export JSON instead of Export CSV, so the copy you keep has your goals and water too.
+- Settings > Import and export has separate Export and Import groups, with an icon on each action, and the instructions for an AI agent at the top. Saving the file to your device is now called Download CSV, which is what it does.
+- Settings > Delete account now offers the JSON file instead of the CSV, so the copy you keep has your goals and water too.
 - The button beside your default container on the water card now only adds another amount. To take water off, delete the log from today's list.
 - The message after you log water names the container, so a tap on the wrong one shows while you can still undo it.
 - With a mouse, scale options, dates, arrows, text buttons, fields, Settings and switch rows and calendar days now light up as you point at them.

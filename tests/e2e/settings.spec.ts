@@ -84,7 +84,7 @@ test("a row that opens something fills under the mouse, unless disabled", async 
 
   await page.goto("/settings/data")
 
-  const exportRow = page.getByRole("button", { name: "Export CSV" })
+  const exportRow = page.getByRole("button", { name: "Download CSV" })
 
   await expect(exportRow).toBeEnabled()
   await context.setOffline(true)
@@ -398,12 +398,12 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
 
   const downloadPromise = page.waitForEvent("download")
 
-  await page.getByRole("button", { name: "Exportar CSV" }).click()
+  await page.getByRole("button", { name: "Baixar CSV" }).click()
 
   expect((await downloadPromise).suggestedFilename()).toBe(
     "weekilo-measurements.csv",
   )
-  await expect(toast(page)).toHaveText("CSV exportado")
+  await expect(toast(page)).toHaveText("CSV baixado")
   await expect(toast(page)).toHaveText("", { timeout: 5000 })
 })
 
@@ -426,21 +426,186 @@ async function mockJsonExport(page: Page, until?: Promise<void>) {
   })
 }
 
-test("Export JSON downloads every kind of data in one file", async ({
-  page,
-}) => {
+test("Download JSON saves every kind of data in one file", async ({ page }) => {
   await mockApi(page)
   await mockJsonExport(page)
   await page.goto("/settings/data")
 
   const downloadPromise = page.waitForEvent("download")
 
-  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await page.getByRole("button", { name: "Baixar JSON" }).click()
 
   expect((await downloadPromise).suggestedFilename()).toBe(
     "weekilo-export.json",
   )
-  await expect(toast(page)).toHaveText("JSON exportado")
+  await expect(toast(page)).toHaveText("JSON baixado")
+})
+
+type ShareWindow = Window & { shared: { name: string; type: string }[] }
+
+/** Chromium on Linux has no share sheet, so this one records the files, after throwing each of `errors` once. */
+async function mockShareSheet(
+  page: Page,
+  { errors = [], types }: { errors?: string[]; types: string[] },
+) {
+  await page.addInitScript(
+    ({ errors, types }) => {
+      const shared: ShareWindow["shared"] = []
+
+      Object.assign(window, { shared })
+      navigator.canShare = (data) =>
+        data?.files?.every((file) => types.includes(file.type)) ?? false
+      navigator.share = async (data) => {
+        const error = errors.shift()
+
+        if (error) {
+          throw new DOMException("", error)
+        }
+
+        shared.push(
+          ...(data?.files ?? []).map(({ name, type }) => ({ name, type })),
+        )
+      }
+    },
+    { errors, types },
+  )
+}
+
+const sharedFiles = (page: Page) =>
+  page.evaluate(() => (window as unknown as ShareWindow).shared)
+
+const JSON_FILE = { name: "weekilo-export.json", type: "application/json" }
+
+test("the export row hands the file to the device's share sheet", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockJsonExport(page)
+  await mockShareSheet(page, { types: ["text/csv", "application/json"] })
+  await page.goto("/settings/data")
+  await expect(page.getByRole("button", { name: "Exportar CSV" })).toBeVisible()
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+
+  await expect.poll(() => sharedFiles(page)).toEqual([JSON_FILE])
+  await expect(toast(page)).toHaveText("")
+})
+
+test("the exports and the imports are separate groups, under the agent instructions", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockShareSheet(page, { types: ["text/csv", "application/json"] })
+  await page.goto("/settings/data")
+
+  const buttons = (group: string) =>
+    page.getByRole("region", { exact: true, name: group }).getByRole("button")
+
+  for (const [group, names] of [
+    [
+      "Exportar",
+      ["Baixar CSV", "Exportar CSV", "Baixar JSON", "Exportar JSON"],
+    ],
+    ["Importar", ["Importar CSV", "Formato do CSV", "Importar JSON"]],
+  ] as const) {
+    await expect(buttons(group)).toHaveCount(names.length)
+
+    for (const [index, name] of names.entries()) {
+      await expect(buttons(group).nth(index)).toHaveAccessibleName(
+        new RegExp(`^${name}`),
+      )
+    }
+  }
+
+  await expect(page.getByText("O CSV leva só as medidas")).toBeVisible()
+
+  const copy = await page
+    .getByRole("button", { name: /^Copiar instruções/ })
+    .boundingBox()
+  const firstExport = await buttons("Exportar").first().boundingBox()
+
+  expect(copy && firstExport && copy.y < firstExport.y).toBe(true)
+})
+
+test("only the formats the browser can share get an export row", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockShareSheet(page, { types: ["text/csv"] })
+  await page.goto("/settings/data")
+
+  await expect(page.getByRole("button", { name: "Exportar CSV" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Baixar JSON" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Exportar JSON" })).toHaveCount(
+    0,
+  )
+})
+
+test("a file that took too long to load is shared with a second tap, without loading again", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockJsonExport(page)
+  await mockShareSheet(page, {
+    errors: ["NotAllowedError"],
+    types: ["application/json"],
+  })
+
+  let requests = 0
+
+  page.on("request", (request) => {
+    requests += request.url().endsWith("/api/export/json") ? 1 : 0
+  })
+  await page.goto("/settings/data")
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await expect(toast(page)).toContainText("O arquivo está pronto.")
+  await toast(page).getByRole("button", { name: "Exportar" }).click()
+
+  await expect.poll(() => sharedFiles(page)).toEqual([JSON_FILE])
+  expect(requests).toBe(1)
+})
+
+test("a share the browser keeps refusing says to download instead", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockJsonExport(page)
+  await mockShareSheet(page, {
+    errors: ["NotAllowedError", "NotAllowedError"],
+    types: ["application/json"],
+  })
+  await page.goto("/settings/data")
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await toast(page).getByRole("button", { name: "Exportar" }).click()
+
+  await expect(failure(page)).toContainText(
+    "Não foi possível exportar o arquivo.",
+  )
+})
+
+test("the account can't be deleted while its file loads to be shared", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await mockJsonExport(page, gate)
+  await mockShareSheet(page, { types: ["application/json"] })
+  await page.goto("/settings/delete-account")
+
+  const deleteButton = page.getByRole("button", { name: "Excluir conta" })
+
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await expect(deleteButton).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Exportar JSON" }),
+  ).toBeDisabled()
+  release()
+  await expect(deleteButton).toBeEnabled()
+  await expect.poll(() => sharedFiles(page)).toEqual([JSON_FILE])
 })
 
 test("a failed JSON export says so", async ({ page }) => {
@@ -449,44 +614,120 @@ test("a failed JSON export says so", async ({ page }) => {
     route.fulfill({ status: 503 }),
   )
   await page.goto("/settings/data")
-  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await page.getByRole("button", { name: "Baixar JSON" }).click()
 
   await expect(failure(page)).toContainText("Não foi possível exportar o JSON.")
 })
 
-test("export shows progress text without moving the row", async ({ page }) => {
-  await mockApi(page)
+/** The place and text of every row on the screen, which a running action must leave alone. */
+const rowsLayout = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("region")
+    .getByRole("button")
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const { height, width, x, y } = row.getBoundingClientRect()
+        const texts: unknown[] = []
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
 
-  let release: () => void = () => {}
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
+        while (walker.nextNode()) {
+          const range = document.createRange()
+
+          range.selectNodeContents(walker.currentNode)
+
+          const box = range.getBoundingClientRect()
+
+          texts.push([walker.currentNode.textContent, box.x, box.y, box.width])
+        }
+
+        return { height, texts, width, x, y }
+      }),
+    )
+
+for (const [name, url] of [
+  ["Baixar CSV", "**/api/export/csv"],
+  ["Exportar CSV", "**/api/export/csv"],
+  ["Importar CSV", "**/api/import/csv/preview"],
+  ["Importar JSON", "**/api/import/json/preview"],
+] as const) {
+  test(`${name} shows a spinner after its label and blocks every action, moving nothing`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await mockShareSheet(page, { types: ["text/csv", "application/json"] })
+
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    await page.route(url, async (route) => {
+      await gate
+      await route.abort()
+    })
+    await page.goto("/settings/data")
+
+    const row = page.getByRole("button", { name })
+    const spinner = row.locator('[data-slot="spinner"]')
+
+    await expect(row).toBeVisible()
+    // Scroll first: the click would otherwise scroll the row into view and move it.
+    await row.scrollIntoViewIfNeeded()
+
+    const before = await rowsLayout(page)
+
+    if (name.startsWith("Importar")) {
+      const type = name === "Importar CSV" ? "csv" : "json"
+
+      await page
+        .locator(`input[type="file"][accept*="${type}"]`)
+        .setInputFiles({
+          buffer: Buffer.from("{}"),
+          mimeType: type === "csv" ? "text/csv" : "application/json",
+          name: `file.${type}`,
+        })
+    } else {
+      await row.click()
+      await page.mouse.move(0, 0)
+    }
+
+    await expect(spinner).toBeVisible()
+
+    for (const action of [
+      "Baixar CSV",
+      "Exportar CSV",
+      "Baixar JSON",
+      "Exportar JSON",
+      "Importar CSV",
+      "Importar JSON",
+    ]) {
+      await expect(page.getByRole("button", { name: action })).toBeDisabled()
+    }
+
+    await animationsEnd(row)
+    expect(await rowsLayout(page)).toEqual(before)
+
+    const textRight = await row
+      .getByText(name, { exact: true })
+      .evaluate((label) => {
+        const range = document.createRange()
+
+        range.selectNode(label.firstChild!)
+
+        return range.getBoundingClientRect().right
+      })
+    const spinnerBox = (await spinner.boundingBox())!
+
+    // From the center, since the box grows and shrinks as the 16px icon turns.
+    expect(spinnerBox.x + spinnerBox.width / 2 - textRight).toBeCloseTo(16, 0)
+    release()
+    await expect(failure(page)).toBeVisible()
+    await expect(spinner).toHaveCount(0)
+    await expect(row).toBeEnabled()
+    expect(await rowsLayout(page)).toEqual(before)
   })
-
-  await page.route("**/api/export/csv", async (route) => {
-    await gate
-    await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
-  })
-  await page.goto("/settings/data")
-
-  const button = page.getByRole("button", { name: "Exportar CSV" })
-
-  // Scroll first: the click would otherwise scroll the row into view and move it.
-  await button.scrollIntoViewIfNeeded()
-
-  const before = await button.boundingBox()
-
-  await button.click()
-
-  const loading = page.getByRole("button", { name: "Exportando" })
-  const spinner = loading.locator('[data-slot="spinner"]')
-
-  await expect(loading).toBeDisabled()
-  await expect(spinner).toBeVisible()
-  await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect(await loading.boundingBox()).toEqual(before)
-  release()
-  await expect(toast(page)).toHaveText("CSV exportado")
-})
+}
 
 test("an export failure stays until dismissed with the full text", async ({
   page,
@@ -506,7 +747,7 @@ test("an export failure stays until dismissed with the full text", async ({
     ),
   )
   await page.goto("/settings/data")
-  await page.getByRole("button", { name: "Exportar CSV" }).click()
+  await page.getByRole("button", { name: "Baixar CSV" }).click()
 
   await expect(failure(page)).toContainText("Erro interno inesperado.")
   await expect(failure(page)).toContainText("Tente novamente em instantes.")
@@ -924,8 +1165,8 @@ async function openDeleteAccountDialog(page: Page) {
     page.getByRole("heading", { name: "Excluir conta" }),
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: /^Exportar JSON/ }),
-  ).toContainText("exporte tudo em JSON antes")
+    page.getByRole("button", { name: /^Baixar JSON/ }),
+  ).toContainText("baixe tudo em JSON antes")
   await page.getByRole("button", { name: "Excluir conta" }).click()
 
   return page.getByRole("alertdialog", { name: "Excluir sua conta?" })
@@ -992,15 +1233,17 @@ test("the delete account screen exports the JSON in place and holds the deletion
   const downloadPromise = page.waitForEvent("download")
 
   await expect(deleteButton).toBeEnabled()
-  await page.getByRole("button", { name: /^Exportar JSON/ }).click()
-  await expect(page.getByRole("button", { name: /^Exportando/ })).toBeDisabled()
+  await page.getByRole("button", { name: /^Baixar JSON/ }).click()
+  await expect(
+    page.getByRole("button", { name: /^Baixar JSON/ }),
+  ).toBeDisabled()
   await expect(deleteButton).toBeDisabled()
   release()
 
   expect((await downloadPromise).suggestedFilename()).toBe(
     "weekilo-export.json",
   )
-  await expect(toast(page)).toHaveText("JSON exportado")
+  await expect(toast(page)).toHaveText("JSON baixado")
   await expect(deleteButton).toBeEnabled()
   await expect(page).toHaveURL("/settings/delete-account")
 })
@@ -1018,10 +1261,12 @@ test("an export finishes after leaving its screen, and stays busy on the way bac
   await mockJsonExport(page, gate)
   await page.goto("/settings")
   await page.getByRole("link", { name: "Excluir conta" }).click()
-  await page.getByRole("button", { name: /^Exportar JSON/ }).click()
+  await page.getByRole("button", { name: /^Baixar JSON/ }).click()
   await page.getByRole("link", { name: "Voltar" }).click()
   await page.getByRole("link", { name: "Excluir conta" }).click()
-  await expect(page.getByRole("button", { name: /^Exportando/ })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: /^Baixar JSON/ }),
+  ).toBeDisabled()
   await page.getByRole("link", { name: "Voltar" }).click()
   await expect(page).toHaveURL("/settings")
 
@@ -1031,7 +1276,7 @@ test("an export finishes after leaving its screen, and stays busy on the way bac
   expect((await downloadPromise).suggestedFilename()).toBe(
     "weekilo-export.json",
   )
-  await expect(toast(page)).toHaveText("JSON exportado")
+  await expect(toast(page)).toHaveText("JSON baixado")
 })
 
 test("the account can't be deleted offline", async ({ context, page }) => {
@@ -1093,8 +1338,8 @@ test("every Settings row and copy button is at least 44px tall", async ({
     [
       "/settings/data",
       [
-        "Exportar CSV",
-        "Exportar JSON",
+        "Baixar CSV",
+        "Baixar JSON",
         "Importar CSV",
         "Importar JSON",
         "Formato do CSV",
@@ -1187,7 +1432,7 @@ test("a toast sits above the tab bar without shifting the layout", async ({
   )
   await page.goto("/settings/data")
 
-  const exportButton = page.getByRole("button", { name: "Exportar CSV" })
+  const exportButton = page.getByRole("button", { name: "Baixar CSV" })
 
   // Scroll first: the click would otherwise scroll the page and move the title.
   await exportButton.scrollIntoViewIfNeeded()
