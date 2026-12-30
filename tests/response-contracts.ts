@@ -1,6 +1,10 @@
 import * as z from "zod"
 
-import { AccountFile } from "../contracts/account-file"
+import {
+  AccountFile,
+  JsonImportPreview,
+  JsonImportResult,
+} from "../contracts/account-file"
 import {
   ApiTokenListResponse,
   CreateApiTokenResponse,
@@ -68,6 +72,8 @@ export const RESPONSE_CONTRACTS = {
   "GET /api/export/json": { 200: AccountFile },
   "POST /api/import/csv/preview": { 200: CsvImportPreview },
   "POST /api/import/csv": { 200: CsvImportResult },
+  "POST /api/import/json/preview": { 200: JsonImportPreview },
+  "POST /api/import/json": { 200: JsonImportResult },
   "PATCH /api/me": { 200: SessionResponse },
   "DELETE /api/me": { 200: OkResponse },
   "GET /api/push/vapid-public-key": { 200: VapidPublicKeyResponse },

@@ -85,3 +85,40 @@ export const AccountFile = z.strictObject({
   waterLogs: z.array(AccountFileWaterLog),
 })
 export type AccountFile = z.infer<typeof AccountFile>
+
+/** Response of `POST /api/import/json/preview`: what the import would do, with nothing written. */
+export const JsonImportPreview = z.strictObject({
+  exportedAt: z.string(),
+  measurements: z.strictObject({
+    created: z.number(),
+    /** The file's dates that already have a measurement, ascending. */
+    replacedDates: z.array(z.string()),
+  }),
+  goals: z.strictObject({
+    created: z.number(),
+    /** The file's goals that overlap one in the account. */
+    ignored: z.array(
+      Goal.pick({
+        type: true,
+        targetWeightKg: true,
+        startDate: true,
+        endDate: true,
+      }),
+    ),
+  }),
+  waterLogs: z.strictObject({
+    created: z.number(),
+    alreadyStored: z.number(),
+    /** The dates whose new logs are ignored because the total would fall below 0, ascending. */
+    refusedDates: z.array(z.string()),
+  }),
+})
+export type JsonImportPreview = z.infer<typeof JsonImportPreview>
+
+/** Response of `POST /api/import/json`: how many of each were written, replaced days included. */
+export const JsonImportResult = z.strictObject({
+  measurements: z.number(),
+  goals: z.number(),
+  waterLogs: z.number(),
+})
+export type JsonImportResult = z.infer<typeof JsonImportResult>

@@ -76,6 +76,10 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                                                       | `first`, `second`               |
 | `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                                                          |                                 |
 | `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                                                 | `count`                         |
+| `ACCOUNT_FILE_UNREADABLE`              | 400    | The JSON import's body isn't JSON, or has no format `version`.                                           |                                 |
+| `ACCOUNT_FILE_VERSION_UNSUPPORTED`     | 400    | The file has a format version the API does not read.                                                     | `version`                       |
+| `ACCOUNT_FILE_INVALID`                 | 400    | A missing, unknown or invalid value, a repeated day or a repeated water log.                             | `path`                          |
+| `ACCOUNT_FILE_GOALS_OVERLAP`           | 400    | Two goals of the file overlap, two active ones included.                                                 | `date`                          |
 | `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                                               |                                 |
 | `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                                             |                                 |
 | `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                                                           | `min`, `max`                    |
@@ -133,6 +137,8 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `GET /api/export/json`                  | session |                                                            | [`AccountFile`](../../contracts/account-file.ts)                   |
 | `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
 | `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
+| `POST /api/import/json/preview`         | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportPreview`](../../contracts/account-file.ts)             |
+| `POST /api/import/json`                 | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportResult`](../../contracts/account-file.ts)              |
 | `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
 | `DELETE /api/me`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
@@ -417,6 +423,32 @@ Validates the file and reports what the import would do, without writing.
 ### POST /api/import/csv
 
 Re-validates the file and writes every valid row in one D1 `batch()`, all or nothing. New dates are created; existing dates replace only the fields whose column is in the file. `created_at` is kept on update and `updated_at` is the import time, unless the file has those columns. The optional `skipInvalid=true` form field skips invalid rows; without it, a file with invalid rows answers 400 and writes nothing, like a file-level error.
+
+## JSON Import
+
+Restores a [JSON export](#json-export) into the same account or another one ([ADR 0083](../decisions/0083-export-and-import-the-account-data-as-json.md)). Like the CSV import it is two steps over the same file, and the second call never trusts the first. The request body is the file itself, as `application/json`.
+
+### Conflict Rules
+
+- **Measurements.** A day in the file replaces the account's whole day, its `createdAt` and `updatedAt` included, and an empty field clears the stored one. The day keeps its id.
+- **Goals.** A goal that shares a day with one in the account is ignored; an active goal has no end, so it covers every day from its start. The others are added with new ids and their own start references.
+- **Water logs.** A log whose id the account already has is ignored. When the new logs of a date would take its total below 0, none of them is added.
+
+### Refused Files
+
+The app writes the file, so anything it wouldn't write refuses the whole file with a 400 and writes nothing. `ACCOUNT_FILE_INVALID` names the first problem in `path`, such as `measurements[3].weightKg`. Values follow the limits in [measurements](measurements.md#fields) and the goal rules, except that a past `deadline` and an old `loggedAt` are valid.
+
+### POST /api/import/json/preview
+
+Reports what the import would do, without writing.
+
+- `measurements.replacedDates` lists the file's dates that already have a measurement, ascending, and `created` counts the others.
+- `goals.ignored` has the period and target of each ignored goal.
+- `waterLogs.alreadyStored` counts the logs the account already has, and `refusedDates` lists the dates kept as they are because of their total.
+
+### POST /api/import/json
+
+Writes the file in one D1 `batch()`, all or nothing, and answers how many measurements, goals and water logs were written, replaced days included.
 
 ## Personal API Tokens
 

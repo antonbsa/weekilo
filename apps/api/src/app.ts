@@ -3,7 +3,10 @@ import { csrf } from "hono/csrf"
 import { HTTPException } from "hono/http-exception"
 
 import { AppError, InternalServerError, NotFoundError } from "@errors"
-import { jsonExportRoutes } from "./features/account-file/routes"
+import {
+  jsonExportRoutes,
+  jsonImportRoutes,
+} from "./features/account-file/routes"
 import { apiTokenRoutes } from "./features/api-tokens/routes"
 import { authRoutes } from "./features/auth/routes"
 import { clientErrorRoutes } from "./features/client-errors/routes"
@@ -88,7 +91,7 @@ for (const [prefix, ...routes] of [
   ["/history", historyRoutes],
   ["/trends", trendsRoutes],
   ["/export", csvExportRoutes, jsonExportRoutes],
-  ["/import", csvImportRoutes],
+  ["/import", csvImportRoutes, jsonImportRoutes],
   ["/me", meRoutes],
   ["/push", pushRoutes],
   ["/push-subscriptions", pushSubscriptionRoutes],

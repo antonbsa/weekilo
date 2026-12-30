@@ -276,6 +276,109 @@ describe("per-user data", () => {
     ])
   })
 
+  it("imports a JSON file by the caller's own data only", async () => {
+    const { ana, bia, insertJointPain, request } = setup()
+    const send = (cookie: string, path: string, body: unknown) =>
+      request(cookie, path, {
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+    const exportOf = async (cookie: string) =>
+      readBody(
+        await request(cookie, "/api/export/json"),
+        "GET /api/export/json",
+        200,
+      )
+    const goal = {
+      type: "lose",
+      targetWeightKg: 55,
+      toleranceKg: null,
+      deadline: null,
+      weeklyRateKg: null,
+      targetBodyFatPercentage: null,
+      targetMusclePercentage: null,
+      targetWaistCm: null,
+      startWeightKg: 60,
+      startBodyFatPercentage: null,
+      startMusclePercentage: null,
+      startWaistCm: null,
+      startDate: "2026-06-08",
+      endDate: null,
+    }
+    const log = (id: string, amountMl: number) => ({
+      id,
+      amountMl,
+      loggedAt: "2026-06-08T12:00:00.000Z",
+      date: "2026-06-08",
+      containerName: null,
+    })
+
+    insertJointPain("bia-08", "neck", 3)
+
+    const biaFile = await exportOf(bia)
+
+    expect(
+      (
+        await send(bia, "/api/import/json", {
+          ...biaFile,
+          goals: [goal],
+          waterLogs: [log("shared-id", 1000)],
+        })
+      ).status,
+    ).toBe(200)
+
+    const biaBefore = await exportOf(bia)
+    const [anaDay] = (await exportOf(ana)).measurements
+    const file = {
+      ...biaFile,
+      measurements: [
+        { ...anaDay, jointPain: { hipLeft: 1 } },
+        { ...anaDay, date: "2026-06-09" },
+      ],
+      goals: [goal],
+      waterLogs: [log("shared-id", 200)],
+    }
+
+    // Neither Bia's goal, nor her log with the same id, nor her days count for Ana.
+    expect(
+      await readBody(
+        await send(ana, "/api/import/json/preview", file),
+        "POST /api/import/json/preview",
+        200,
+      ),
+    ).toMatchObject({
+      measurements: { created: 1, replacedDates: ["2026-06-08"] },
+      goals: { created: 1, ignored: [] },
+      waterLogs: { created: 1, alreadyStored: 0 },
+    })
+    expect(
+      await readBody(
+        await send(ana, "/api/import/json", file),
+        "POST /api/import/json",
+        200,
+      ),
+    ).toEqual({ measurements: 2, goals: 1, waterLogs: 1 })
+    // Bia's 1,000 ml of that day can't cover a removal from Ana's 200 ml.
+    expect(
+      await readBody(
+        await send(ana, "/api/import/json", {
+          ...file,
+          waterLogs: [log("removal", -900)],
+        }),
+        "POST /api/import/json",
+        200,
+      ),
+    ).toMatchObject({ waterLogs: 0 })
+
+    expect(await exportOf(ana)).toMatchObject({
+      goals: file.goals,
+      measurements: file.measurements,
+      waterLogs: file.waterLogs,
+    })
+    expect(await exportOf(bia)).toEqual(biaBefore)
+  })
+
   it("lists and revokes only the caller's API tokens", async () => {
     const { ana, bia, request, sqlite } = setup()
     const create = async (cookie: string, name: string) =>

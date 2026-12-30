@@ -1,3 +1,4 @@
+import { AccountDataRepository } from "../db/repositories/account-data"
 import { ApiTokenRepository } from "../db/repositories/api-tokens"
 import { GoalRepository } from "../db/repositories/goals"
 import { MeasurementRepository } from "../db/repositories/measurements"
@@ -8,6 +9,7 @@ import { WaterLogRepository } from "../db/repositories/water-logs"
 
 /** The repositories one authenticated request uses; all but `users` and `pushSubscriptions` are scoped to its user. */
 export type RequestRepositories = {
+  accountData: AccountDataRepository
   measurements: MeasurementRepository
   goals: GoalRepository
   apiTokens: ApiTokenRepository
@@ -22,6 +24,7 @@ export function createRequestRepositories(
   userId: string,
 ): RequestRepositories {
   return {
+    accountData: new AccountDataRepository(db, userId),
     measurements: new MeasurementRepository(db, userId),
     goals: new GoalRepository(db, userId),
     apiTokens: new ApiTokenRepository(db, userId),
