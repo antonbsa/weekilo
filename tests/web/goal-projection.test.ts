@@ -10,7 +10,6 @@ import {
   BAND_BOTTOM_ID,
   BAND_TOP_ID,
   DRAFT_GOAL_ID,
-  draftOfGoal,
   getGoalProjection,
   getPastProjection,
   TODAY_KEY,
@@ -367,23 +366,5 @@ describe("getPastProjection", () => {
 
     expect(short.points).toEqual([])
     expect(short.weeks).toHaveLength(1)
-  })
-})
-
-describe("draftOfGoal", () => {
-  it("draws a stored goal as the form does", () => {
-    const stored = getGoalDraft({
-      saved: null,
-      startWeightKg: 80,
-      state: form(),
-      units: METRIC_UNITS,
-    }).goal!
-
-    expect(draftOfGoal(stored)).toEqual({
-      goal: stored,
-      startDate: TODAY,
-      startWeightKg: 80,
-      type: "lose",
-    })
   })
 })

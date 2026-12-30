@@ -85,6 +85,64 @@ for (const path of ["/goal", `/goal/past-${LAST}`]) {
   })
 }
 
+test("the line over the chart says the way to the target, and how a past goal ended", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 })
+  await mockGoalApi(page, {
+    ...GOALS,
+    history: [
+      { ...HISTORY[0], id: "short", targetWeightKg: 72 },
+      { ...HISTORY[1], id: "reached", targetWeightKg: 75 },
+    ],
+    points: [
+      trendPoint("2025-01-28", 74),
+      trendPoint("2025-02-28", 74),
+      trendPoint("2026-06-12", 79),
+    ],
+  })
+
+  const card = page
+    .getByRole("group")
+    .filter({ has: page.getByTestId("goal-chart") })
+
+  await page.goto("/goal")
+  await expect(card).toContainText("80.0 kg")
+  await expect(card).toContainText("7.0 kg to go")
+  await expect(card).toContainText("79.0 kg")
+  await expect(card).toContainText("72.0 kg")
+
+  await page.goto("/goal/short")
+  await expect(card).toContainText("On 01/0180.0 kg")
+  await expect(card).toContainText("On 01/2874.0 kg")
+  await expect(card).toContainText("Target72.0 kg")
+  await expect(card.getByTestId(/^way-/)).toHaveCount(2)
+
+  await page.goto("/goal/reached")
+  await expect(card).toContainText("Target75.0 kg")
+  await expect(card.getByTestId(/^way-/)).toHaveCount(1)
+})
+
+test("offline, the goals still open and nothing can change them", async ({
+  context,
+  page,
+}) => {
+  await mockGoalApi(page, GOALS)
+  await page.goto("/goal")
+  await expect(page.getByRole("button", { name: "Adjust" })).toBeEnabled()
+
+  await context.setOffline(true)
+
+  for (const name of ["Adjust", "New goal", "End goal"]) {
+    await expect(page.getByRole("button", { name })).toBeDisabled()
+  }
+
+  await page.locator("[data-slot=previous-goal]").first().click()
+  await expect(page).toHaveURL(`/goal/past-${LAST}`)
+  await expect(page.getByTestId("goal-chart")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Delete goal" })).toBeDisabled()
+})
+
 test("the chart stays in view while the previous goals scroll", async ({
   page,
 }) => {
