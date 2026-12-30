@@ -63,7 +63,7 @@
   "settings.deleteAccount.label": "Excluir conta",
   "settings.deleteAccount.confirming": "Excluindo conta",
   "settings.deleteAccount.intro": "Isso exclui sua conta e tudo o que há nela: medidas, metas, água, tokens de API e os lembretes em todos os aparelhos. Não dá para desfazer.",
-  "settings.deleteAccount.exportNote": "Para guardar suas medidas, exporte-as em CSV antes.",
+  "settings.deleteAccount.exportNote": "Para guardar suas medidas, metas e água, exporte tudo em JSON antes.",
   "settings.deleteAccount.title": "Excluir sua conta?",
   "settings.deleteAccount.description": "Sua conta e todos os dados dela serão excluídos agora. Não dá para desfazer.",
   "settings.deleteAccount.done": "Conta excluída",

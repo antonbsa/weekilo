@@ -63,7 +63,7 @@
   "settings.deleteAccount.label": "Delete account",
   "settings.deleteAccount.confirming": "Deleting account",
   "settings.deleteAccount.intro": "This deletes your account and everything in it: measurements, goals, water, API tokens and the reminders on every device. It can't be undone.",
-  "settings.deleteAccount.exportNote": "To keep your measurements, export them as CSV first.",
+  "settings.deleteAccount.exportNote": "To keep your measurements, goals and water, export them as JSON first.",
   "settings.deleteAccount.title": "Delete your account?",
   "settings.deleteAccount.description": "Your account and all its data will be deleted now. This can't be undone.",
   "settings.deleteAccount.done": "Account deleted",

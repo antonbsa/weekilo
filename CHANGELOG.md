@@ -13,6 +13,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 - On a computer, History sets the days of each week apart on their own card, indented under the week's averages, so the two no longer read as the same kind of row.
 - After a goal's deadline, Home keeps showing how far each body fat, muscle and waist target is, with a progress bar and what's left to go.
+- Settings > Delete account now offers Export JSON instead of Export CSV, so the copy you keep has your goals and water too.
 - The button beside your default container on the water card now only adds another amount. To take water off, delete the log from today's list.
 - The message after you log water names the container, so a tap on the wrong one shows while you can still undo it.
 - With a mouse, scale options, dates, arrows, text buttons, fields, Settings and switch rows and calendar days now light up as you point at them.

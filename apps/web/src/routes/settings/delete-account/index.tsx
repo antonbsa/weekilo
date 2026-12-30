@@ -15,7 +15,7 @@ import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/routes/settings/components/back-link"
 import { ExportRow } from "@/routes/settings/components/export-row"
 
-/** Settings subscreen that says what deleting the account removes, offers the CSV export and deletes it after a confirmation. */
+/** Settings subscreen that says what deleting the account removes, offers the JSON export and deletes it after a confirmation. */
 export function DeleteAccountScreen() {
   const { deleteAccount } = useSession()
   const online = useOnlineStatus()
@@ -49,7 +49,10 @@ export function DeleteAccountScreen() {
       </p>
 
       <Card className="mt-4">
-        <ExportRow format="csv" note={t("settings.deleteAccount.exportNote")} />
+        <ExportRow
+          format="json"
+          note={t("settings.deleteAccount.exportNote")}
+        />
       </Card>
 
       <Button

@@ -63,7 +63,7 @@
   "settings.deleteAccount.label": "Eliminar cuenta",
   "settings.deleteAccount.confirming": "Eliminando cuenta",
   "settings.deleteAccount.intro": "Esto elimina tu cuenta y todo lo que contiene: mediciones, metas, agua, tokens de API y los recordatorios en todos los dispositivos. No se puede deshacer.",
-  "settings.deleteAccount.exportNote": "Para conservar tus mediciones, expórtalas antes en CSV.",
+  "settings.deleteAccount.exportNote": "Para conservar tus mediciones, metas y agua, expórtalo todo antes en JSON.",
   "settings.deleteAccount.title": "¿Eliminar tu cuenta?",
   "settings.deleteAccount.description": "Tu cuenta y todos sus datos se eliminarán ahora. No se puede deshacer.",
   "settings.deleteAccount.done": "Cuenta eliminada",
