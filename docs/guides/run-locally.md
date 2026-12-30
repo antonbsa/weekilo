@@ -30,6 +30,8 @@ Use this page to get the API Worker, the web app and a local D1 database running
 
 To run one side only, use `npm run dev:api` or `npm run dev:web`. `npm run dev:lan` also exposes the web app on the local network (`--host 0.0.0.0`) for opening it from a phone on the same Wi-Fi; GitHub and Google sign-in don't work there, so use **Sign in as dev** ([Sign in with GitHub or Google locally](sign-in-with-oauth-locally.md)). Saved to a Home Screen, it is Weekilo Dev with an orange icon; iOS keeps the icon and name from when it was saved, so remove and add an older one again.
 
+That address is plain HTTP, where the browser hides features such as sharing a file. To try those on a phone in the same Tailscale network, keep `npm run dev` running, run `tailscale serve 5173` in another terminal with the port the first output line names, and open the `https://` address it prints.
+
 ## Check
 
 The first output line names the URL, `http://localhost:5173` by default. Open it and tap **Sign in as dev**: it signs in as the local seed user, and Home shows the seeded measurements, goal and water. The API answers on `http://localhost:8787`, and Vite proxies `/api` and `/mcp` to it.

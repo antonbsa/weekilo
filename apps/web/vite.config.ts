@@ -63,7 +63,8 @@ export default defineConfig(({ mode }) => {
     server: {
       // The API's --local-upstream must match this port, and the local OAuth callback assumes 5173
       strictPort: true,
-      allowedHosts: ["desktop"],
+      // `tailscale serve` gives a phone the HTTPS that APIs such as the share sheet need.
+      allowedHosts: ["desktop", ".ts.net"],
       proxy: {
         "/api": apiProxy(apiOrigin, webOrigin),
         "/import-format.md": apiOrigin,
