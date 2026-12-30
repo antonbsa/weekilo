@@ -63,6 +63,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 ### Set a Weight Goal
 
 - In Settings the user opens "Goal" and picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
+- With an active goal the page adjusts it, without adding to the history. "Start a new goal" opens an empty form, and saving it, after a confirmation, ends the current goal and keeps it in the history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)).
 - On wide screens a chart beside the form draws the weight so far, today's average with its status and the way to the target, and follows every change ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)).
 - The goal starts today unless the user picks an earlier start, and "End goal", at the end of the same page, ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 
@@ -130,7 +131,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - An account has at most one active goal. Maintain takes a tolerance and no deadline or pace; Lose and Gain take no pace, a deadline or a weekly rate, but never a deadline and a rate together. The app never suggests a target, deadline or rate.
 - Secondary targets are limits in every goal type: muscle is a floor, body fat and waist are ceilings, so one already met at the start reads as reached while it holds ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - A goal can't be created before the account has a weight record, because its start reference is the 7-day average ending on the start date.
-- Changing a goal's targets with a later start closes the active goal the day before and opens a new one, so the history of past goals is kept; ending a goal also keeps it.
+- Adjusting a goal overwrites it, whatever changes. A new goal ends the active one the day before it starts, so the history of past goals is kept, and must start after the active one's start; one that started today is replaced instead and leaves no history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)). Ending a goal also keeps it.
 
 ### Accounts and Sessions
 

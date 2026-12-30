@@ -818,3 +818,169 @@ test("each goal type has an icon above its name, and every name fits at 320px", 
     ).toBeLessThanOrEqual(0)
   }
 })
+
+/** Opens the new goal's form through the link of the current one. */
+async function openNewGoalPage(page: Page) {
+  await openGoalPage(page)
+  await page.getByRole("link", { name: "Start a new goal" }).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New goal" }),
+  ).toBeVisible()
+}
+
+const confirmation = (page: Page) =>
+  page.getByRole("alertdialog", { name: "End your current goal?" })
+
+test("the new goal's form opens empty, starting today and after the current goal", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await openNewGoalPage(page)
+
+  await expect(page).toHaveURL("/goal/new")
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("")
+  await expect(
+    form(page).getByText("Your current goal will end and stay in the history."),
+  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "End goal" })).toHaveCount(0)
+
+  await page
+    .getByRole("button", { name: "Goal start, 06/12/2026, open calendar" })
+    .click()
+
+  const calendar = page.getByRole("dialog", { name: "Choose a date" })
+
+  await expect(
+    calendar.getByRole("button", { name: /June 1(st|nd|rd|th), 2026/ }),
+  ).toBeDisabled()
+  await expect(
+    calendar.getByRole("button", { name: /June 2(st|nd|rd|th), 2026/ }),
+  ).toBeEnabled()
+})
+
+test("saving a new goal asks first, and cancelling keeps what was typed", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, { initial: ACTIVE_GOAL })
+
+  await openNewGoalPage(page)
+  await form(page).getByLabel("Target weight").pressSequentially("700")
+  await form(page)
+    .getByRole("textbox", { name: "Waist" })
+    .pressSequentially("850")
+
+  const expectFormKept = async () => {
+    await expect(confirmation(page)).toHaveCount(0)
+    await expect(page).toHaveURL("/goal/new")
+    await expect(form(page).getByLabel("Target weight")).toHaveValue("70.0")
+    await expect(
+      form(page).getByRole("textbox", { name: "Waist" }),
+    ).toHaveValue("85.0")
+    expect(mock.puts).toEqual([])
+  }
+
+  await save(page).click()
+  await expect(confirmation(page)).toHaveAccessibleDescription(
+    "Lose · 72.0 kg goes to the history and can't be reopened.",
+  )
+  await confirmation(page).getByRole("button", { name: "Cancel" }).click()
+  await expectFormKept()
+
+  await save(page).click()
+  await expect(confirmation(page)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expectFormKept()
+
+  await save(page).click()
+  await confirmation(page).getByRole("button", { name: "End and save" }).click()
+
+  await expect(page).toHaveURL("/settings")
+  await expect(toast(page)).toHaveText("Goal saved.")
+  await expect(goalRow(page)).toContainText("Lose · 70.0 kg")
+  expect(mock.puts).toHaveLength(1)
+  expect(mock.puts[0]).toMatchObject({
+    intent: "new",
+    startDate: "2026-06-12",
+    targetWaistCm: 85,
+    targetWeightKg: 70,
+  })
+})
+
+test("a goal started today is said to be replaced", async ({ page }) => {
+  await mockGoalApi(page, {
+    initial: { ...ACTIVE_GOAL, startDate: "2026-06-12" },
+  })
+  await openNewGoalPage(page)
+
+  await expect(
+    form(page).getByText(
+      "Your current goal started today, so it will be replaced and won't stay in the history.",
+    ),
+  ).toBeVisible()
+  await form(page).getByLabel("Target weight").pressSequentially("700")
+  await save(page).click()
+  await expect(confirmation(page)).toHaveAccessibleDescription(
+    "Lose · 72.0 kg will be replaced and won't stay in the history.",
+  )
+})
+
+test("a refused new goal closes the dialog and keeps the form", async ({
+  page,
+}) => {
+  await mockGoalApi(page, {
+    initial: ACTIVE_GOAL,
+    putError: {
+      code: "GOAL_START_NOT_AFTER_ACTIVE_GOAL",
+      params: { date: "2026-06-12" },
+    },
+  })
+  await openNewGoalPage(page)
+  await form(page).getByLabel("Target weight").pressSequentially("700")
+  await save(page).click()
+  await confirmation(page).getByRole("button", { name: "End and save" }).click()
+
+  await expect(page.getByRole("alert")).toContainText(
+    "a new one can start on 06/12/2026 at the earliest",
+  )
+  await expect(confirmation(page)).toHaveCount(0)
+  await expect(page).toHaveURL("/goal/new")
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("70.0")
+})
+
+test("without an active goal the new goal's address sets the first one, with no dialog", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page)
+
+  await page.goto("/goal/new")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set goal" }),
+  ).toBeVisible()
+  await expect(form(page).getByText("Your current goal")).toHaveCount(0)
+  await form(page).getByLabel("Target weight").pressSequentially("720")
+  await save(page).click()
+
+  await expect(page).toHaveURL("/settings")
+  expect(mock.puts).toHaveLength(1)
+  expect(mock.puts[0].intent).toBe("new")
+})
+
+test("moving to a new goal asks before discarding edits, and Cancel returns to Settings", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await openGoalPage(page)
+  await form(page).getByLabel("Target weight").pressSequentially("710")
+  await page.getByRole("link", { name: "Start a new goal" }).click()
+
+  const discard = page.getByRole("alertdialog", { name: "Discard changes?" })
+
+  await discard.getByRole("button", { name: "Discard" }).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New goal" }),
+  ).toBeVisible()
+  await expect(form(page).getByLabel("Target weight")).toHaveValue("")
+
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page).toHaveURL("/settings")
+})

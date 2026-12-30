@@ -17,7 +17,8 @@ import {
   maintainBandHint,
   startReferenceLabel,
 } from "../../apps/web/src/routes/goal/lib/goal-preview"
-import { goalTargetSummary } from "../../apps/web/src/routes/settings/lib/goal-summary"
+import { newGoalMinStart } from "../../domain/goal"
+import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../domain/messages"
 import type { Goal } from "../../contracts/goals"
@@ -213,6 +214,20 @@ describe("start date", () => {
     expect(earliestStart(bound, goal({ startDate: "2026-06-07" }))).toBe(
       "2026-06-05",
     )
+  })
+
+  it("bounds a new goal's start by the active goal it would end", () => {
+    const active = goal({ startDate: "2026-06-05" })
+    const bound = newGoalMinStart(null, active, TODAY)
+
+    expect(earliestStart(bound, null)).toBe("2026-06-06")
+    expect(
+      validateGoalForm(form({ startDate: "2026-06-05" }), TODAY, null, bound),
+    ).toMatchObject({
+      ok: false,
+      field: "startDate",
+      code: "GOAL_START_NOT_AFTER_ACTIVE_GOAL",
+    })
   })
 
   it("keeps the saved deadline valid once past", () => {

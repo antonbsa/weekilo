@@ -32,7 +32,7 @@ _Avoid_: weekly reminder, weekly report
 
 ## Goals
 
-**Goal**: The User's weight target, of type Lose, Gain or Maintain, with an optional pace (a deadline or a weekly rate) and optional Secondary targets. A User has at most one active Goal; saving a change closes it yesterday and opens a new one today, so any date resolves to the Goal in force then. Whether it is reached is computed, never stored.
+**Goal**: The User's weight target, of type Lose, Gain or Maintain, with an optional pace (a deadline or a weekly rate) and optional Secondary targets. A User has at most one active Goal; adjusting changes it in place, while starting a new one ends it the day before the new one starts (or replaces it, if it started today), so any date resolves to the Goal in force then. Whether it is reached is computed, never stored.
 
 _Avoid_: objective, plan, diet
 

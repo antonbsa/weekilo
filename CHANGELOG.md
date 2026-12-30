@@ -8,10 +8,12 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 - Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
 - Export JSON, under Settings > Import and export, downloads everything you recorded in one file: measurements, goals and water. Export CSV stays for spreadsheets.
+- Start a new goal from the goal page and the current one stays in your history, even with the same targets. The app asks before ending it.
 - Import JSON brings that file back, into the same account or another one. Before writing, it shows which days it adds or replaces and which goals and water it ignores; your current goal never changes, and importing the same file twice adds nothing.
 
 ### Changed
 
+- Saving a change to your goal now only adjusts it, even when you move its start later; to begin again, start a new goal.
 - On a computer, History sets the days of each week apart on their own card, indented under the week's averages, so the two no longer read as the same kind of row.
 - After a goal's deadline, Home keeps showing how far each body fat, muscle and waist target is, with a progress bar and what's left to go.
 - Settings > Delete account now offers Export JSON instead of Export CSV, so the copy you keep has your goals and water too.

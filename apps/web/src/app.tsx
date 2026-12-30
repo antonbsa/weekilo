@@ -63,7 +63,9 @@ const router = createBrowserRouter(
         </Route>
         <Route element={<FormPageLayout />}>
           <Route path="entry" element={<RegistrationScreen />} />
-          <Route path="goal" element={<GoalScreen />} />
+          {/* Keyed, so moving between the two forms starts over */}
+          <Route path="goal" element={<GoalScreen key="adjust" />} />
+          <Route path="goal/new" element={<GoalScreen key="new" startsNew />} />
         </Route>
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />

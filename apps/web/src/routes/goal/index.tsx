@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode, type SubmitEvent } from "react"
+import { Link, useLocation } from "react-router"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight"
@@ -21,10 +22,11 @@ import {
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 
-import type { GoalField } from "@domain/goal"
+import { newGoalMinStart, type GoalField } from "@domain/goal"
 import { formatLoadErrorMessage, resolveErrorText } from "@/lib/error-text"
 import type {
   Goal,
+  GoalIntent,
   GoalMetricValues,
   GoalStartBound,
   GoalType,
@@ -46,6 +48,7 @@ import { useLeavePage } from "@/hooks/use-tab-navigate"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { formatDisplayDateFromIso, getTodayIsoDate } from "@/lib/date-format"
 import { goalErrorParams } from "@/lib/goal-error"
+import { goalTargetSummary } from "@/lib/goal-summary"
 import {
   GOAL_PACE_OPTIONS,
   GOAL_TYPE_OPTIONS,
@@ -104,8 +107,11 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
   weeklyRateKg: "goal-rate",
 }
 
-/** Defines or edits the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them. */
-export function GoalScreen() {
+/**
+ * Sets or adjusts the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them.
+ * @param startsNew opens an empty form whose save ends the active goal
+ */
+export function GoalScreen({ startsNew = false }: { startsNew?: boolean }) {
   const leavePage = useLeavePage()
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
@@ -118,6 +124,7 @@ export function GoalScreen() {
         goal={goalQuery.data.goal}
         minStart={goalQuery.data.minStart}
         startReference={goalQuery.data.startReference}
+        startsNew={startsNew}
       />
     )
   }
@@ -142,22 +149,31 @@ export function GoalScreen() {
 }
 
 function GoalEditor({
-  goal,
-  minStart,
+  goal: loadedGoal,
+  minStart: loadedMinStart,
   startReference: todayReference,
+  startsNew,
 }: {
   goal: Goal | null
   minStart: GoalStartBound | null
   /** Today's values, which the hints call current; the checks use the start date's. */
   startReference: GoalMetricValues
+  startsNew: boolean
 }) {
   const { language, t } = useLanguage()
   const isWide = useIsWideScreen()
   const units = useUnits()
   const leavePage = useLeavePage()
+  const location = useLocation()
   const today = getTodayIsoDate()
+  // Fixed on open, so a goal arriving later can't turn this form's save into an overwrite of it
+  const [intent] = useState<GoalIntent>(() =>
+    startsNew || !loadedGoal ? "new" : "adjust",
+  )
   const [initial] = useState<GoalFormState>(() =>
-    goal ? goalToForm(goal, units) : emptyGoalForm(today),
+    intent === "adjust" && loadedGoal
+      ? goalToForm(loadedGoal, units)
+      : emptyGoalForm(today),
   )
   const [state, setState] = useState(initial)
   const referenceQuery = useGoalAtStart(
@@ -180,15 +196,30 @@ function GoalEditor({
       today,
       todayReference,
     })
+  // Held while saving, or the refreshed goal (the one just saved) shows as the one to end
+  const [held, setHeld] = useState<{
+    goal: Goal | null
+    minStart: GoalStartBound | null
+  } | null>(null)
+  const { goal, minStart } = held ?? {
+    goal: loadedGoal,
+    minStart: loadedMinStart,
+  }
+  const adjustedGoal = intent === "adjust" ? goal : null
+  const endedGoal = intent === "new" ? goal : null
+  const isReplacing = endedGoal !== null && endedGoal.startDate >= today
+  const startBound =
+    intent === "new" ? newGoalMinStart(minStart, goal, today) : minStart
   const [showErrors, setShowErrors] = useState(false)
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isEndOpen, setIsEndOpen] = useState(false)
   const currentWeightKg = startReference?.weightKg ?? null
   const result = validateGoalForm(
     state,
     today,
     startReference,
-    minStart,
-    goal,
+    startBound,
+    adjustedGoal,
     units,
   )
   const errorFor = (field: GoalField) =>
@@ -197,18 +228,20 @@ function GoalEditor({
           .message
       : ""
   const isDirty = isGoalDirty(state, initial)
-  const isUnchangedEdit = goal !== null && !isDirty
+  const isUnchangedEdit = adjustedGoal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
   const chartDraft = useMemo(
     () =>
       getGoalDraft({
-        saved: goal,
+        saved: adjustedGoal,
         // Saving an unchanged goal keeps its stored start, which Home reads too.
-        startWeightKg: isUnchangedEdit ? goal.startWeightKg : currentWeightKg,
+        startWeightKg: isUnchangedEdit
+          ? adjustedGoal.startWeightKg
+          : currentWeightKg,
         state,
         units,
       }),
-    [currentWeightKg, goal, isUnchangedEdit, state, units],
+    [adjustedGoal, currentWeightKg, isUnchangedEdit, state, units],
   )
 
   const discardGuard = useDiscardGuard(isDirty && !isEnding)
@@ -235,11 +268,28 @@ function GoalEditor({
       return
     }
 
-    const intent = goal ? "adjust" : "new"
+    if (endedGoal) {
+      setIsConfirmOpen(true)
+      return
+    }
 
+    save()
+  }
+
+  function save() {
+    if (!result.ok) {
+      setIsConfirmOpen(false)
+      return
+    }
+
+    setHeld({ goal, minStart })
     saveMutation.mutate(
       { ...result.value, intent },
       {
+        onError: () => {
+          setHeld(null)
+          setIsConfirmOpen(false)
+        },
         onSuccess: () => {
           discardGuard.release()
           leave()
@@ -279,7 +329,13 @@ function GoalEditor({
           {t("common.save")}
         </Button>
       }
-      title={goal ? t("goal.title.edit") : t("settings.goal.set")}
+      title={
+        !goal
+          ? t("settings.goal.set")
+          : intent === "new"
+            ? t("goal.title.new")
+            : t("goal.title.edit")
+      }
     >
       {/* The same tree at every width, so crossing the limit keeps the fields and their focus. */}
       <div className={cn(isWide && "grid grid-cols-goal items-start gap-x-4")}>
@@ -288,6 +344,12 @@ function GoalEditor({
             className={cn("min-w-0", isWide && "*:first:mt-1")}
             disabled={isSaving}
           >
+            {endedGoal ? (
+              <p className="mb-3 text-sm text-muted-foreground">
+                {t(isReplacing ? "goal.new.replaceNote" : "goal.new.endNote")}
+              </p>
+            ) : null}
+
             {isWide ? null : (
               <Card
                 aria-label={t("goal.preview.label")}
@@ -456,7 +518,7 @@ function GoalEditor({
                 error={errorFor("startDate")}
                 id="goal-start-date"
                 label={t("goal.start.label")}
-                minDate={earliestStart(minStart, goal)}
+                minDate={earliestStart(startBound, adjustedGoal)}
                 onChange={(startDate) => setState({ ...state, startDate })}
                 range="past"
                 today={today}
@@ -496,10 +558,19 @@ function GoalEditor({
               ))}
             </Card>
 
-            {goal ? (
+            {adjustedGoal ? (
               <div
-                className={cn("mt-4 flex", isWide ? "-ml-1" : "justify-center")}
+                className={cn(
+                  "mt-4 flex flex-col",
+                  isWide ? "-ml-1 items-start" : "items-center",
+                )}
               >
+                <Button asChild variant="plain">
+                  {/* Replaced, so leaving the new form returns where this one would */}
+                  <Link replace state={location.state} to="/goal/new">
+                    {t("goal.new.link")}
+                  </Link>
+                </Button>
                 <Button
                   disabled={!online}
                   onClick={() => setIsEndOpen(true)}
@@ -530,6 +601,24 @@ function GoalEditor({
         description={t("goal.discard.description")}
         title={t("common.discardTitle")}
         {...discardGuard.dialogProps}
+      />
+      <ConfirmationDialog
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("goal.new.confirm")}
+        confirmingLabel={t("common.saving")}
+        description={
+          endedGoal
+            ? t(
+                isReplacing ? "goal.new.confirmReplace" : "goal.new.confirmEnd",
+                { goal: goalTargetSummary(language, endedGoal, t, units) },
+              )
+            : undefined
+        }
+        isConfirming={isSaving}
+        onConfirm={save}
+        onOpenChange={(open) => !isSaving && setIsConfirmOpen(open)}
+        open={isConfirmOpen}
+        title={t("goal.new.confirmTitle")}
       />
       <ConfirmationDialog
         cancelLabel={t("common.cancel")}
