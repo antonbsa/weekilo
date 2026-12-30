@@ -25,4 +25,15 @@ describe("getSignInUrl", () => {
       "/authorize?client_id=a&state=b",
     )
   })
+
+  it("leaves an earlier failure's error out of the return path", () => {
+    const url = getSignInUrl("github", "en", {
+      pathname: "/authorize",
+      search: "?client_id=a&error=access_denied",
+    })
+
+    expect(new URL(url, "https://app.test").searchParams.get("return")).toBe(
+      "/authorize?client_id=a",
+    )
+  })
 })
