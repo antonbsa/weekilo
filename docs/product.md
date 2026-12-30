@@ -71,7 +71,8 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 - The goal page, opened from Home's card or from Settings, shows the active goal with today's values and its weight chart, then the previous goals, newest first, with the period, the start and final weights and the result of each.
 - Opening a previous goal shows its result, its duration, the weight chart over its days and how each secondary target ended ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
-- Offline the user can still see every goal, while adjusting, starting and ending one wait for a connection.
+- "Delete goal", at the end of a previous goal's page, removes it and its line on Trends for good, after a confirmation. The measurements stay.
+- Offline the user can still see every goal, while adjusting, starting, ending and deleting one wait for a connection.
 
 ### Receive the Daily Reminder
 
@@ -139,7 +140,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Secondary targets are limits in every goal type: muscle is a floor, body fat and waist are ceilings, so one already met at the start reads as reached while it holds ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - A goal can't be created before the account has a weight record, because its start reference is the 7-day average ending on the start date.
 - Adjusting a goal overwrites it, whatever changes. A new goal ends the active one the day before it starts, so the history of past goals is kept, and must start after the active one's start; one that started today is replaced instead and leaves no history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)). Ending a goal also keeps it.
-- How a past goal ended is measured by the 7-day average on its last day, whatever its deadline, and says it has no data when those days have no record. It is computed from the records, so correcting an old one changes it. A past goal can't be edited or reopened ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
+- How a past goal ended is measured by the 7-day average on its last day, whatever its deadline, and says it has no data when those days have no record. It is computed from the records, so correcting an old one changes it. A past goal can't be edited or reopened, only deleted, and a new goal can then start in its period when no other covers it ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
 
 ### Accounts and Sessions
 

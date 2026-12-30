@@ -117,3 +117,39 @@ test("Home's card opens the goal page, which leads back Home", async ({
   await page.getByRole("link", { name: "Back" }).click()
   await expect(page).toHaveURL("/")
 })
+
+test("deleting a past goal takes its line off Home's charts", async ({
+  page,
+}) => {
+  await mockGoalApi(page, {
+    ...GOALS,
+    history: [
+      {
+        ...ACTIVE_GOAL,
+        endDate: "2026-05-31",
+        id: "spring",
+        startDate: "2026-05-01",
+      },
+    ],
+    points: ["2026-05-01", "2026-05-12", "2026-05-25", "2026-06-12"].map(
+      (date) => trendPoint(date, 79),
+    ),
+  })
+  await page.goto("/")
+
+  const lines = page.getByTestId("goal-line")
+
+  await expect(lines).toHaveCount(2)
+  await page.getByRole("button", { name: /see your goal/ }).click()
+  await page.locator("[data-slot=previous-goal]").click()
+  await page.getByRole("button", { name: "Delete goal" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { exact: true, name: "Delete" })
+    .click()
+  await expect(page).toHaveURL("/goal")
+  await expect(page.locator("[data-slot=previous-goal]")).toHaveCount(0)
+
+  await page.getByRole("link", { name: "Home" }).click()
+  await expect(lines).toHaveCount(1)
+})

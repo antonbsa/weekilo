@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { Navigate, useParams } from "react-router"
 
 import { OriginBackLink } from "@/components/back-link"
@@ -9,7 +9,7 @@ import { PageTitle } from "@/components/page-title"
 import { SectionTitle } from "@/components/section-title"
 import { Skeleton } from "@/components/skeleton"
 import { Card } from "@/components/ui/card"
-import { useGoalHistory } from "@/hooks/use-goal"
+import { useDeleteGoal, useGoalHistory } from "@/hooks/use-goal"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { useLanguage } from "@/hooks/use-language"
 import { useTrends } from "@/hooks/use-measurements"
@@ -20,6 +20,7 @@ import { formatDayMonth } from "@/lib/date-format"
 import { formatLoadErrorMessage } from "@/lib/error-text"
 import { goalTargetSummary } from "@/lib/goal-summary"
 import { OVERVIEW_CATALOG_KEYS } from "@/lib/overview"
+import { DeleteGoal } from "@/routes/goal/components/delete-goal"
 import { GoalAmount } from "@/routes/goal/components/goal-amount"
 import { GoalColumns } from "@/routes/goal/components/goal-columns"
 import { GoalFacts } from "@/routes/goal/components/goal-facts"
@@ -49,7 +50,10 @@ export function PastGoalScreen() {
   const leavePage = useLeavePage()
   const history = useGoalHistory()
   const trends = useTrends()
-  const goal = history.data?.find((item) => item.id === id)
+  const deletion = useDeleteGoal()
+  // Kept on screen until the page is left, since the refreshed list no longer has it.
+  const [deleting, setDeleting] = useState<PastGoal | null>(null)
+  const goal = deleting ?? history.data?.find((item) => item.id === id)
 
   function reload() {
     history.refetch()
@@ -62,7 +66,21 @@ export function PastGoalScreen() {
     return (
       <>
         <OriginBackLink fallback={GOAL_PATH} />
-        <PastGoalDetails goal={goal} />
+        <PastGoalDetails goal={goal}>
+          <DeleteGoal
+            isDeleting={deletion.isPending}
+            onConfirm={(onFailed) => {
+              setDeleting(goal)
+              deletion.mutate(goal.id, {
+                onError: () => {
+                  setDeleting(null)
+                  onFailed()
+                },
+                onSuccess: () => leavePage(GOAL_PATH),
+              })
+            }}
+          />
+        </PastGoalDetails>
       </>
     )
   }
@@ -105,7 +123,13 @@ export function PastGoalScreen() {
   )
 }
 
-function PastGoalDetails({ goal }: { goal: PastGoal }) {
+function PastGoalDetails({
+  children,
+  goal,
+}: {
+  children: ReactNode
+  goal: PastGoal
+}) {
   const { language, t } = useLanguage()
   const units = useUnits()
   const isWide = useIsWideScreen()
@@ -189,6 +213,7 @@ function PastGoalDetails({ goal }: { goal: PastGoal }) {
             </Card>
           </>
         ) : null}
+        {children}
       </GoalColumns>
     </>
   )

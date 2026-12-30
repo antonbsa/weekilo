@@ -463,6 +463,75 @@ test("the previous goals say when they can't load, and load again", async ({
   await expect(rows(page)).toHaveCount(3)
 })
 
+const deleteButton = (page: Page) =>
+  page.getByRole("button", { name: "Delete goal" })
+const deleteDialog = (page: Page) =>
+  page.getByRole("alertdialog", { name: "Delete goal?" })
+
+test("deleting a past goal asks first, then takes it off the list and off Trends", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, ALL)
+
+  await page.goto("/trends")
+  await page.getByRole("radio", { name: "All" }).click()
+
+  const lines = page.getByTestId("trend-chart").getByTestId("goal-line")
+
+  await expect(lines).toHaveCount(4)
+
+  await page.goto("/goal")
+  await rows(page).first().click()
+  await deleteButton(page).click()
+  await expect(deleteDialog(page)).toContainText(
+    "The goal and its line on Trends go away, and this can't be undone. Your measurements stay.",
+  )
+  await deleteDialog(page).getByRole("button", { name: "Cancel" }).click()
+  await expect(deleteDialog(page)).toHaveCount(0)
+  await expect(page).toHaveURL("/goal/short")
+  expect(mock.deletedIds).toEqual([])
+
+  await deleteButton(page).click()
+  await deleteDialog(page)
+    .getByRole("button", { exact: true, name: "Delete" })
+    .click()
+
+  await expect(page).toHaveURL("/goal")
+  await expect(
+    page.locator("[data-slot=toast-region]").getByRole("status"),
+  ).toHaveText("Goal deleted.")
+  await expect(goalCard(page)).toBeVisible()
+  await expect(rows(page)).toHaveCount(2)
+  await expect(rows(page).first()).toContainText("Lose · 84.5 kg")
+  expect(mock.deletedIds).toEqual(["short"])
+
+  await page.getByRole("link", { name: "Trends" }).click()
+  await page.getByRole("radio", { name: "All" }).click()
+  await expect(lines).toHaveCount(3)
+})
+
+test("a past goal that fails to delete stays, with the error", async ({
+  page,
+}) => {
+  await mockGoalApi(page, ALL)
+  await page.route("**/api/goals/*", (route) => route.fulfill({ status: 500 }))
+  await page.goto("/goal/short")
+  await deleteButton(page).click()
+  await deleteDialog(page)
+    .getByRole("button", { exact: true, name: "Delete" })
+    .click()
+
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not delete the goal.",
+  )
+  await expect(deleteDialog(page)).toHaveCount(0)
+  await expect(page).toHaveURL("/goal/short")
+  await expect(result(page, "Weight")).toContainText("2.0 kg to go")
+
+  await back(page).click()
+  await expect(rows(page)).toHaveCount(3)
+})
+
 test.describe("offline", () => {
   test.use({ serviceWorkers: "allow" })
 
@@ -494,6 +563,7 @@ test.describe("offline", () => {
     await rows(page).first().click()
     await expect(result(page, "Weight")).toContainText("2.0 kg to go")
     await expect(chart(page)).toBeVisible()
+    await expect(deleteButton(page)).toBeDisabled()
   })
 
   test("a form left open when the connection drops can't be saved", async ({

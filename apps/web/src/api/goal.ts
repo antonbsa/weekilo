@@ -45,6 +45,15 @@ export async function saveGoal(input: GoalSaveInput): Promise<Goal> {
   return payload.goal
 }
 
+/** Deletes a past goal for good. */
+export async function deleteGoal(id: string): Promise<void> {
+  await request<unknown>(
+    `/api/goals/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    "DELETE_GOAL_FAILED",
+  )
+}
+
 export async function endGoal(): Promise<void> {
   await request<unknown>("/api/goal", { method: "DELETE" }, "END_GOAL_FAILED")
 }

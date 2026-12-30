@@ -80,6 +80,7 @@ export async function mockGoalApi(
   const puts: GoalSaveInput[] = []
   const referenceQueries: Array<string | null> = []
   let deletes = 0
+  const deletedIds: string[] = []
   let heldReads: { matches: RegExp; released: Promise<void> } | null = null
 
   await page.clock.setFixedTime(NOW)
@@ -97,6 +98,14 @@ export async function mockGoalApi(
   await page.route("**/api/goals", (route) =>
     json(route, { items: goal ? [...history, goal] : history }),
   )
+  await page.route("**/api/goals/*", (route) => {
+    const id = route.request().url().split("/").pop()!
+
+    deletedIds.push(id)
+    history = history.filter((item) => item.id !== id)
+
+    return json(route, { ok: true })
+  })
   await page.route("**/api/trends", (route) =>
     json(route, { points: options.points ?? [trendPoint("2026-06-12", 80)] }),
   )
@@ -184,6 +193,8 @@ export async function mockGoalApi(
   })
 
   return {
+    /** The past goals deleted, by id. */
+    deletedIds,
     deletes: () => deletes,
     /** Holds the reads whose address matches until the returned function is called. */
     holdReads: (matches: RegExp) => {
