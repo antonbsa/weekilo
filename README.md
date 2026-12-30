@@ -35,7 +35,7 @@ On a computer or a tablet in landscape, Home shows each metric's week beside its
 - Offline use: the installed app opens with your last-known data, and the measurements and water you log sync the next time it is open and online.
 - History by week and one trend chart at a time on a phone; on a wide screen, every metric's week beside its chart on Home, and History as one table.
 - English, Portuguese and Spanish, kg and cm or lb and inches, light and dark themes.
-- CSV import from the old spreadsheet, and export of everything as JSON or of the measurements as CSV.
+- CSV import from the old spreadsheet, export of the measurements as CSV, and a JSON file with everything that you can import back.
 - GitHub and Google sign-in with a private history per account, which you can delete yourself.
 
 In use. Try it at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).

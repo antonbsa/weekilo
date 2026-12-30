@@ -18,7 +18,7 @@ People who weigh themselves on a bioimpedance scale most days and want a private
 
 ## Value Proposition
 
-Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it exports to JSON and CSV, imports from CSV, and personal API tokens let an AI agent read it.
+Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it exports to and imports from JSON and CSV, and personal API tokens let an AI agent read it.
 
 ## Core Flows
 
@@ -83,9 +83,10 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 3. Each time the user drinks, they tap the container they used; a message after each log names it and offers "Undo". The drop button adds any other amount, and tapping the rest of the card lists today's logs, where a wrong one can be deleted.
 4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
-### Export Everything
+### Export and Restore Everything
 
 - Under Settings > Import and export the user taps "Export JSON" and downloads one file with every measurement, goal and water log.
+- "Import JSON" on the same screen restores that file into the same account or another one. The app shows what it will add, replace and ignore, and writes only after the user confirms.
 
 ### Import and Export CSV
 
@@ -140,6 +141,8 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ### Import and Export
 
 - The JSON export holds everything the account recorded: every measurement with its hidden fields, every goal, ended ones included, and every water log, even with Water off. Values are in kg, cm and ml, and preferences, reminders, containers and tokens stay out ([ADR 0083](decisions/0083-export-and-import-the-account-data-as-json.md)).
+- The JSON import takes a whole file or nothing: one invalid value refuses it, saying where the problem is. A day in the file replaces the account's whole day, clearing the fields that are empty in the file. A goal that overlaps one in the account is ignored, so the active goal never changes, and so is a water log the account already has or a date's new logs that would take its total below 0. Importing the same file again adds nothing ([ADR 0083](decisions/0083-export-and-import-the-account-data-as-json.md)).
+- A water log deleted after the export comes back when that file is imported.
 - The CSV import identifies columns by header name, accepts the spreadsheet's own names and `,` or `;` delimiters, and requires only the date and weight ([ADR 0043](decisions/0043-import-csv-by-column-name-with-validated-preview.md)).
 - Nothing is written until the user confirms the preview, and cancelling changes nothing. With invalid rows, the user chooses between importing only the valid ones and cancelling; the valid rows are written all together or not at all.
 - An imported row replaces only the fields whose cell has a value, so an empty cell never erases stored data, which also means a CSV can't turn a flag off or clear a joint's pain ([ADR 0049](decisions/0049-empty-csv-cell-keeps-the-stored-value.md)).
@@ -220,7 +223,7 @@ The app keeps the name, verified email and identifier from the GitHub or Google 
 
 ### End Of Life
 
-If the app is shut down, each user can export everything as JSON from Settings beforehand, in a [documented format](reference/api-contract.md#json-export), and the measurements as CSV, which any spreadsheet opens.
+If the app is shut down, each user can export everything as JSON from Settings beforehand, in a [documented format](reference/api-contract.md#json-export) another account can import, and the measurements as CSV, which any spreadsheet opens.
 
 ### Scope And Roadmap
 

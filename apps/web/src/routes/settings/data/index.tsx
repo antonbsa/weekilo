@@ -18,11 +18,12 @@ import { CopyIcon } from "@/routes/settings/components/copy-icon"
 import { ExportRow } from "@/routes/settings/components/export-row"
 import { SettingsRow } from "@/routes/settings/components/settings-row"
 import { CsvFormatDialog } from "@/routes/settings/data/components/csv-format-dialog"
+import { ImportJsonRow } from "@/routes/settings/data/components/import-json-row"
 import { ImportPreviewDialog } from "@/routes/settings/data/components/import-preview-dialog"
 import { formatImportResultMessage } from "@/routes/settings/data/lib/csv-import-summary"
 import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 
-/** Settings subscreen that moves records in and out: CSV export, CSV import and the prompt for an agent to prepare the file. */
+/** Settings subscreen that moves records in and out: the exports, the imports and the prompt for an agent to prepare the file. */
 export function DataScreen() {
   const online = useOnlineStatus()
   const { language, t } = useLanguage()
@@ -120,6 +121,7 @@ export function DataScreen() {
           />
           <CsvFormatDialog />
         </div>
+        <ImportJsonRow />
         <SettingsRow
           label={t("settings.data.agentPrompt")}
           note={t("settings.data.agentPromptNote")}

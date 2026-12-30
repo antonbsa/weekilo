@@ -550,7 +550,7 @@ test("a list of the import preview opens in a centered dialog", async ({
     }),
   )
   await page.goto("/settings/data")
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept*="csv"]').setInputFiles({
     buffer: Buffer.from("Data,Peso\n22/10/2026,72.6\n"),
     mimeType: "text/csv",
     name: "history.csv",

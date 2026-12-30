@@ -47,8 +47,11 @@ async function mockApi(page: Page) {
   )
 }
 
+const csvInput = (page: Page) =>
+  page.locator('input[type="file"][accept*="csv"]')
+
 async function importCsv(page: Page) {
-  await page.locator('input[type="file"]').setInputFiles({
+  await csvInput(page).setInputFiles({
     buffer: Buffer.from(
       [CSV_HEADER, "2026-06-10,72.9,14.46,43.72,1700"].join("\n"),
     ),
@@ -635,7 +638,7 @@ test("the preview explains invalid rows in the account's language", async ({
   await mockProfile(page, { language: "es" })
   await mockPreview(page)
   await page.goto("/settings/data")
-  await page.locator('input[type="file"]').setInputFiles({
+  await csvInput(page).setInputFiles({
     buffer: Buffer.from("Data,Peso"),
     mimeType: "text/csv",
     name: "history.csv",
@@ -750,6 +753,143 @@ test("a file-level error shows a persistent toast and no dialog", async ({
   await letTimePass(page, 3500)
   await expect(failure(page)).toBeVisible()
   await expect(page.getByRole("button", { name: "Importar CSV" })).toBeEnabled()
+})
+
+const JSON_PREVIEW = {
+  exportedAt: "2026-06-10T12:00:00.000Z",
+  measurements: { created: 2, replacedDates: ["2026-06-01"] },
+  goals: {
+    created: 1,
+    ignored: [
+      {
+        type: "lose",
+        targetWeightKg: 75,
+        startDate: "2026-05-01",
+        endDate: null,
+      },
+    ],
+  },
+  waterLogs: { created: 14, alreadyStored: 3, refusedDates: ["2026-05-20"] },
+}
+
+/** Picks a JSON file whose preview is `preview`; `imports` collects the bodies sent to be written. */
+async function chooseJson(page: Page, preview: unknown = JSON_PREVIEW) {
+  const imports: unknown[] = []
+
+  await page.route("**/api/import/json/preview", (route) =>
+    json(route, preview),
+  )
+  await page.route("**/api/import/json", (route) => {
+    imports.push(route.request().postDataJSON())
+
+    return json(route, { measurements: 3, goals: 1, waterLogs: 14 })
+  })
+  await page.goto("/settings/data")
+  await pickJsonFile(page)
+
+  return {
+    dialog: page.getByRole("dialog", { name: "Importar JSON" }),
+    imports,
+  }
+}
+
+async function pickJsonFile(page: Page) {
+  await page.locator('input[type="file"][accept*="json"]').setInputFiles({
+    buffer: Buffer.from('{"version":1}'),
+    mimeType: "application/json",
+    name: "weekilo-export.json",
+  })
+}
+
+test("Import JSON shows what it adds, replaces and ignores, and writes only once confirmed", async ({
+  page,
+}) => {
+  await mockApi(page)
+
+  const { dialog, imports } = await chooseJson(page)
+
+  await expect(dialog).toContainText("Arquivo exportado em 10/06/2026.")
+  await expect(dialog.locator("dl")).toHaveText(
+    /2dias novos1dias substituídos1metas novas1metas ignoradas14registros de água novos3registros de água já salvos/,
+  )
+  await expect(
+    dialog.getByRole("button", { name: "Dias que serão substituídos 1 data" }),
+  ).toBeVisible()
+  await expect(
+    dialog.getByRole("button", { name: "Água que será ignorada 1 data" }),
+  ).toBeVisible()
+  await dialog
+    .getByRole("button", { name: "Metas que serão ignoradas 1 meta" })
+    .click()
+
+  const list = page.getByRole("dialog", { name: "Metas que serão ignoradas" })
+
+  await expect(list.getByRole("listitem")).toHaveText(
+    "Perder · 75,0 kgdesde 01/05/2026",
+  )
+  await list.getByRole("button", { name: "Fechar" }).click()
+  await expect(list).toHaveCount(0)
+  expect(imports).toEqual([])
+
+  await dialog.getByRole("button", { name: "Importar", exact: true }).click()
+
+  await expect(toast(page)).toHaveText(
+    "Importado: 3 dias, 1 meta, 14 registros de água",
+  )
+  await expect(dialog).toHaveCount(0)
+  expect(imports).toEqual([{ version: 1 }])
+})
+
+test("cancelling the JSON preview writes nothing", async ({ page }) => {
+  await mockApi(page)
+
+  const { dialog, imports } = await chooseJson(page)
+
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(imports).toEqual([])
+})
+
+test("a JSON file with nothing new offers no import", async ({ page }) => {
+  await mockApi(page)
+
+  const { dialog } = await chooseJson(page, {
+    ...JSON_PREVIEW,
+    goals: { created: 0, ignored: [] },
+    measurements: { created: 0, replacedDates: [] },
+    waterLogs: { created: 0, alreadyStored: 3, refusedDates: [] },
+  })
+
+  await expect(dialog).toContainText("Não há nada novo nele.")
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Importar" })).toHaveCount(0)
+})
+
+test("a refused JSON file says where the problem is and opens no preview", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.route("**/api/import/json/preview", (route) =>
+    json(
+      route,
+      {
+        action: "Export the data again.",
+        code: "ACCOUNT_FILE_INVALID",
+        message: "The file has an invalid value.",
+        name: "ValidationError",
+        params: { path: "measurements[3].weightKg" },
+        statusCode: 400,
+      },
+      400,
+    ),
+  )
+  await page.goto("/settings/data")
+  await pickJsonFile(page)
+
+  await expect(failure(page)).toContainText(
+    "O arquivo tem um valor inválido em measurements[3].weightKg.",
+  )
+  await expect(page.getByRole("dialog")).toHaveCount(0)
 })
 
 test("logout asks for confirmation and returns to the login screen", async ({
@@ -948,6 +1088,7 @@ test("every Settings row and copy button is at least 44px tall", async ({
         "Exportar CSV",
         "Exportar JSON",
         "Importar CSV",
+        "Importar JSON",
         "Formato do CSV",
         /^Copiar instruções/,
       ],
