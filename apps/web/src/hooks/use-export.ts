@@ -2,6 +2,7 @@ import { useIsMutating, useMutation } from "@tanstack/react-query"
 
 import { exportAccountFile } from "@/api/account-file"
 import { exportMeasurementsCsv } from "@/api/measurements"
+import { DATA_TRANSFER_KEY } from "@/hooks/use-data-transfer"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
@@ -35,7 +36,12 @@ export function useDownloadExport(format: ExportFormat) {
 
   return useMutation({
     mutationFn: fetchFile,
-    mutationKey: [EXPORT_KEY, format, "download" satisfies ExportAction],
+    mutationKey: [
+      DATA_TRANSFER_KEY,
+      EXPORT_KEY,
+      format,
+      "download" satisfies ExportAction,
+    ],
     onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
     onSuccess: (file) => {
       const url = URL.createObjectURL(file)
@@ -71,7 +77,12 @@ export function useShareExport(format: ExportFormat) {
 
   return useMutation({
     mutationFn: fetchFile,
-    mutationKey: [EXPORT_KEY, format, "share" satisfies ExportAction],
+    mutationKey: [
+      DATA_TRANSFER_KEY,
+      EXPORT_KEY,
+      format,
+      "share" satisfies ExportAction,
+    ],
     onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
     onSuccess: (blob) => {
       // Not returned: the export is over once the sheet has the file, however long it stays open.
@@ -88,7 +99,9 @@ export function canShareExport(format: ExportFormat): boolean {
 export function useIsExporting(format?: ExportFormat, action?: ExportAction) {
   return (
     useIsMutating({
-      mutationKey: [EXPORT_KEY, format, action].filter(Boolean),
+      mutationKey: [DATA_TRANSFER_KEY, EXPORT_KEY, format, action].filter(
+        Boolean,
+      ),
     }) > 0
   )
 }

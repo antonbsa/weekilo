@@ -2,10 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { importAccountFile, previewAccountFile } from "@/api/account-file"
 import { invalidateMeasurementData, queryKeys } from "@/api/query-keys"
+import { DATA_TRANSFER_KEY } from "@/hooks/use-data-transfer"
 
 /** Validates a JSON export on the server without writing anything. */
 export function usePreviewAccountFile() {
-  return useMutation({ mutationFn: previewAccountFile })
+  return useMutation({
+    mutationFn: previewAccountFile,
+    mutationKey: [DATA_TRANSFER_KEY],
+  })
 }
 
 /** Imports a JSON export; stays pending until every screen it reaches is refreshed. */
@@ -24,5 +28,6 @@ export function useImportAccountFile() {
 
       return result
     },
+    mutationKey: [DATA_TRANSFER_KEY],
   })
 }

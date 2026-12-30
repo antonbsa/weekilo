@@ -619,32 +619,29 @@ test("a failed JSON export says so", async ({ page }) => {
   await expect(failure(page)).toContainText("Não foi possível exportar o JSON.")
 })
 
-/** The place, text and look of every row on the screen, which a running action must leave alone. */
-const rowsLook = (page: Page) =>
+/** The place and text of every row on the screen, which a running action must leave alone. */
+const rowsLayout = (page: Page) =>
   page
     .getByRole("main")
     .getByRole("region")
     .getByRole("button")
     .evaluateAll((rows) =>
       rows.map((row) => {
-        const range = document.createRange()
+        const { height, width, x, y } = row.getBoundingClientRect()
+        const texts: unknown[] = []
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
 
-        range.selectNodeContents(
-          row.querySelector("span:not([aria-hidden])") ?? row,
-        )
+        while (walker.nextNode()) {
+          const range = document.createRange()
 
-        const { height, width, x, y } = range.getBoundingClientRect()
-        const { color, opacity } = getComputedStyle(row)
+          range.selectNodeContents(walker.currentNode)
 
-        return {
-          color,
-          height,
-          opacity,
-          text: (row as HTMLElement).innerText,
-          width,
-          x,
-          y,
+          const box = range.getBoundingClientRect()
+
+          texts.push([walker.currentNode.textContent, box.x, box.y, box.width])
         }
+
+        return { height, texts, width, x, y }
       }),
     )
 
@@ -654,7 +651,7 @@ for (const [name, url] of [
   ["Importar CSV", "**/api/import/csv/preview"],
   ["Importar JSON", "**/api/import/json/preview"],
 ] as const) {
-  test(`${name} shows a spinner on the right and changes nothing else while it runs`, async ({
+  test(`${name} shows a spinner after its label and blocks every action, moving nothing`, async ({
     page,
   }) => {
     await mockApi(page)
@@ -678,7 +675,7 @@ for (const [name, url] of [
     // Scroll first: the click would otherwise scroll the row into view and move it.
     await row.scrollIntoViewIfNeeded()
 
-    const before = await rowsLook(page)
+    const before = await rowsLayout(page)
 
     if (name.startsWith("Importar")) {
       const type = name === "Importar CSV" ? "csv" : "json"
@@ -696,18 +693,39 @@ for (const [name, url] of [
     }
 
     await expect(spinner).toBeVisible()
-    await expect(row).toBeDisabled()
-    await animationsEnd(row)
-    expect(await rowsLook(page)).toEqual(before)
 
-    const rowBox = (await row.boundingBox())!
+    for (const action of [
+      "Baixar CSV",
+      "Exportar CSV",
+      "Baixar JSON",
+      "Exportar JSON",
+      "Importar CSV",
+      "Importar JSON",
+    ]) {
+      await expect(page.getByRole("button", { name: action })).toBeDisabled()
+    }
+
+    await animationsEnd(row)
+    expect(await rowsLayout(page)).toEqual(before)
+
+    const textRight = await row
+      .getByText(name, { exact: true })
+      .evaluate((label) => {
+        const range = document.createRange()
+
+        range.selectNode(label.firstChild!)
+
+        return range.getBoundingClientRect().right
+      })
     const spinnerBox = (await spinner.boundingBox())!
 
-    expect(spinnerBox.x).toBeGreaterThan(rowBox.x + rowBox.width - 30)
+    // From the center, since the box grows and shrinks as the 16px icon turns.
+    expect(spinnerBox.x + spinnerBox.width / 2 - textRight).toBeCloseTo(16, 0)
     release()
     await expect(failure(page)).toBeVisible()
     await expect(spinner).toHaveCount(0)
-    expect(await rowsLook(page)).toEqual(before)
+    await expect(row).toBeEnabled()
+    expect(await rowsLayout(page)).toEqual(before)
   })
 }
 

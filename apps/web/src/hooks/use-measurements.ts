@@ -19,6 +19,7 @@ import {
   previewMeasurementsCsv,
 } from "@/api/measurements"
 import { isNetworkError } from "@/api/client"
+import { DATA_TRANSFER_KEY } from "@/hooks/use-data-transfer"
 import { useOutboxEntries, useOutboxEntry } from "@/hooks/use-outbox"
 import { useSessionUser } from "@/hooks/use-session-user"
 import {
@@ -362,7 +363,10 @@ export function useDeleteMeasurement() {
 
 /** Validates a CSV on the server without writing anything. */
 export function usePreviewMeasurementsCsv() {
-  return useMutation({ mutationFn: previewMeasurementsCsv })
+  return useMutation({
+    mutationFn: previewMeasurementsCsv,
+    mutationKey: [DATA_TRANSFER_KEY],
+  })
 }
 
 /** Imports a CSV; stays pending until the measurement queries are refreshed. */
@@ -383,5 +387,6 @@ export function useImportMeasurementsCsv() {
 
       return result
     },
+    mutationKey: [DATA_TRANSFER_KEY],
   })
 }

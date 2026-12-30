@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/page-title"
 import { Card } from "@/components/ui/card"
 import type { CsvImportPreview } from "@contracts/measurements"
 import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
+import { useIsTransferringData } from "@/hooks/use-data-transfer"
 import { useLanguage } from "@/hooks/use-language"
 import {
   useImportMeasurementsCsv,
@@ -29,6 +30,7 @@ import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 /** Settings subscreen that moves records in and out: the prompt for an agent to prepare a file, the exports and the imports. */
 export function DataScreen() {
   const online = useOnlineStatus()
+  const isTransferring = useIsTransferringData()
   const { language, t } = useLanguage()
   const toast = useToast()
   const previewMutation = usePreviewMeasurementsCsv()
@@ -123,7 +125,7 @@ export function DataScreen() {
         <div className="flex items-center">
           <SettingsRow
             busy={isPreviewing}
-            disabled={!online}
+            disabled={!online || isTransferring}
             icon={<UploadSimple />}
             label={t("settings.data.import")}
             onClick={() => importFileInputRef.current?.click()}

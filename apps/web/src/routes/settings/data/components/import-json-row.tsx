@@ -6,6 +6,7 @@ import {
   useImportAccountFile,
   usePreviewAccountFile,
 } from "@/hooks/use-account-file"
+import { useIsTransferringData } from "@/hooks/use-data-transfer"
 import { useLanguage } from "@/hooks/use-language"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useToast } from "@/hooks/use-toast"
@@ -17,6 +18,7 @@ import { formatJsonImportResult } from "@/routes/settings/data/lib/json-import-s
 /** The row that picks a JSON export, previews it and imports it once confirmed. */
 export function ImportJsonRow() {
   const online = useOnlineStatus()
+  const isTransferring = useIsTransferringData()
   const { language, t } = useLanguage()
   const toast = useToast()
   const previewMutation = usePreviewAccountFile()
@@ -69,7 +71,7 @@ export function ImportJsonRow() {
       />
       <SettingsRow
         busy={previewMutation.isPending}
-        disabled={!online}
+        disabled={!online || isTransferring}
         icon={<UploadSimple />}
         label={t("settings.data.importJson")}
         note={t("settings.data.importJsonNote")}

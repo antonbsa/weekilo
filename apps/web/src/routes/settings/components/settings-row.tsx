@@ -66,7 +66,7 @@ const toneClass = {
 }
 
 type SettingsRowProps = {
-  /** Whether a button row's action is running: a spinner shows on the right, in space kept for it, and taps do nothing. */
+  /** Whether the row's action is running: a spinner shows after the label, which stays in place. */
   busy?: boolean
   caret?: boolean
   icon?: ReactNode
@@ -99,6 +99,17 @@ export function SettingsRow({
     toneClass[tone],
     className,
   )
+  const text = busy ? (
+    <span className="inline-flex items-center gap-2">
+      {label}
+      {/* Held back so an action that ends at once doesn't flash it. */}
+      <span className="animate-in delay-200 fill-mode-backwards fade-in-0">
+        <Spinner />
+      </span>
+    </span>
+  ) : (
+    label
+  )
   const content = (
     <>
       {icon ? (
@@ -110,20 +121,10 @@ export function SettingsRow({
         </span>
       ) : null}
       {icon || note ? (
-        <SettingsRowText note={note}>{label}</SettingsRowText>
+        <SettingsRowText note={note}>{text}</SettingsRowText>
       ) : (
-        label
+        text
       )}
-      {busy !== undefined ? (
-        <span className="size-4 flex-none text-muted-foreground">
-          {busy ? (
-            // Held back so an action that ends at once doesn't flash it.
-            <span className="block animate-in delay-200 fill-mode-backwards fade-in-0">
-              <Spinner />
-            </span>
-          ) : null}
-        </span>
-      ) : null}
       {value !== undefined || caret ? (
         <span className="flex min-w-0 items-center gap-1 text-muted-foreground tabular-nums">
           {value}
@@ -142,15 +143,7 @@ export function SettingsRow({
 
   return props.to === undefined ? (
     // eslint-disable-next-line no-restricted-syntax -- SettingsRow is the shared button for Settings rows
-    <button
-      {...props}
-      aria-busy={busy}
-      // Not `disabled`, which would dim the row for a moment and drop the focus.
-      aria-disabled={busy || undefined}
-      className={rowClass}
-      onClick={busy ? undefined : props.onClick}
-      type="button"
-    >
+    <button {...props} aria-busy={busy} className={rowClass} type="button">
       {content}
     </button>
   ) : (

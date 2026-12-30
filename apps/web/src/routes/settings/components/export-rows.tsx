@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple"
 import { Export } from "@phosphor-icons/react/dist/csr/Export"
 
+import { useIsTransferringData } from "@/hooks/use-data-transfer"
 import {
   canShareExport,
   useDownloadExport,
@@ -30,6 +31,7 @@ export function ExportRows({
   note?: ReactNode
 }) {
   const online = useOnlineStatus()
+  const isTransferring = useIsTransferringData()
   const { t } = useLanguage()
   const download = useDownloadExport(format)
   const share = useShareExport(format)
@@ -40,7 +42,7 @@ export function ExportRows({
     <>
       <SettingsRow
         busy={isDownloading}
-        disabled={!online}
+        disabled={!online || isTransferring}
         icon={<DownloadSimple />}
         label={t(LABEL_KEYS[format].download)}
         note={note}
@@ -49,7 +51,7 @@ export function ExportRows({
       {canShareExport(format) ? (
         <SettingsRow
           busy={isSharing}
-          disabled={!online}
+          disabled={!online || isTransferring}
           icon={<Export />}
           label={t(LABEL_KEYS[format].share)}
           onClick={() => share.mutate()}
