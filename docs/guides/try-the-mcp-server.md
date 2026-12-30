@@ -27,9 +27,10 @@ The Tools tab lists `list_measurements`, `list_goals` and `list_water_totals`, a
 
 ## When It Fails
 
-| Symptom                                       | Cause                                                     | Fix                                                                 |
-| --------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| 401 with an empty body                        | The header is missing, or the token is unknown or revoked | Send `Authorization: Bearer <token>`; create a new token if needed. |
-| An SDK error about the `Accept` header        | The SDK rejects a request lacking either media type       | Send `Accept: application/json, text/event-stream`.                 |
-| 405                                           | A method other than `POST` on `/mcp`                      | Use `POST`.                                                         |
-| 403 `error code: 1010` against a deployed URL | Cloudflare blocks the default `urllib` `User-Agent`       | Send any custom `User-Agent`, such as `my-client/1.0`.              |
+| Symptom                                                     | Cause                                                                                                         | Fix                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 401 with an empty body                                      | The header is missing, or the token is unknown or revoked                                                     | Send `Authorization: Bearer <token>`; create a new token if needed.                          |
+| An SDK error about the `Accept` header                      | The SDK rejects a request lacking either media type                                                           | Send `Accept: application/json, text/event-stream`.                                          |
+| 405                                                         | A method other than `POST` on `/mcp`                                                                          | Use `POST`.                                                                                  |
+| 403 `error code: 1010` against a deployed URL               | Cloudflare blocks the default `urllib` `User-Agent`                                                           | Send any custom `User-Agent`, such as `my-client/1.0`.                                       |
+| Allowing an app fails, first with a 500 and then with a 400 | The local dev user was seeded with an id the OAuth library refuses (`dev-seed:user`), and `db:reset` keeps it | Delete the dev account in Settings, run `npm run db:seed`, sign in as dev and connect again. |
