@@ -6,7 +6,7 @@ Current-state description of the mobile UI. The approved interactive prototype i
 
 Mobile is the target and must be fully functional as an installed iPhone PWA. Screens from 1024px wide get their own layout (`0074-give-wide-screens-their-own-layout.md`), which this document describes instead of a prototype: the [sidebar](#wide-screens), [Home](#home-on-wide-screens), which takes in Trends, [History](#history), [Entry](#entry-on-wide-screens) and [Goal](#goal-on-wide-screens). Registration is the product: it must be fast, practical and accessible above everything else.
 
-Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard; see [Design system](design-system.md).
+Decisions: `0030-allow-charts-in-trends.md`, `0031-use-neutral-variation-color.md`, `0032-add-waist-sleep-disposition-and-notes-fields.md`, `0033-use-bottom-navigation.md`, `0034-support-light-dark-and-system-themes.md`, `0035-use-seven-day-weekly-target.md`, `0053-body-state-measurement-fields.md`. The design system (Tailwind CSS 4 and shadcn/ui, scale, touch and dialog rules) is `0051-adopt-tailwind-and-shadcn-ui-design-system.md`, which supersedes `0026-use-radix-ui-components.md`, and `0065-type-in-form-sheets-not-dialogs.md` amends its dialogs for forms that bring up the keyboard, and `0086-size-dialogs-for-wide-screens.md` for screens from 1024px; see [Design system](design-system.md).
 
 ## Principles
 
@@ -41,6 +41,7 @@ From 1024px of viewport width, by width alone, so a tablet in landscape gets thi
 - The content is aligned to the left, beside the sidebar. Home, History, [Entry](#entry-on-wide-screens) and [Goal](#goal-on-wide-screens) take up to 1120px; Settings keeps the phone's 520px column.
 - Screens push history entries, so Back returns to the previous screen where it was scrolled to. Cancelar, saving and deleting in Entry or Goal go back to the screen the page was opened from; opened by its address, Entry leaves for Home and Goal for Settings. Changing the date in Entry replaces the entry, so Back leaves Entry instead of walking the dates.
 - The calendar, the container list and the single-choice sheets open in a popover on their button, and the joint picker and the lists of the import preview in a centered dialog. Escape or a click outside closes them, and focus returns to the button. The metric picker in Trends only exists on narrow screens.
+- Dialogs are 560px wide when they are for reading ("How to read this card", "How to connect", the CSV format, and the import preview with its lists) and 420px otherwise, with their actions in one row on the right and Delete, in the container form, on the left. A tall one scrolls between its title and its actions.
 
 ## Screens
 

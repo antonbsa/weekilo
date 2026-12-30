@@ -1,6 +1,6 @@
 # Design System
 
-Which component to use for each case and which gap goes between which blocks. Read it before changing the UI; how each screen looks and behaves is in [UI direction](ui-direction.md). The reasoning is in [ADR 0051](../decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md), [ADR 0065](../decisions/0065-type-in-form-sheets-not-dialogs.md) and [ADR 0066](../decisions/0066-compose-forms-with-one-inset-and-gap-scale.md).
+Which component to use for each case and which gap goes between which blocks. Read it before changing the UI; how each screen looks and behaves is in [UI direction](ui-direction.md). The reasoning is in [ADR 0051](../decisions/0051-adopt-tailwind-and-shadcn-ui-design-system.md), [ADR 0065](../decisions/0065-type-in-form-sheets-not-dialogs.md), [ADR 0066](../decisions/0066-compose-forms-with-one-inset-and-gap-scale.md) and [ADR 0086](../decisions/0086-size-dialogs-for-wide-screens.md).
 
 ## Foundations
 
@@ -93,7 +93,7 @@ Entry and Goal on narrow screens share `ScreenFooter`: a bar fixed at the bottom
 | A field's label and its control                        | 8px  |
 | A label and the helper text under it                   | 4px  |
 | A form's content and its buttons                       | 24px |
-| Stacked buttons                                        | 8px  |
+| Buttons, stacked or in a row                           | 8px  |
 
 An error line takes space only while there is an error, so what is below it moves when it appears.
 
@@ -101,9 +101,10 @@ A form sheet's title shows once: when the form has one field and the title alrea
 
 ## Dialogs and sheets
 
-- **Dialogs.** Stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs. Dialogs are 340px wide at most; the "How to connect" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "How to read the card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
+- **Dialogs.** On narrow screens, stacked full-width actions with the safe action first, and one title and description style for alert and plain dialogs at every width. Dialogs are 340px wide at most; the "How to connect" dialog, whose content is a step list and a command to read, is 420px (`--container-dialog-wide`), as is the Home card's "How to read the card". A dialog is at most 5/6 of the screen tall, like the bottom sheet, so the page behind always shows; past that a long-read dialog scrolls its body while the title and actions stay in place. The scrolling body clips anything drawn past its edges, so marks centred on a bar's ends sit inside an inset of half their width.
+- **Dialogs on wide screens.** From 1024px of width a dialog for reading (`Dialog`, and the lists of the import preview) is 560px wide (`--container-dialog-reading`) and every other one is 420px (`--container-dialog-wide`). The actions sit in one row on the right, as wide as their labels, the safe action first and the main one last; an extra action such as Delete goes on the left and is first in the Tab order. Put what is between the title and the actions in `DialogBody` or `SheetBody`, which scrolls when the dialog reaches 5/6 of the screen. In CSS, the `wide:` variant is the 1024px limit.
 - **Sheets on wide screens.** From 1024px of width a `Sheet` becomes what its `wide` prop says: a `popover` on its trigger, 340px wide with a 12px inset and no overlay, for a pick that closes it, or a centered `dialog`, for content that stays open until it is dismissed. A popover needs a `SheetTrigger`, which it is placed on and returns focus to. The width decides this, while a form sheet follows the pointer.
-- **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with the [shared header](#headers), whose action is the submit (a semibold `plain` button, whose label a spinner replaces while busy), and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then Cancel, the submit action and the extra action stacked.
+- **Form sheets.** On a touch screen a form is a sheet that slides up to 12px below the safe area, at most the sheet width, with the [shared header](#headers), whose action is the submit (a semibold `plain` button, whose label a spinner replaces while busy), and the fields below from the top; an extra action such as Delete comes last, below the fields. Nothing in it follows the keyboard; it opens with its first text field focused (a time or date field, which brings up a picker instead, isn't), focused while briefly moved above the screen since iOS ignores `preventScroll` inside the sliding sheet, and with the caret hidden until the slide ends. With a mouse (a fine pointer) the same form is a regular dialog: title on top, then the fields, then the actions: Cancel, the submit action and the extra action stacked, or in the row described above on wide screens.
 
 ## Exceptions
 

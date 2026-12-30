@@ -23,6 +23,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - The button beside your default container on the water card now only adds another amount. To take water off, delete the log from today's list.
 - The message after you log water names the container, so a tap on the wrong one shows while you can still undo it.
 - With a mouse, scale options, dates, arrows, text buttons, fields, Settings and switch rows and calendar days now light up as you point at them.
+- On a computer or a tablet in landscape, dialogs are wider, instructions and import previews most of all, with their buttons side by side at the bottom right. In a short window, the title and the buttons stay in view while the rest scrolls.
 
 ## [0.12.0] - 2026-12-28
 

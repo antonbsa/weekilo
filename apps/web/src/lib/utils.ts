@@ -9,6 +9,7 @@ const twMerge = extendTailwindMerge({
         "switch",
         "dialog",
         "dialog-wide",
+        "dialog-reading",
         "sheet",
         "form",
         "field",

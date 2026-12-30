@@ -6,6 +6,7 @@ import { ScreenHeader } from "@/components/screen-header"
 import { Button } from "@/components/ui/button"
 import {
   dialogContentClass,
+  modalBodyClass,
   modalFooterClass,
   modalHeaderClass,
   modalOverlayClass,
@@ -13,6 +14,7 @@ import {
   sheetOverlayClass,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useUnsavedEditsFlag } from "@/hooks/use-unsaved-edits-flag"
 import { focusWithoutPan, isTextField } from "@/lib/text-field"
@@ -27,7 +29,7 @@ const SheetOpenContext = React.createContext(true)
 
 /**
  * A short form with text fields. On a touch screen it is an iOS form sheet: nearly full height, Cancel and the submit action in the header, fields at the top.
- * Nothing in the sheet follows the phone keyboard: the fields and the action stay above where the keyboard opens, so it never has to move. Elsewhere it is a centered dialog with stacked actions.
+ * Nothing in the sheet follows the phone keyboard: the fields and the action stay above where the keyboard opens, so it never has to move. Elsewhere it is a centered dialog with its actions below the fields.
  */
 function FormSheet({
   open,
@@ -172,7 +174,9 @@ function FormSheetForm({ className, ...props }: React.ComponentProps<"form">) {
   return (
     <form
       className={cn(
-        isSheet ? "flex min-h-0 flex-1 flex-col" : "grid gap-4",
+        isSheet
+          ? "flex min-h-0 flex-1 flex-col"
+          : "grid gap-4 wide:flex wide:min-h-0 wide:flex-col",
         className,
       )}
       data-slot="form-sheet-form"
@@ -188,12 +192,12 @@ type FormSheetLayoutProps = {
   /** A `FormSheetClose` that discards the form. */
   cancel?: React.ReactNode
   children: React.ReactNode
-  /** A secondary action such as Delete: below the fields in the sheet, last among the dialog's actions. */
+  /** A secondary action such as Delete: below the fields in the sheet, last among the dialog's stacked actions, or on the left of their row on wide screens. */
   extraAction?: React.ReactNode
   title: React.ReactNode
 }
 
-/** The sheet's header (Cancel, title, action) over the fields, or the dialog's title, fields and stacked actions. */
+/** The sheet's header (Cancel, title, action) over the fields, or the dialog's title, fields and actions. */
 function FormSheetLayout({
   action,
   cancel,
@@ -202,6 +206,7 @@ function FormSheetLayout({
   title,
 }: FormSheetLayoutProps) {
   const isSheet = React.use(SheetLayoutContext)
+  const isWide = useIsWideScreen()
 
   if (!isSheet) {
     return (
@@ -211,13 +216,20 @@ function FormSheetLayout({
             {title}
           </SheetPrimitive.Title>
         </div>
-        <div className="grid gap-4" data-slot="form-sheet-body">
+        <div
+          className={cn("grid gap-4", modalBodyClass)}
+          data-slot="form-sheet-body"
+        >
           {children}
         </div>
         <div className={modalFooterClass} data-slot="form-sheet-footer">
+          {/* Placed in the DOM where it shows, so Tab follows the visual order. */}
+          {isWide && extraAction ? (
+            <div className="mr-auto">{extraAction}</div>
+          ) : null}
           {cancel}
           {action}
-          {extraAction}
+          {isWide ? null : extraAction}
         </div>
       </>
     )

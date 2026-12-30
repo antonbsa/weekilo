@@ -91,11 +91,11 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0037 — Use TanStack Query for Server State](0037-use-tanstack-query-for-server-state.md) · Accepted · amended by 0059
 - [0038 — Use react-day-picker for the Registration Calendar](0038-use-react-day-picker-for-registration-calendar.md) · Accepted · amended by 0056
 - [0039 — Compute Weekly Variation in the UI](0039-compute-weekly-variation-in-the-ui.md) · Accepted
-- [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034 · amended by 0065, 0066, 0075
+- [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034 · amended by 0065, 0066, 0075, 0086
 - [0056 — English Base Language with pt-BR and es Translations](0056-english-base-language-with-pt-br-and-es-translations.md) · Accepted · amends 0022, 0038, 0043, 0048
 - [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037 · amended by 0061, 0077
 - [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
-- [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066
+- [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066, 0086
 - [0066 — Compose Forms with One Inset and Gap Scale](0066-compose-forms-with-one-inset-and-gap-scale.md) · Accepted · amends 0051, 0065
 - [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033 · amended by 0079, 0081
 - [0075 — Highlight the Waist Card When a Week Passes](0075-highlight-the-waist-card-when-a-week-passes.md) · Accepted · amends 0051
@@ -103,6 +103,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0077 — Let a Write with a Queue Own Its Cache Updates](0077-let-a-write-with-a-queue-own-its-cache-updates.md) · Accepted · amends 0059
 - [0079 — Lay Out Entry in Two Columns on Wide Screens](0079-lay-out-entry-in-two-columns-on-wide-screens.md) · Accepted · amends 0074 · amended by 0081
 - [0081 — Put the Goal Chart Beside Its Form on Wide Screens](0081-put-the-goal-chart-beside-its-form-on-wide-screens.md) · Accepted · amends 0030, 0074, 0079 · amended by 0087
+- [0086 — Size Dialogs for Wide Screens](0086-size-dialogs-for-wide-screens.md) · Accepted · amends 0051, 0065
 
 ### Delivery
 
