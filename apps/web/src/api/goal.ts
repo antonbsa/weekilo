@@ -1,8 +1,8 @@
 import type {
   Goal,
-  GoalInput,
   GoalListResponse,
   GoalResponse,
+  GoalSaveInput,
   GoalSaveResponse,
 } from "@contracts/goals"
 import { request } from "@/api/client"
@@ -32,7 +32,7 @@ function fetchGoal(path: string): Promise<GoalResponse> {
   return request<GoalResponse>(path, { method: "GET" }, "LOAD_GOAL_FAILED")
 }
 
-export async function saveGoal(input: GoalInput): Promise<Goal> {
+export async function saveGoal(input: GoalSaveInput): Promise<Goal> {
   const payload = await request<GoalSaveResponse>(
     "/api/goal",
     {

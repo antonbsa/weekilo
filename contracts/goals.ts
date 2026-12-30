@@ -24,7 +24,7 @@ export const Goal = z.strictObject({
 })
 export type Goal = z.infer<typeof Goal>
 
-/** Body of `PUT /api/goal`: the targets, pace and optional start date (default today); start references are computed server-side at that date. Absent or null means unset. */
+/** The targets, pace and optional start date of a goal; start references are computed server-side at that date. Absent or null means unset. */
 export const GoalInput = z.strictObject({
   type: GoalType,
   targetWeightKg: z.number(),
@@ -37,6 +37,14 @@ export const GoalInput = z.strictObject({
   startDate: z.string().nullable().optional(),
 })
 export type GoalInput = z.infer<typeof GoalInput>
+
+/** Whether a save changes the active goal or starts another one. */
+export const GoalIntent = z.enum(["adjust", "new"])
+export type GoalIntent = z.infer<typeof GoalIntent>
+
+/** Body of `PUT /api/goal`. An absent `startDate` means today, or the active goal's own start when adjusting. */
+export const GoalSaveInput = GoalInput.extend({ intent: GoalIntent })
+export type GoalSaveInput = z.infer<typeof GoalSaveInput>
 
 /** The metric values a goal reads from a day or a window; null when there is none. */
 export const GoalMetricValues = z.strictObject({

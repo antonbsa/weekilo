@@ -539,9 +539,9 @@ describe("per-user data", () => {
 
   it("reads, changes and ends only the caller's goal", async () => {
     const { ana, bia, request, sqlite } = setup()
-    const putGoal = (cookie: string, targetWeightKg: number) =>
+    const putGoal = (cookie: string, targetWeightKg: number, intent = "new") =>
       request(cookie, "/api/goal", {
-        body: JSON.stringify({ type: "lose", targetWeightKg }),
+        body: JSON.stringify({ intent, type: "lose", targetWeightKg }),
         headers: { "content-type": "application/json" },
         method: "PUT",
       })
@@ -574,9 +574,8 @@ describe("per-user data", () => {
       404,
     )
 
-    // Same day, so each save overwrites its own user's goal in place
     expect((await putGoal(bia, 85)).status).toBe(200)
-    expect((await putGoal(ana, 56)).status).toBe(200)
+    expect((await putGoal(ana, 56, "adjust")).status).toBe(200)
     expect(activeTargets()).toEqual([
       { target_weight_kg: 56, user_id: "ana" },
       { target_weight_kg: 85, user_id: "bia" },
@@ -775,7 +774,11 @@ describe("per-user data", () => {
     const goalRows = () => sqlite.prepare("SELECT * FROM goals").all()
 
     await request(ana, "/api/goal", {
-      body: JSON.stringify({ type: "lose", targetWeightKg: 55 }),
+      body: JSON.stringify({
+        intent: "new",
+        type: "lose",
+        targetWeightKg: 55,
+      }),
       headers: { "content-type": "application/json" },
       method: "PUT",
     })

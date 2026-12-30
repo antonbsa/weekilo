@@ -165,7 +165,11 @@ describe("the same write sent twice at once is accepted twice", () => {
   it("for the first goal, leaving one active", async () => {
     const { goalRows, insertMeasurement, send } = setup()
     const save = () =>
-      send("PUT", "/api/goal", { targetWeightKg: 80, type: "lose" })
+      send("PUT", "/api/goal", {
+        intent: "new",
+        targetWeightKg: 80,
+        type: "lose",
+      })
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 90 })
 
@@ -190,7 +194,7 @@ describe("the same write sent twice at once is accepted twice", () => {
   it("for a new version of a goal, closing the previous one once", async () => {
     const { goalRows, insertMeasurement, send } = setup()
     const save = (targetWeightKg: number) =>
-      send("PUT", "/api/goal", { targetWeightKg, type: "lose" })
+      send("PUT", "/api/goal", { intent: "new", targetWeightKg, type: "lose" })
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 90 })
     vi.setSystemTime(new Date("2026-06-05T12:00:00.000Z"))
@@ -204,6 +208,20 @@ describe("the same write sent twice at once is accepted twice", () => {
         start_date: "2026-06-05",
         target_weight_kg: 80,
       },
+      { end_date: null, start_date: "2026-06-10", target_weight_kg: 75 },
+    ])
+  })
+
+  it("for a goal replacing one started today, keeping one", async () => {
+    const { goalRows, insertMeasurement, send } = setup()
+    const save = (targetWeightKg: number) =>
+      send("PUT", "/api/goal", { intent: "new", targetWeightKg, type: "lose" })
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 90 })
+    await save(80)
+
+    expect(await statusesOf([save(75), save(75)])).toEqual([200, 200])
+    expect(goalRows()).toEqual([
       { end_date: null, start_date: "2026-06-10", target_weight_kg: 75 },
     ])
   })

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import {
   earliestStart,
   emptyGoalForm,
-  goalStartHint,
   goalToForm,
   isGoalDirty,
   resolveStartReference,
@@ -273,29 +272,6 @@ describe("start date", () => {
       ok: true,
       value: { targetWeightKg: 80, toleranceKg: 1.3 },
     })
-  })
-
-  it("warns about a new phase only when the targets change and the start moves later", () => {
-    const active = goal({ startDate: "2026-06-01" })
-    const hint = (overrides: Partial<GoalFormState>) =>
-      goalStartHint(
-        active,
-        validateGoalForm(form({ ...goalToForm(active), ...overrides }), TODAY),
-        t,
-      )
-
-    expect(hint({ startDate: "2026-06-05", weightDigits: "700" })).toBe(
-      "Uma data posterior inicia uma nova fase; a meta atual fica no histórico.",
-    )
-    expect(hint({ startDate: "2026-06-05" })).toBeNull()
-    expect(hint({ startDate: "2026-06-01", weightDigits: "700" })).toBeNull()
-    expect(
-      goalStartHint(
-        null,
-        validateGoalForm(form({ startDate: "2026-06-05" }), TODAY),
-        t,
-      ),
-    ).toBeNull()
   })
 
   it("labels the preview's reference Atual today and Em DD/MM otherwise", () => {

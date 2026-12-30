@@ -7,6 +7,7 @@ import {
   expectedValue,
   goalDirection,
   keptStartReference,
+  newGoalMinStart,
   goalMetricStatus,
   sevenDayAverage,
   startReference,
@@ -343,8 +344,12 @@ describe("validateGoalInput", () => {
     ).toMatchObject({ ok: false, field: "startDate" })
   })
 
-  it("falls back to the stored start for a metric whose records were deleted", () => {
-    const saved = goal({ startWeightKg: 84, startWaistCm: 90 })
+  it("keeps the stored start of an earlier day, reading only what was never stored", () => {
+    const saved = goal({
+      startDate: "2026-12-01",
+      startWeightKg: 84,
+      startWaistCm: 90,
+    })
 
     expect(
       keptStartReference(
@@ -355,12 +360,72 @@ describe("validateGoalInput", () => {
           waistCm: 88,
         },
         saved,
+        TODAY,
+      ),
+    ).toEqual({
+      weightKg: 84,
+      bodyFatPercentage: 20,
+      musclePercentage: null,
+      waistCm: 90,
+    })
+  })
+
+  it("reads a goal started today again, falling back to what it stored", () => {
+    const saved = goal({
+      startDate: TODAY,
+      startWeightKg: 84,
+      startBodyFatPercentage: 22,
+      startWaistCm: 90,
+    })
+
+    expect(
+      keptStartReference(
+        {
+          weightKg: null,
+          bodyFatPercentage: 20,
+          musclePercentage: null,
+          waistCm: 88,
+        },
+        saved,
+        TODAY,
       ),
     ).toEqual({
       weightKg: 84,
       bodyFatPercentage: 20,
       musclePercentage: null,
       waistCm: 88,
+    })
+  })
+
+  it("starts a new goal after the active one, or today over one started today", () => {
+    const active = { startDate: "2026-12-01" }
+    const closed = { date: "2026-11-01", reason: "previous_goal" } as const
+
+    expect(newGoalMinStart(closed, null, TODAY)).toBe(closed)
+    expect(newGoalMinStart(closed, active, TODAY)).toEqual({
+      date: "2026-12-02",
+      reason: "active_goal",
+    })
+    expect(newGoalMinStart(null, { startDate: TODAY }, TODAY)).toEqual({
+      date: TODAY,
+      reason: "active_goal",
+    })
+    // The records before the first one left were deleted
+    const firstWeight = { date: "2026-12-05", reason: "first_weight" } as const
+    expect(newGoalMinStart(firstWeight, active, TODAY)).toBe(firstWeight)
+  })
+
+  it("refuses a start before the one a new goal may have", () => {
+    expect(
+      validateGoalInput({ ...lose, startDate: "2026-12-01" }, TODAY, {
+        date: "2026-12-02",
+        reason: "active_goal",
+      }),
+    ).toMatchObject({
+      ok: false,
+      field: "startDate",
+      code: "GOAL_START_NOT_AFTER_ACTIVE_GOAL",
+      params: { date: "2026-12-02" },
     })
   })
 

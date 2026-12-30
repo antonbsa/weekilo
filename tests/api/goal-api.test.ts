@@ -24,6 +24,10 @@ function setup() {
       headers: { "content-type": "application/json" },
       method: "PUT",
     })
+  const startGoal = (cookie: string, goal: object) =>
+    putGoal(cookie, { ...goal, intent: "new" })
+  const adjustGoal = (cookie: string, goal: object) =>
+    putGoal(cookie, { ...goal, intent: "adjust" })
   const getGoal = async (cookie: string) =>
     (await readBody(await request(cookie, "/api/goal"), "GET /api/goal", 200))
       .goal
@@ -38,6 +42,7 @@ function setup() {
 
   return {
     ...testEnv,
+    adjustGoal,
     ana,
     bia,
     getGoal,
@@ -45,6 +50,7 @@ function setup() {
     listGoals,
     putGoal,
     request,
+    startGoal,
   }
 }
 
@@ -125,7 +131,7 @@ describe("PUT /api/goal", () => {
   })
 
   it("creates a goal with 7-day average start references", async () => {
-    const { ana, getGoal, insertMeasurement, putGoal } = setup()
+    const { ana, getGoal, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", {
       date: "2026-06-04",
@@ -139,7 +145,7 @@ describe("PUT /api/goal", () => {
     })
     insertMeasurement("ana", { date: "2026-06-03", weight_kg: 100 })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       weeklyRateKg: 0.5,
@@ -167,7 +173,7 @@ describe("PUT /api/goal", () => {
   })
 
   it("falls back to the latest record per metric when the window is empty", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", {
       date: "2026-05-01",
@@ -177,7 +183,7 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-05-20", weight_kg: 84 })
 
     const { goal } = await readBody(
-      await putGoal(ana, {
+      await startGoal(ana, {
         type: "lose",
         targetWeightKg: 75,
         targetBodyFatPercentage: 20,
@@ -193,7 +199,7 @@ describe("PUT /api/goal", () => {
   })
 
   it("starts a secondary metric from its first record after a past start", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-05-01", weight_kg: 85 })
     insertMeasurement("ana", {
@@ -207,7 +213,7 @@ describe("PUT /api/goal", () => {
       waist_cm: 91,
     })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 75,
       targetWaistCm: 85,
@@ -222,11 +228,11 @@ describe("PUT /api/goal", () => {
   })
 
   it("accepts a secondary target with no record and stores no start for it", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 75,
       targetMusclePercentage: 40,
@@ -239,8 +245,8 @@ describe("PUT /api/goal", () => {
   })
 
   it("rejects creating a goal with no measurements", async () => {
-    const { ana, goalRows, putGoal } = setup()
-    const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
+    const { ana, goalRows, startGoal } = setup()
+    const response = await startGoal(ana, { type: "lose", targetWeightKg: 72 })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       code: "GOAL_NO_WEIGHT_RECORD",
@@ -250,16 +256,16 @@ describe("PUT /api/goal", () => {
   })
 
   it("surfaces the domain code and params for the form-level and start-level rules", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const past = await putGoal(ana, {
+    const past = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       deadline: TODAY,
     })
-    const wrongSide = await putGoal(ana, { type: "lose", targetWeightKg: 85 })
+    const wrongSide = await startGoal(ana, { type: "lose", targetWeightKg: 85 })
 
     expect(await readBody(past, "PUT /api/goal", 400)).toMatchObject({
       code: "GOAL_DEADLINE_NOT_FUTURE",
@@ -270,22 +276,65 @@ describe("PUT /api/goal", () => {
     })
   })
 
+  it("refuses a save with no intent or an unknown one, changing nothing", async () => {
+    const { ana, goalRows, insertMeasurement, putGoal, startGoal } = setup()
+    const input = { type: "lose", targetWeightKg: 70 }
+
+    insertMeasurement("ana", { date: "2026-06-01", weight_kg: 80 })
+    await startGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
+      startDate: "2026-06-01",
+    })
+    const before = goalRows("ana")
+
+    for (const body of [input, { ...input, intent: "replace" }]) {
+      expect(
+        await readBody(await putGoal(ana, body), "PUT /api/goal", 400),
+      ).toMatchObject({
+        code: "INVALID_GOAL_INTENT",
+        name: "ValidationError",
+      })
+    }
+
+    expect(goalRows("ana")).toEqual(before)
+  })
+
   it("rejects a body that isn't a goal", async () => {
     const { ana, putGoal } = setup()
-    const response = await putGoal(ana, "nope")
+    for (const [body, code] of [
+      ["nope", "INVALID_GOAL_INTENT"],
+      [{ intent: "new" }, "GOAL_TYPE_REQUIRED"],
+    ]) {
+      expect(
+        await readBody(await putGoal(ana, body), "PUT /api/goal", 400),
+      ).toMatchObject({ code })
+    }
+  })
 
-    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
-      code: "GOAL_TYPE_REQUIRED",
+  it("refuses to adjust when there is no active goal", async () => {
+    const { adjustGoal, ana, goalRows, insertMeasurement } = setup()
+
+    insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const response = await adjustGoal(ana, {
+      type: "lose",
+      targetWeightKg: 72,
     })
+
+    expect(await readBody(response, "PUT /api/goal", 404)).toMatchObject({
+      code: "GOAL_NOT_FOUND",
+    })
+    expect(goalRows("ana")).toEqual([])
   })
 
   it("overwrites in place a goal that started today, recomputing the start", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const first = await readBody(
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      await startGoal(ana, { type: "lose", targetWeightKg: 72 }),
       "PUT /api/goal",
       200,
     )
@@ -293,7 +342,7 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-06-09", weight_kg: 82 })
 
     const second = await readBody(
-      await putGoal(ana, { type: "lose", targetWeightKg: 70 }),
+      await adjustGoal(ana, { type: "lose", targetWeightKg: 70 }),
       "PUT /api/goal",
       200,
     )
@@ -303,13 +352,13 @@ describe("PUT /api/goal", () => {
     expect(goalRows("ana")).toHaveLength(1)
   })
 
-  it("closes yesterday and opens a new version today when a later edit changes the goal", async () => {
-    const { ana, getGoal, goalRows, insertMeasurement, putGoal } = setup()
+  it("closes the active goal yesterday when a new one starts today", async () => {
+    const { ana, getGoal, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const first = await readBody(
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      await startGoal(ana, { type: "lose", targetWeightKg: 72 }),
       "PUT /api/goal",
       200,
     )
@@ -318,7 +367,7 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-06-12", weight_kg: 79 })
 
     const second = await readBody(
-      await putGoal(ana, { type: "lose", targetWeightKg: 70 }),
+      await startGoal(ana, { type: "lose", targetWeightKg: 70 }),
       "PUT /api/goal",
       200,
     )
@@ -338,13 +387,13 @@ describe("PUT /api/goal", () => {
   })
 
   it("moves an active goal dated ahead of today back to today when no start is given", async () => {
-    const { ana, getGoal, goalRows, insertMeasurement, putGoal, sqlite } =
+    const { adjustGoal, ana, getGoal, goalRows, insertMeasurement, sqlite } =
       setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
     seedGoal(sqlite, "ana", "future", "2026-06-11", null)
 
-    const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
+    const response = await adjustGoal(ana, { type: "lose", targetWeightKg: 72 })
     const { goal } = await readBody(response, "PUT /api/goal", 200)
 
     expect(goal).toMatchObject({
@@ -360,14 +409,14 @@ describe("PUT /api/goal", () => {
   })
 
   it("rejects a start before the previous goal's end, so versions never overlap", async () => {
-    const { ana, insertMeasurement, listGoals, putGoal, sqlite } = setup()
+    const { adjustGoal, ana, insertMeasurement, listGoals, sqlite } = setup()
 
     // Version A ended 06-10 and B started 06-11, then today became 06-10 again
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
     seedGoal(sqlite, "ana", "a", "2026-06-01", "2026-06-10")
     seedGoal(sqlite, "ana", "b", "2026-06-11", null)
 
-    const response = await putGoal(ana, { type: "lose", targetWeightKg: 72 })
+    const response = await adjustGoal(ana, { type: "lose", targetWeightKg: 72 })
 
     expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
       code: "GOAL_START_BEFORE_PREVIOUS_GOAL_END",
@@ -384,14 +433,14 @@ describe("PUT /api/goal", () => {
     ])
   })
 
-  it("keeps the active goal when a later save changes nothing", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+  it("keeps the active goal when a later adjustment changes nothing", async () => {
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const input = { type: "lose", targetWeightKg: 72, weeklyRateKg: 0.5 }
     const first = await readBody(
-      await putGoal(ana, input),
+      await startGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -400,7 +449,7 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-06-15", weight_kg: 78 })
 
     const again = await readBody(
-      await putGoal(ana, input),
+      await adjustGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -410,13 +459,13 @@ describe("PUT /api/goal", () => {
   })
 
   it("keeps an unchanged goal even after the current weight passed the target", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const input = { type: "lose", targetWeightKg: 72 }
     const first = await readBody(
-      await putGoal(ana, input),
+      await startGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -424,7 +473,7 @@ describe("PUT /api/goal", () => {
     setSystemTime("2026-07-01T12:00:00.000Z")
     insertMeasurement("ana", { date: "2026-07-01", weight_kg: 71 })
 
-    const again = await putGoal(ana, input)
+    const again = await adjustGoal(ana, input)
     expect((await readBody(again, "PUT /api/goal", 200)).goal.id).toBe(
       first.goal.id,
     )
@@ -432,7 +481,7 @@ describe("PUT /api/goal", () => {
   })
 
   it("computes yesterday in the user's time zone near midnight UTC", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal, sqlite } = setup()
+    const { ana, goalRows, insertMeasurement, sqlite, startGoal } = setup()
 
     // 23:30 UTC on 06-10 is already 06-11 in Tokyo
     sqlite
@@ -442,13 +491,13 @@ describe("PUT /api/goal", () => {
     insertMeasurement("ana", { date: "2026-06-11", weight_kg: 80 })
 
     const first = await readBody(
-      await putGoal(ana, { type: "lose", targetWeightKg: 72 }),
+      await startGoal(ana, { type: "lose", targetWeightKg: 72 }),
       "PUT /api/goal",
       200,
     )
 
     setSystemTime("2026-06-11T23:30:00.000Z")
-    await putGoal(ana, { type: "lose", targetWeightKg: 70 })
+    await startGoal(ana, { type: "lose", targetWeightKg: 70 })
 
     expect(first.goal.startDate).toBe("2026-06-11")
     expect(goalRows("ana")).toMatchObject([
@@ -458,15 +507,194 @@ describe("PUT /api/goal", () => {
   })
 })
 
+describe("adjusting the goal", () => {
+  /** An active goal started on 06-01, from 84 kg and a 90 cm waist. */
+  async function activeGoal() {
+    const context = setup()
+
+    context.insertMeasurement("ana", {
+      date: "2026-06-01",
+      weight_kg: 84,
+      waist_cm: 90,
+    })
+    context.insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const { goal } = await readBody(
+      await context.startGoal(context.ana, {
+        type: "lose",
+        targetWeightKg: 72,
+        startDate: "2026-06-01",
+      }),
+      "PUT /api/goal",
+      200,
+    )
+
+    return { ...context, goal }
+  }
+
+  it("overwrites it even when the target changes and the start moves later", async () => {
+    const { adjustGoal, ana, goal, goalRows } = await activeGoal()
+
+    const response = await adjustGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+      startDate: "2026-06-08",
+    })
+
+    expect((await readBody(response, "PUT /api/goal", 200)).goal.id).toBe(
+      goal.id,
+    )
+    expect(goalRows("ana")).toMatchObject([
+      { target_weight_kg: 70, start_date: "2026-06-08", end_date: null },
+    ])
+  })
+
+  it("keeps the stored start of an unchanged start date, whatever the records say now", async () => {
+    const { adjustGoal, ana, request, sqlite } = await activeGoal()
+
+    sqlite
+      .prepare("UPDATE measurements SET weight_kg = 76, waist_cm = 80")
+      .run()
+
+    const reference = await readBody(
+      await request(ana, "/api/goal?startDate=2026-06-01"),
+      "GET /api/goal",
+      200,
+    )
+    const response = await adjustGoal(ana, {
+      type: "lose",
+      targetWeightKg: 78,
+      startDate: "2026-06-01",
+    })
+
+    expect(reference.startReference).toMatchObject({
+      weightKg: 84,
+      waistCm: 90,
+    })
+    expect((await readBody(response, "PUT /api/goal", 200)).goal).toMatchObject(
+      {
+        targetWeightKg: 78,
+        startWeightKg: 84,
+        startWaistCm: 90,
+      },
+    )
+  })
+
+  it("keeps the goal's start when none is sent", async () => {
+    const { adjustGoal, ana, goal } = await activeGoal()
+
+    const response = await adjustGoal(ana, {
+      type: "lose",
+      targetWeightKg: 70,
+    })
+
+    expect((await readBody(response, "PUT /api/goal", 200)).goal).toMatchObject(
+      {
+        id: goal.id,
+        startDate: "2026-06-01",
+        startWeightKg: 84,
+      },
+    )
+  })
+})
+
+describe("starting a new goal", () => {
+  const input = { type: "lose", targetWeightKg: 72 }
+
+  async function activeSince(startDate: string) {
+    const context = setup()
+
+    context.insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
+    context.insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
+
+    const { goal } = await readBody(
+      await context.startGoal(context.ana, { ...input, startDate }),
+      "PUT /api/goal",
+      200,
+    )
+
+    return { ...context, goal }
+  }
+
+  it("ends the active goal even with identical targets", async () => {
+    const { ana, goal, goalRows, startGoal } = await activeSince("2026-06-01")
+
+    const response = await startGoal(ana, input)
+
+    expect((await readBody(response, "PUT /api/goal", 200)).goal.id).not.toBe(
+      goal.id,
+    )
+    expect(goalRows("ana")).toMatchObject([
+      { id: goal.id, start_date: "2026-06-01", end_date: "2026-06-09" },
+      { start_date: TODAY, end_date: null },
+    ])
+  })
+
+  it("refuses a start that isn't after the active goal's", async () => {
+    const { ana, goalRows, startGoal } = await activeSince("2026-06-03")
+    const before = goalRows("ana")
+
+    for (const startDate of ["2026-06-02", "2026-06-03"]) {
+      const response = await startGoal(ana, { ...input, startDate })
+
+      expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
+        code: "GOAL_START_NOT_AFTER_ACTIVE_GOAL",
+        params: { date: "2026-06-04" },
+      })
+    }
+
+    expect(goalRows("ana")).toEqual(before)
+    expect(
+      (await startGoal(ana, { ...input, startDate: "2026-06-04" })).status,
+    ).toBe(200)
+    expect(goalRows("ana")).toMatchObject([
+      { end_date: "2026-06-03" },
+      { start_date: "2026-06-04", end_date: null },
+    ])
+  })
+
+  it("replaces a goal that started today, with a start reference of its own", async () => {
+    const { ana, goal, goalRows, startGoal, sqlite } = await activeSince(TODAY)
+
+    sqlite
+      .prepare("UPDATE measurements SET weight_kg = 78 WHERE date = ?")
+      .run(TODAY)
+
+    const response = await startGoal(ana, { ...input, targetWeightKg: 70 })
+
+    expect((await readBody(response, "PUT /api/goal", 200)).goal).toMatchObject(
+      { targetWeightKg: 70, startWeightKg: 78 },
+    )
+    expect(goal.startWeightKg).toBe(80)
+    expect(goalRows("ana")).toMatchObject([
+      { target_weight_kg: 70, start_date: TODAY, end_date: null },
+    ])
+  })
+
+  it("can't start before a goal that started today", async () => {
+    const { ana, startGoal } = await activeSince(TODAY)
+
+    const response = await startGoal(ana, {
+      ...input,
+      startDate: "2026-06-09",
+    })
+
+    expect(await readBody(response, "PUT /api/goal", 400)).toMatchObject({
+      code: "GOAL_START_NOT_AFTER_ACTIVE_GOAL",
+      params: { date: TODAY },
+    })
+  })
+})
+
 describe("goal start date", () => {
   it("starts the goal on a past date with the start reference of that day", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-03", weight_kg: 82 })
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       weeklyRateKg: 0.5,
@@ -481,12 +709,12 @@ describe("goal start date", () => {
   })
 
   it("checks the target against the start reference of the chosen date", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-03", weight_kg: 70 })
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-03",
@@ -499,11 +727,11 @@ describe("goal start date", () => {
   })
 
   it("rejects a start in the future", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+    const { ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
-    const response = await putGoal(ana, {
+    const response = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-11",
@@ -515,14 +743,14 @@ describe("goal start date", () => {
     expect(goalRows("ana")).toEqual([])
   })
 
-  it("overwrites the active goal when the start moves back or stays", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+  it("overwrites the active goal when adjusting the start back", async () => {
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const first = await readBody(
-      await putGoal(ana, {
+      await startGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-05",
@@ -531,7 +759,7 @@ describe("goal start date", () => {
       200,
     )
     const moved = await readBody(
-      await putGoal(ana, {
+      await adjustGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
@@ -548,14 +776,14 @@ describe("goal start date", () => {
     expect(goalRows("ana")).toHaveLength(1)
   })
 
-  it("closes the active goal the day before a later start and opens the new one there", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+  it("closes the active goal the day before a new one starts in the past", async () => {
+    const { ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
 
     const first = await readBody(
-      await putGoal(ana, {
+      await startGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
@@ -564,7 +792,7 @@ describe("goal start date", () => {
       200,
     )
     const second = await readBody(
-      await putGoal(ana, {
+      await startGoal(ana, {
         type: "lose",
         targetWeightKg: 70,
         startDate: "2026-06-07",
@@ -583,20 +811,20 @@ describe("goal start date", () => {
     ])
   })
 
-  it("moves the start of an unchanged goal later in place, so it can move back again", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+  it("moves the start later in place when adjusting, so it can move back again", async () => {
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-07", weight_kg: 82 })
 
     const input = { type: "lose", targetWeightKg: 72 }
     const first = await readBody(
-      await putGoal(ana, { ...input, startDate: "2026-06-01" }),
+      await startGoal(ana, { ...input, startDate: "2026-06-01" }),
       "PUT /api/goal",
       200,
     )
     const later = await readBody(
-      await putGoal(ana, { ...input, startDate: "2026-06-07" }),
+      await adjustGoal(ana, { ...input, startDate: "2026-06-07" }),
       "PUT /api/goal",
       200,
     )
@@ -608,7 +836,7 @@ describe("goal start date", () => {
     })
     expect(goalRows("ana")).toHaveLength(1)
 
-    const back = await putGoal(ana, { ...input, startDate: "2026-06-03" })
+    const back = await adjustGoal(ana, { ...input, startDate: "2026-06-03" })
 
     expect(back.status).toBe(200)
     expect(goalRows("ana")).toMatchObject([
@@ -617,16 +845,16 @@ describe("goal start date", () => {
   })
 
   it("accepts the active goal's deadline once it passed, but not a new past one", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
 
     const input = { type: "lose", targetWeightKg: 72, deadline: "2026-06-20" }
 
-    await putGoal(ana, { ...input, startDate: "2026-06-01" })
+    await startGoal(ana, { ...input, startDate: "2026-06-01" })
     setSystemTime("2026-06-25T12:00:00.000Z")
 
-    const kept = await putGoal(ana, {
+    const kept = await adjustGoal(ana, {
       ...input,
       targetBodyFatPercentage: 20,
       startDate: "2026-06-01",
@@ -635,7 +863,7 @@ describe("goal start date", () => {
     expect(kept.status).toBe(200)
     expect(goalRows("ana")).toHaveLength(1)
 
-    const changed = await putGoal(ana, { ...input, deadline: "2026-06-21" })
+    const changed = await adjustGoal(ana, { ...input, deadline: "2026-06-21" })
 
     expect(await readBody(changed, "PUT /api/goal", 400)).toMatchObject({
       code: "GOAL_DEADLINE_NOT_FUTURE",
@@ -643,13 +871,13 @@ describe("goal start date", () => {
   })
 
   it("keeps the active goal when the targets and the start are unchanged", async () => {
-    const { ana, goalRows, insertMeasurement, putGoal } = setup()
+    const { adjustGoal, ana, goalRows, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
 
     const input = { type: "lose", targetWeightKg: 72, startDate: "2026-06-01" }
     const first = await readBody(
-      await putGoal(ana, input),
+      await startGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -657,7 +885,7 @@ describe("goal start date", () => {
     insertMeasurement("ana", { date: TODAY, weight_kg: 71 })
 
     const again = await readBody(
-      await putGoal(ana, input),
+      await adjustGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -667,17 +895,17 @@ describe("goal start date", () => {
   })
 
   it("rejects a start on or before the day the previous goal ended", async () => {
-    const { ana, insertMeasurement, putGoal, sqlite } = setup()
+    const { ana, insertMeasurement, sqlite, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     seedGoal(sqlite, "ana", "old", "2026-05-01", "2026-06-02")
 
-    const early = await putGoal(ana, {
+    const early = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-02",
     })
-    const ok = await putGoal(ana, {
+    const ok = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-03",
@@ -691,16 +919,16 @@ describe("goal start date", () => {
   })
 
   it("rejects a start before the first weight record", async () => {
-    const { ana, insertMeasurement, putGoal } = setup()
+    const { ana, insertMeasurement, startGoal } = setup()
 
     insertMeasurement("ana", { date: "2026-06-03", weight_kg: 84 })
 
-    const early = await putGoal(ana, {
+    const early = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-02",
     })
-    const ok = await putGoal(ana, {
+    const ok = await startGoal(ana, {
       type: "lose",
       targetWeightKg: 72,
       startDate: "2026-06-03",
@@ -714,13 +942,14 @@ describe("goal start date", () => {
   })
 
   it("keeps a goal editable at its own start after its first records are deleted", async () => {
-    const { ana, insertMeasurement, putGoal, request, sqlite } = setup()
+    const { adjustGoal, ana, insertMeasurement, request, sqlite, startGoal } =
+      setup()
 
     insertMeasurement("ana", { date: "2026-06-01", weight_kg: 84 })
     insertMeasurement("ana", { date: "2026-06-05", weight_kg: 82 })
 
     const first = await readBody(
-      await putGoal(ana, {
+      await startGoal(ana, {
         type: "lose",
         targetWeightKg: 72,
         startDate: "2026-06-01",
@@ -736,12 +965,12 @@ describe("goal start date", () => {
       "GET /api/goal",
       200,
     )
-    const edited = await putGoal(ana, {
+    const edited = await adjustGoal(ana, {
       type: "lose",
       targetWeightKg: 70,
       startDate: "2026-06-01",
     })
-    const moved = await putGoal(ana, {
+    const moved = await adjustGoal(ana, {
       type: "lose",
       targetWeightKg: 70,
       startDate: "2026-06-02",
@@ -762,13 +991,13 @@ describe("goal start date", () => {
   })
 
   it("saves an unchanged goal started today again, so its start picks up today's records", async () => {
-    const { ana, insertMeasurement, putGoal, sqlite } = setup()
+    const { adjustGoal, ana, insertMeasurement, sqlite, startGoal } = setup()
     const input = { type: "lose", targetWeightKg: 72, targetWaistCm: 78 }
 
     insertMeasurement("ana", { date: TODAY, weight_kg: 80 })
 
     const first = await readBody(
-      await putGoal(ana, input),
+      await startGoal(ana, input),
       "PUT /api/goal",
       200,
     )
@@ -778,7 +1007,7 @@ describe("goal start date", () => {
       .run(TODAY)
 
     const again = await readBody(
-      await putGoal(ana, input),
+      await adjustGoal(ana, input),
       "PUT /api/goal",
       200,
     )

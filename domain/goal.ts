@@ -126,18 +126,52 @@ export function startReference(
   return result
 }
 
-/** The start reference of a goal saved again at its own start: a value whose records were since deleted falls back to the one the goal stored, so the goal stays editable. */
+/** The start reference of a goal saved again at its own start: the stored values, so later changes to the records don't move it, and `reference` for what was never stored. A goal starting today is read again, since its day is still being recorded. */
 export function keptStartReference(
   reference: GoalMetricValues,
   goal: Goal,
+  today: string,
 ): GoalMetricValues {
-  return {
-    weightKg: reference.weightKg ?? goal.startWeightKg,
-    bodyFatPercentage:
-      reference.bodyFatPercentage ?? goal.startBodyFatPercentage,
-    musclePercentage: reference.musclePercentage ?? goal.startMusclePercentage,
-    waistCm: reference.waistCm ?? goal.startWaistCm,
+  const stored: GoalMetricValues = {
+    weightKg: goal.startWeightKg,
+    bodyFatPercentage: goal.startBodyFatPercentage,
+    musclePercentage: goal.startMusclePercentage,
+    waistCm: goal.startWaistCm,
   }
+  const [preferred, fallback] =
+    goal.startDate < today ? [stored, reference] : [reference, stored]
+
+  return {
+    weightKg: preferred.weightKg ?? fallback.weightKg,
+    bodyFatPercentage:
+      preferred.bodyFatPercentage ?? fallback.bodyFatPercentage,
+    musclePercentage: preferred.musclePercentage ?? fallback.musclePercentage,
+    waistCm: preferred.waistCm ?? fallback.waistCm,
+  }
+}
+
+// Start bounds
+
+/** The earliest start of a goal to be saved; `active_goal` only bounds a new goal. */
+export type StartBound =
+  | GoalStartBound
+  | { date: string; reason: "active_goal" }
+
+/** `minStart` narrowed for a new goal, which also has to start after the active one, except that one started today is replaced by a goal starting today. */
+export function newGoalMinStart(
+  minStart: GoalStartBound | null,
+  active: Pick<Goal, "startDate"> | null,
+  today: string,
+): StartBound | null {
+  if (!active) {
+    return minStart
+  }
+
+  const date = active.startDate < today ? addDays(active.startDate, 1) : today
+
+  return minStart && minStart.date >= date
+    ? minStart
+    : { date, reason: "active_goal" }
 }
 
 // Validation
@@ -190,7 +224,7 @@ function limitParams(limit: { min: number; max: number }): ErrorParams {
 export function validateGoalInput(
   input: unknown,
   today: string,
-  minStart: GoalStartBound | null = null,
+  minStart: StartBound | null = null,
   saved: Pick<Goal, "deadline" | "startDate"> | null = null,
 ): GoalValidation {
   const raw = (
@@ -301,6 +335,12 @@ export function validateGoalInput(
     startDate < minStart.date &&
     startDate !== saved?.startDate
   ) {
+    if (minStart.reason === "active_goal") {
+      return fail("startDate", "GOAL_START_NOT_AFTER_ACTIVE_GOAL", {
+        date: minStart.date,
+      })
+    }
+
     return minStart.reason === "first_weight"
       ? fail("startDate", "GOAL_START_BEFORE_FIRST_WEIGHT", {
           date: minStart.date,

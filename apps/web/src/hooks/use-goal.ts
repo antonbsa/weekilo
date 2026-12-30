@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import type { GoalInput } from "@contracts/goals"
+import type { GoalSaveInput } from "@contracts/goals"
 import {
   endGoal,
   getGoal,
@@ -48,7 +48,7 @@ export function useSaveGoal() {
   const units = useUnits()
 
   return useMutation({
-    mutationFn: async (input: GoalInput) => {
+    mutationFn: async (input: GoalSaveInput) => {
       const goal = await saveGoal(input)
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.goal })

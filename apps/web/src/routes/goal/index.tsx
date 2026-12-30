@@ -51,7 +51,6 @@ import {
   GOAL_TYPE_OPTIONS,
   earliestStart,
   emptyGoalForm,
-  goalStartHint,
   goalToForm,
   isGoalDirty,
   resolveStartReference,
@@ -197,7 +196,6 @@ function GoalEditor({
       ? resolveErrorText(language, result.code, goalErrorParams(result, units))
           .message
       : ""
-  const startHint = goalStartHint(goal, result, t)
   const isDirty = isGoalDirty(state, initial)
   const isUnchangedEdit = goal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
@@ -237,12 +235,17 @@ function GoalEditor({
       return
     }
 
-    saveMutation.mutate(result.value, {
-      onSuccess: () => {
-        discardGuard.release()
-        leave()
+    const intent = goal ? "adjust" : "new"
+
+    saveMutation.mutate(
+      { ...result.value, intent },
+      {
+        onSuccess: () => {
+          discardGuard.release()
+          leave()
+        },
       },
-    })
+    )
   }
 
   function handleConfirmEnd() {
@@ -451,7 +454,6 @@ function GoalEditor({
             <Card className="mt-3">
               <DateField
                 error={errorFor("startDate")}
-                hint={startHint}
                 id="goal-start-date"
                 label={t("goal.start.label")}
                 minDate={earliestStart(minStart, goal)}
@@ -608,7 +610,6 @@ function GoalPage({
 /** A date as a row like the number fields, whose value opens the same bottom-sheet calendar as Entry: future days for a deadline, up to today (and from `minDate`) for a start. */
 function DateField({
   error,
-  hint = null,
   id,
   label,
   minDate = null,
@@ -618,7 +619,6 @@ function DateField({
   value,
 }: {
   error: string
-  hint?: string | null
   id: string
   label: string
   minDate?: string | null
@@ -635,15 +635,6 @@ function DateField({
       <div className="flex min-h-control items-center justify-between gap-3">
         <FieldHeading>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          {/* The hint stays in the DOM for aria-describedby, only visually hidden while an error shows. */}
-          {hint ? (
-            <FieldDescription
-              className={error ? "sr-only" : "min-h-4"}
-              id={`${id}-hint`}
-            >
-              {hint}
-            </FieldDescription>
-          ) : null}
           {error ? (
             <FieldError className="min-h-0 text-xs" id={`${id}-error`}>
               {error}
@@ -659,11 +650,7 @@ function DateField({
           trigger={
             // eslint-disable-next-line no-restricted-syntax -- Goal's date field is a form value in a card row, not an action
             <button
-              aria-describedby={
-                [hint && `${id}-hint`, error && `${id}-error`]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
+              aria-describedby={error ? `${id}-error` : undefined}
               aria-haspopup="dialog"
               aria-label={t("goal.date.openLabel", {
                 label,

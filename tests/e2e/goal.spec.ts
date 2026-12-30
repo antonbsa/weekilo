@@ -1,6 +1,6 @@
 import type {
   Goal,
-  GoalInput,
+  GoalSaveInput,
   GoalMetricValues,
   GoalStartBound,
 } from "../../contracts/goals"
@@ -44,7 +44,7 @@ async function mockGoalApi(
     waistCm: 90,
     weightKg: options.startWeightKg ?? 80,
   }
-  const puts: GoalInput[] = []
+  const puts: GoalSaveInput[] = []
   const referenceQueries: Array<string | null> = []
   let deletes = 0
 
@@ -61,7 +61,7 @@ async function mockGoalApi(
     const method = route.request().method()
 
     if (method === "PUT") {
-      puts.push(route.request().postDataJSON() as GoalInput)
+      puts.push(route.request().postDataJSON() as GoalSaveInput)
 
       if (options.putError) {
         return json(
@@ -78,7 +78,10 @@ async function mockGoalApi(
         )
       }
 
-      const input = puts[puts.length - 1]
+      // `intent` is of the request, not of the goal the API answers
+      const input: Partial<GoalSaveInput> = { ...puts[puts.length - 1] }
+
+      delete input.intent
 
       goal = {
         deadline: null,
@@ -206,6 +209,7 @@ test("defines a Lose goal with a deadline from the calendar and a secondary targ
   await expect(goalRow(page)).toContainText("Lose · 72.0 kg")
   expect(mock.puts).toEqual([
     {
+      intent: "new",
       deadline: DEADLINE,
       targetBodyFatPercentage: 15,
       targetMusclePercentage: null,
@@ -262,6 +266,7 @@ test("editing opens the page prefilled and saves the new values", async ({
   await expect(goalRow(page)).toContainText("Lose · 72.5 kg")
   expect(mock.puts).toHaveLength(1)
   expect(mock.puts[0]).toMatchObject({
+    intent: "adjust",
     startDate: "2026-06-01",
     targetWaistCm: 85,
     targetWeightKg: 72.5,
