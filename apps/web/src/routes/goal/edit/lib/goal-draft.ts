@@ -12,7 +12,7 @@ import {
   goalField,
   secondaryTargets,
   type SecondaryTargetKey,
-} from "@/routes/goal/lib/goal-fields"
+} from "@/routes/goal/edit/lib/goal-fields"
 import {
   DRAFT_GOAL_ID,
   type GoalDraft,

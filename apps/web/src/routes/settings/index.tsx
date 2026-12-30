@@ -8,7 +8,6 @@ import { DEFAULT_REMINDER_TIME } from "@domain/reminder"
 import { useApiTokens } from "@/hooks/use-api-tokens"
 import { useGoal } from "@/hooks/use-goal"
 import { useLanguage } from "@/hooks/use-language"
-import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useOutboxEntries, usePendingProfileCount } from "@/hooks/use-outbox"
 import { useSession } from "@/hooks/use-session"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
@@ -29,7 +28,6 @@ export function SettingsScreen() {
     useOutboxEntries().length +
     useWaterQueueEntries().length +
     usePendingProfileCount()
-  const online = useOnlineStatus()
   const { language, t } = useLanguage()
   const { openPage } = useTabNavigate()
   const units = useUnits()
@@ -101,7 +99,6 @@ export function SettingsScreen() {
       <Card className="divide-y divide-border">
         <SettingsRow
           caret
-          disabled={!online}
           label={t("settings.goal.section")}
           onClick={() => openPage("/goal")}
           value={goalValue()}

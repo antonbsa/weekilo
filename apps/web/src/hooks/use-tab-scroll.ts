@@ -3,10 +3,11 @@ import { useLocation, useNavigationType } from "react-router"
 
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { scrollToTopOf } from "@/lib/scroll"
+import { isSettingsScreen } from "@/lib/settings-screens"
 
 const SETTINGS_PATH = "/settings"
 
-// Module state, since the tab layout unmounts while `/goal` or `/entry` is open.
+// Module state, since the tab layout unmounts while `/goal/edit` or `/entry` is open.
 let settingsScrollTop = 0
 const scrollTopByEntry = new Map<string, number>()
 
@@ -24,7 +25,7 @@ export function useTabScroll() {
   useLayoutEffect(() => {
     const isSettings = pathname === SETTINGS_PATH
 
-    if (!isSettings && !pathname.startsWith(`${SETTINGS_PATH}/`)) {
+    if (!isSettingsScreen(pathname)) {
       settingsScrollTop = 0
     }
 

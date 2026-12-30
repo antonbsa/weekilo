@@ -4,7 +4,11 @@ import type { MouseEvent } from "react"
 import { Link, useLocation, useSearchParams } from "react-router"
 
 import { BrandMark } from "@/components/brand-mark"
-import { DESTINATIONS, useTodayEntry } from "@/components/shell/destinations"
+import {
+  DESTINATIONS,
+  isDestinationShown,
+  useTodayEntry,
+} from "@/components/shell/destinations"
 import { SyncStatus } from "@/components/shell/sync-strip"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/hooks/use-language"
@@ -17,13 +21,10 @@ const WIDE_DESTINATIONS = DESTINATIONS.filter(({ to }) => to !== "/trends")
 
 /** Whether a screen, or a subscreen of it, is the one shown. */
 function isShown(path: string, pathname: string): boolean {
-  return path === "/"
-    ? pathname === "/" || pathname === "/trends"
-    : pathname === path ||
-        pathname.startsWith(`${path}/`) ||
-        // A row of Settings opens Goal, whose paths are its own.
-        (path === "/settings" &&
-          (pathname === "/goal" || pathname === "/goal/new"))
+  return (
+    isDestinationShown(path, pathname) ||
+    (path === "/" && pathname === "/trends")
+  )
 }
 
 /** The navigation of wide screens, in place of the tab bar (ADR 0074). */

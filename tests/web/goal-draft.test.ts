@@ -9,13 +9,13 @@ import {
   setGoalType,
   validateGoalForm,
   type GoalFormState,
-} from "../../apps/web/src/routes/goal/lib/goal-draft"
-import { goalField } from "../../apps/web/src/routes/goal/lib/goal-fields"
+} from "../../apps/web/src/routes/goal/edit/lib/goal-draft"
+import { goalField } from "../../apps/web/src/routes/goal/edit/lib/goal-fields"
 import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
-} from "../../apps/web/src/routes/goal/lib/goal-preview"
+} from "../../apps/web/src/routes/goal/edit/lib/goal-preview"
 import { startReferenceLabel } from "../../apps/web/src/routes/goal/lib/goal-labels"
 import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"

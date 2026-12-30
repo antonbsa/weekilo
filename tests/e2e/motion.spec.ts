@@ -82,7 +82,7 @@ async function positionsDuring(control: Locator, segment: Locator) {
 /** Opens the goal page, whose Objective is a segmented control. */
 async function openObjective(page: Page) {
   await page.route("**/api/goal", (route) => json(route, noGoal))
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   return page.getByRole("radiogroup", { name: "Objective" })
 }
@@ -333,7 +333,7 @@ test("a goal's pace fields open by height, each under its divider", async ({
   page,
 }) => {
   await page.route("**/api/goal", (route) => json(route, noGoal))
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   const pace = page.getByRole("radiogroup", { name: "Deadline or pace" })
   const card = page.locator('[data-slot="card"]', { has: pace })

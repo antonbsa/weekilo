@@ -118,7 +118,7 @@ test("the form sits beside its chart, with the sidebar and both actions in the h
   page,
 }) => {
   await mockGoal(page)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(chart(page)).toBeVisible()
 
   await expect(
@@ -157,7 +157,7 @@ test("the form sits beside its chart, with the sidebar and both actions in the h
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
       ),
-    ).toBe(0)
+    ).toBeLessThanOrEqual(0)
   }
 })
 
@@ -166,7 +166,7 @@ test("the summary compares the start, today's average and the target", async ({
 }) => {
   await mockGoal(page)
   await page.setViewportSize(WIDER)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   await expect(summary(page)).toContainText("On 04/1380.0 kg")
   await expect(summary(page)).toContainText("Current, 5.2 kg to go77.2 kg")
@@ -188,7 +188,7 @@ test("a goal left as saved keeps its stored start, as Home does", async ({
 }) => {
   await mockGoal(page, { weightAtStart: 83 })
   await page.setViewportSize(WIDER)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   // Once the start date's weight is in, a changed target starts from it.
   await weight(page).press("End")
@@ -208,7 +208,7 @@ test("a passed deadline keeps the target's ring on its own day", async ({
   page,
 }) => {
   await mockGoal(page, { goal: { ...GOAL, deadline: "2026-06-01" } })
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(summary(page)).toContainText("Deadline passed")
   await animationsEnd(page.locator("body"))
 
@@ -225,7 +225,7 @@ test("a saved goal is drawn before the weight of its start date loads", async ({
   await page.route("**/api/goal?startDate=*", () => {
     // Never answered.
   })
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   await expect(chart(page).getByTestId("goal-line")).toHaveCount(1)
   await expect(summary(page)).toContainText("Target by 07/3172.0 kg")
@@ -236,7 +236,7 @@ test("the chart follows the form, but not a target still being typed", async ({
 }) => {
   await mockGoal(page, { goal: null })
   await page.setViewportSize(WIDER)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(chart(page)).toBeVisible()
 
   const goalLine = chart(page).getByTestId("goal-line")
@@ -276,7 +276,7 @@ test("Maintain draws its range", async ({ page }) => {
     },
   })
   await page.setViewportSize(WIDER)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   await expect(chart(page).getByTestId("goal-band")).toBeVisible()
   await expect(summary(page)).toContainText("Target ± 1.077.0 kg")
@@ -289,7 +289,7 @@ test("pointing at the chart reads a day, and leaving it clears the reading", asy
   page,
 }) => {
   await mockGoal(page)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(chart(page)).toBeVisible()
   await animationsEnd(page.locator("body"))
 
@@ -315,14 +315,14 @@ test("the header and the chart stay in view while the form scrolls", async ({
   page,
 }) => {
   await mockGoal(page)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(chart(page)).toBeVisible()
   await animationsEnd(page.locator("body"))
 
   const before = await box(chart(page))
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-  await expect(page.getByRole("button", { name: "End goal" })).toBeInViewport()
+  await expect(form(page).getByRole("textbox").last()).toBeInViewport()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
 
   await expect(chart(page)).toBeInViewport({ ratio: 1 })
@@ -332,7 +332,7 @@ test("the header and the chart stay in view while the form scrolls", async ({
 
 test("crossing the limit keeps the field being typed in", async ({ page }) => {
   await mockGoal(page)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await weight(page).click()
   await weight(page).press("End")
   await weight(page).press("Backspace")
@@ -356,7 +356,7 @@ test("the form works without the chart, which can be loaded again", async ({
 }) => {
   await mockGoal(page)
   await page.route("**/api/trends", (route) => route.fulfill({ status: 500 }))
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   const retry = summary(page).getByRole("button", { name: "Try again" })
 

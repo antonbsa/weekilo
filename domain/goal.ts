@@ -24,10 +24,10 @@ const MIN_WEEKLY_RATE_KG = 0.01
 
 export type { GoalMetricValues }
 
-/** The minimal measurement shape the averages read; a full `Measurement` satisfies it. */
+/** The minimal measurement shape the averages read; a full `Measurement` and a `TrendPoint` satisfy it. */
 export type GoalRecord = {
   date: string
-  weightKg: number
+  weightKg: number | null
   bodyFatPercentage?: number | null
   musclePercentage?: number | null
   waistCm?: number | null

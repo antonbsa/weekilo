@@ -12,7 +12,9 @@ import { FormPageLayout } from "@/components/shell/form-page-layout"
 import { TabLayout } from "@/components/shell/tab-layout"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { AuthorizeScreen } from "@/routes/authorize"
-import { GoalFormScreen } from "@/routes/goal"
+import { GoalScreen } from "@/routes/goal"
+import { GoalFormScreen } from "@/routes/goal/edit"
+import { PastGoalScreen } from "@/routes/goal/past"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
 import { MeasurementFieldsScreen } from "@/routes/settings/fields"
@@ -62,11 +64,13 @@ const router = createBrowserRouter(
             path="settings/water/containers"
             element={<WaterContainersScreen />}
           />
+          <Route path="goal" element={<GoalScreen />} />
+          <Route path="goal/:id" element={<PastGoalScreen />} />
         </Route>
         <Route element={<FormPageLayout />}>
           <Route path="entry" element={<RegistrationScreen />} />
           {/* Keyed, so moving between the two forms starts over */}
-          <Route path="goal" element={<GoalFormScreen key="adjust" />} />
+          <Route path="goal/edit" element={<GoalFormScreen key="adjust" />} />
           <Route
             path="goal/new"
             element={<GoalFormScreen key="new" startsNew />}

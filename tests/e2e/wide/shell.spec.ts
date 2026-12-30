@@ -196,6 +196,9 @@ test("the name with the logo goes Home, and scrolls it to the top when already t
   await expect(brand.locator("svg")).toBeVisible()
   await brand.click()
   await expect(page).toHaveURL("/")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Home" }),
+  ).toBeVisible()
 
   await page.setViewportSize({ height: 200, width: 1024 })
   await page.getByRole("main").evaluate((main) => main.scrollTo(0, 100))
@@ -372,7 +375,11 @@ test("Goal returns to the screen it was opened from", async ({ page }) => {
   await page.getByRole("button", { name: /^Goal/ }).click()
   await expect(page).toHaveURL("/goal")
   await expect(item(page, "Settings")).toHaveAttribute("aria-current", "page")
+  await page.getByRole("button", { name: "Set goal" }).click()
+  await expect(page).toHaveURL("/goal/new")
   await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page).toHaveURL("/goal")
+  await page.getByRole("link", { name: "Back" }).click()
   await expect(page).toHaveURL("/settings")
 
   await page.goBack()
@@ -383,14 +390,14 @@ test("leaving Goal through the sidebar asks before discarding edits", async ({
   page,
 }) => {
   await mockApi(page)
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await page.getByLabel("Target weight").pressSequentially("720")
   await item(page, "Settings").click()
 
   const dialog = page.getByRole("alertdialog", { name: "Discard changes?" })
 
   await expect(dialog).toBeVisible()
-  await expect(page).toHaveURL("/goal")
+  await expect(page).toHaveURL("/goal/edit")
   await dialog.getByRole("button", { name: "Discard" }).click()
   await expect(page).toHaveURL("/settings")
 })

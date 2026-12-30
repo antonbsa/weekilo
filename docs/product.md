@@ -33,7 +33,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 ### Read the Week on Home
 
-- The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge (past the deadline, a progress bar and the remaining distance), and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; without a goal it offers "Set goal", and an account with no record offers "Log today".
+- The "Last 7 days" card shows the 7-day weight average. With an active goal it adds the remaining distance (with the days left to the deadline), the status and a progress track from the start to the target with today's pace window, secondary targets as tiles with a pace gauge (past the deadline, a progress bar and the remaining distance), and an info button that explains the card with the user's own numbers, including each targeted metric's accepted variation; a tap anywhere else on the card opens the goal page; without a goal it offers "Set goal", and an account with no record offers "Log today".
 - The "This week" block shows the current week's averages and how they moved against the previous full week. Alcohol, joint pain and the off-protocol and sick flags show how many days they happened instead, with the previous week's count beside them ([ADR 0073](decisions/0073-count-event-metrics-in-days.md)).
 - Its header shows the recorded days as day dots, the count against the weekly target and the count of the comparison week.
 - On wide screens each metric of the block continues into its chart, so Home also does what Trends does on a phone ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)).
@@ -62,10 +62,16 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 ### Set a Weight Goal
 
-- In Settings the user opens "Goal" and picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
-- With an active goal the page adjusts it, without adding to the history. "Start a new goal" opens an empty form, and saving it, after a confirmation, ends the current goal and keeps it in the history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)).
+- "Set goal", on Home or on the goal page, opens a form where the user picks Lose, Gain or Maintain with a target weight, optionally with a deadline or weekly pace, and optional targets for body fat, muscle and waist.
+- On the goal page "Adjust" changes the active goal, without adding to the history. "New goal" opens an empty form, and saving it, after a confirmation, ends the current goal and keeps it in the history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)).
 - On wide screens a chart beside the form draws the weight so far, today's average with its status and the way to the target, and follows every change ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)).
-- The goal starts today unless the user picks an earlier start, and "End goal", at the end of the same page, ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
+- The goal starts today unless the user picks an earlier start, and "End goal", on the goal page, ends it while keeping its history ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
+
+### Look Back at Goals
+
+- The goal page, opened from Home's card or from Settings, shows the active goal with today's values and its weight chart, then the previous goals, newest first, with the period, the start and final weights and the result of each.
+- Opening a previous goal shows its result, its duration, the weight chart over its days and how each secondary target ended ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
+- Offline the user can still see every goal, while adjusting, starting and ending one wait for a connection.
 
 ### Receive the Daily Reminder
 
@@ -133,6 +139,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 - Secondary targets are limits in every goal type: muscle is a floor, body fat and waist are ceilings, so one already met at the start reads as reached while it holds ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - A goal can't be created before the account has a weight record, because its start reference is the 7-day average ending on the start date.
 - Adjusting a goal overwrites it, whatever changes. A new goal ends the active one the day before it starts, so the history of past goals is kept, and must start after the active one's start; one that started today is replaced instead and leaves no history ([ADR 0084](decisions/0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md)). Ending a goal also keeps it.
+- How a past goal ended is measured by the 7-day average on its last day, whatever its deadline, and says it has no data when those days have no record. It is computed from the records, so correcting an old one changes it. A past goal can't be edited or reopened ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
 
 ### Accounts and Sessions
 
@@ -191,7 +198,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
 - Google Sheets integration or syncing out to external services. Reading a user's data with a personal token or a connected app is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
-- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on wide screens, on Home ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)) and beside the goal form ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)).
+- Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on wide screens, on Home ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)) and beside the goal form ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)), and on the goal pages at every width ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.
 - A native mobile app.

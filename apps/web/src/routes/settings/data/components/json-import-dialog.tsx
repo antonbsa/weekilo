@@ -67,7 +67,7 @@ function JsonImportSummary({ preview }: { preview: JsonImportPreview }) {
             ? t("settings.importJson.goalSince", {
                 from: formatDate(goal.startDate),
               })
-            : t("settings.importJson.goalPeriod", {
+            : t("goal.period", {
                 from: formatDate(goal.startDate),
                 to: formatDate(goal.endDate),
               }),
