@@ -6,7 +6,7 @@ import { UnauthorizedError } from "@errors"
 import { parseBody } from "../../http/request-validation"
 import type { AppEnv } from "../../types"
 import { clearSessionCookie } from "../auth/session"
-import { revokeConnections } from "../oauth/revoke-connections"
+import { revokeConnections } from "../oauth/connections"
 import { updateProfile } from "./update-profile"
 
 export const meRoutes = new Hono<AppEnv>()

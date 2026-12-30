@@ -52,6 +52,7 @@ export const ErrorCode = z.enum([
   "WATER_TOTAL_BELOW_ZERO",
   // Not found
   "API_TOKEN_NOT_FOUND",
+  "CONNECTED_APP_NOT_FOUND",
   "GOAL_NOT_FOUND",
   "MEASUREMENT_NOT_FOUND",
   "PAST_GOAL_NOT_FOUND",

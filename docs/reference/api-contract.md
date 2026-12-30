@@ -69,6 +69,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `WATER_LOG_TIME_OUT_OF_RANGE`          | 400    | `loggedAt` is over 7 days back or over 5 minutes ahead.                                                  | `maxAgeDays`, `maxAheadMinutes` |
 | `WATER_TOTAL_BELOW_ZERO`               | 400    | A negative log, or deleting a positive one, would take a date's water total below 0.                     |                                 |
 | `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.                                                 |                                 |
+| `CONNECTED_APP_NOT_FOUND`              | 404    | The connection to revoke isn't the caller's or doesn't exist.                                            |                                 |
 | `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to adjust or end.                                                          |                                 |
 | `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                                                     |                                 |
 | `PAST_GOAL_NOT_FOUND`                  | 404    | The past goal to delete isn't the caller's or doesn't exist.                                             |                                 |
@@ -168,6 +169,8 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (a 
 | `GET /api/tokens`                               | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
 | `POST /api/tokens`                              | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
 | `DELETE /api/tokens/:id`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/connected-apps`                       | session |                                                            | [`ConnectedAppListResponse`](../../contracts/connected-apps.ts)    |
+| `DELETE /api/connected-apps/:id`                | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 
 ## Client Errors
 
@@ -479,6 +482,13 @@ A token is `bl_` followed by 32 random bytes in base64url (46 characters). The A
 - `GET /api/tokens` lists the caller's tokens, oldest first.
 - `POST /api/tokens` creates a token. `name` is required, trimmed, at most 50 characters, and unique among the caller's tokens; a user holds at most 3 tokens, so creating another needs a revoke first. A rejected request answers 400 "Nome do token inválido." (missing, blank or too long), "Já existe um token com esse nome." or "Você já tem 3 tokens." (action "Revogue um token para criar outro.").
 - `DELETE /api/tokens/:id` revokes a token by deleting it; the collector and `/mcp` reject it from the next request. An unknown id answers 404 "Token não encontrado.".
+
+## Connected Apps
+
+The connections made through [OAuth](#oauth). Like the token routes, these need the session cookie, so a connected app never lists or ends connections.
+
+- `GET /api/connected-apps` lists the caller's connections, oldest first: `id`, `name` (the app's own claim, `null` when it gave none) and `connectedAt`. An app connected twice is two items, except that a client that registered itself and connects again with the same registration replaces its earlier connection.
+- `DELETE /api/connected-apps/:id` ends one connection, with its access and refresh tokens. `/mcp` refuses it within about a minute, the time KV takes to be seen everywhere. An unknown id, or another account's, answers 404 `CONNECTED_APP_NOT_FOUND`.
 
 ## Collector
 

@@ -12,6 +12,7 @@ import {
   getOAuthAddresses,
 } from "./authorization-server"
 import { cleanClientName } from "./client-display"
+import type { ConnectionMetadata } from "./connections"
 
 type ConsentResult<Body> = {
   body: Body
@@ -83,8 +84,11 @@ export async function decideConsent(
     }
 
     const approved = await oauth.approveConsent(request, handle)
+    const client = await oauth.describeConsent(approved.request)
     const { redirectTo } = await oauth.completeAuthorization({
-      metadata: {},
+      metadata: {
+        clientName: cleanClientName(client.clientName, client.clientId),
+      } satisfies ConnectionMetadata,
       props: { userId },
       request: approved.request,
       scope: approved.request.scope,

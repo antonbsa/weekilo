@@ -300,6 +300,8 @@
   "error.INVALID_PUSH_SUBSCRIPTION.message": "Invalid notification subscription.",
   "error.API_TOKEN_NOT_FOUND.action": "Refresh the token list and try again.",
   "error.API_TOKEN_NOT_FOUND.message": "Token not found.",
+  "error.CONNECTED_APP_NOT_FOUND.action": "Refresh the list of connected apps and try again.",
+  "error.CONNECTED_APP_NOT_FOUND.message": "Connected app not found.",
   "error.GOAL_NOT_FOUND.action": "Set a goal and try again.",
   "error.GOAL_NOT_FOUND.message": "You have no active goal.",
   "error.MEASUREMENT_NOT_FOUND.action": "Refresh the history and try again.",

@@ -300,6 +300,8 @@
   "error.INVALID_PUSH_SUBSCRIPTION.message": "Suscripción a notificaciones no válida.",
   "error.API_TOKEN_NOT_FOUND.action": "Actualiza la lista de tokens e inténtalo de nuevo.",
   "error.API_TOKEN_NOT_FOUND.message": "Token no encontrado.",
+  "error.CONNECTED_APP_NOT_FOUND.action": "Actualiza la lista de apps conectadas e inténtalo de nuevo.",
+  "error.CONNECTED_APP_NOT_FOUND.message": "App conectada no encontrada.",
   "error.GOAL_NOT_FOUND.action": "Define una meta e inténtalo de nuevo.",
   "error.GOAL_NOT_FOUND.message": "No tienes una meta activa.",
   "error.MEASUREMENT_NOT_FOUND.action": "Actualiza el historial e inténtalo de nuevo.",
