@@ -13,6 +13,12 @@ describe("parseReturnPath", () => {
     expect(parseReturnPath(CONSENT, ORIGIN)).toBe(CONSENT)
   })
 
+  it("keeps a long request that still fits the cookie", () => {
+    const long = `/authorize?state=${"a".repeat(3000)}`
+
+    expect(parseReturnPath(long, ORIGIN)).toBe(long)
+  })
+
   it.each([
     undefined,
     "",
@@ -34,7 +40,9 @@ describe("parseReturnPath", () => {
     "/authorize%2F..%2Fsettings",
     "/authorize/extra",
     "javascript:alert(1)",
-    `/authorize?state=${"a".repeat(3000)}`,
+    `/authorize?state=${"a".repeat(4000)}`,
+    // Short enough as sent, but over a cookie's size once encoded.
+    `/authorize?state=${"%3A".repeat(1000)}`,
   ])("refuses %j", (value) => {
     expect(parseReturnPath(value, ORIGIN)).toBeNull()
   })
@@ -132,6 +140,23 @@ describe.each(["github", "google"])(
       const response = await callback(`error=access_denied&state=${state}`)
 
       expect(response.headers.get("location")).toBe(`${CONSENT}&error=declined`)
+    })
+
+    it("forgets an abandoned attempt's consent when a new sign-in asks for none", async () => {
+      const { env } = createTestEnv()
+      const name = `weekilo_${provider}_oauth_return`
+      const response = await app.request(
+        `${ORIGIN}/api/auth/${provider}`,
+        { headers: { cookie: `${name}=${encodeURIComponent(CONSENT)}` } },
+        env,
+      )
+      const cleared = response.headers
+        .getSetCookie()
+        .find((cookie) => cookie.startsWith(`${name}=`))
+
+      expect(cleared).toMatch(/=; Max-Age=0/)
+      // A browser only clears the cookie when the path matches the one it was set with.
+      expect(cleared).toContain(`Path=/api/auth/${provider}`)
     })
 
     it("goes Home for a return outside the app, even from a planted cookie", async () => {

@@ -1,7 +1,7 @@
 import { AUTHORIZE_PATH } from "@domain/consent"
 
-/** Keeps the flow cookie within the size a browser stores. */
-const MAX_RETURN_PATH_LENGTH = 2500
+/** Measured as the cookie stores it, percent-encoded: browsers drop a cookie over 4096 bytes, name and attributes included. */
+const MAX_ENCODED_LENGTH = 3800
 
 /**
  * The path sign-in may return to, or null. Only the consent page asks for a return, so anything else is refused;
@@ -19,7 +19,7 @@ export function parseReturnPath(
 
   return url.origin === origin &&
     url.pathname === AUTHORIZE_PATH &&
-    path.length <= MAX_RETURN_PATH_LENGTH
+    encodeURIComponent(path).length <= MAX_ENCODED_LENGTH
     ? path
     : null
 }
