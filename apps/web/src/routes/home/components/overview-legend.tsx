@@ -66,10 +66,12 @@ function Callout({ n }: { n: number }) {
 
 /** Info button and dialog that read the card with the user's own numbers. */
 export function OverviewLegendDialog({
+  deadlinePassed,
   hasSecondary,
   legend,
   rows,
 }: {
+  deadlinePassed: boolean
   hasSecondary: boolean
   legend: OverviewLegend | null
   /** Weight first, then the secondary targets. */
@@ -248,7 +250,11 @@ export function OverviewLegendDialog({
             <div className="grid gap-2 border-t border-border pt-4">
               <p className="font-medium">{t("overview.legend.secondary")}</p>
               <p className="text-muted-foreground">
-                {t("overview.legend.gauge")}
+                {t(
+                  deadlinePassed
+                    ? "overview.legend.progress"
+                    : "overview.legend.gauge",
+                )}
               </p>
               <p className="text-muted-foreground">
                 {t("overview.legend.limit")}

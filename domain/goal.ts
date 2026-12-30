@@ -479,6 +479,13 @@ export function effectiveDeadline(goal: Goal): string | null {
   return null
 }
 
+/** The deadline day itself still counts as on time; false without a deadline. */
+export function isPastDeadline(goal: Goal, date: string): boolean {
+  const deadline = effectiveDeadline(goal)
+
+  return deadline !== null && date > deadline
+}
+
 /** Today's value on the straight line from the start reference to the target; null when the goal has no pace, the metric no target or a limit it already met at the start. Clamped to the target once the date passes the deadline. */
 export function expectedValue(
   goal: Goal,
@@ -615,9 +622,7 @@ export function goalMetricStatus(
     return { status: "distance_only", remaining, expected: null }
   }
 
-  const deadline = effectiveDeadline(goal)
-
-  if (deadline !== null && today > deadline) {
+  if (isPastDeadline(goal, today)) {
     return { status: "deadline_passed", remaining, expected: null }
   }
 

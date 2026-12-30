@@ -369,6 +369,61 @@ test("the info button opens the legend with the user's own numbers", async ({
   )
 })
 
+for (const count of [1, 3]) {
+  test(`past the deadline, ${count} secondary target shows its progress and distance`, async ({
+    page,
+  }) => {
+    await mockHome(page, {
+      goal: {
+        ...overviewGoal,
+        deadline: "2026-06-11",
+        ...(count === 3 && {
+          startMusclePercentage: null,
+          startWaistCm: 90,
+          targetMusclePercentage: 42,
+          targetWaistCm: 80,
+        }),
+      },
+      measurements: [
+        createMeasurement(TODAY, {
+          bodyFatPercentage: 13,
+          musclePercentage: 40.9,
+          waistCm: 92,
+          weightKg: 76.2,
+        }),
+      ],
+    })
+
+    await page.goto("/")
+
+    const card = overviewCard(page)
+    const tiles = card.locator('[data-slot="overview-secondary"]')
+    const bars = tiles.locator('[data-slot="overview-progress"]')
+
+    await expect(tiles).toHaveCount(count)
+    await expect(tiles.nth(0)).toContainText("1.0 p.p. to go")
+    await expect(tiles.nth(0)).toContainText("Deadline passed")
+    await expect(card.locator('[data-slot="overview-window"]')).toHaveCount(0)
+
+    if (count === 3) {
+      // Muscle has no start value and waist grew past its own
+      await expect(bars).toHaveCount(2)
+      await expect(tiles.nth(1)).toContainText("1.1 p.p. to go")
+      await expect(tiles.nth(2)).toContainText("12.0 cm to go")
+      await expect(bars.nth(1).locator("> *")).toHaveCSS("width", "0px")
+    } else {
+      await expect(bars).toHaveCount(1)
+    }
+
+    await card.getByRole("button", { name: "How to read this card" }).click()
+
+    const dialog = page.getByRole("dialog", { name: "How to read this card" })
+
+    await expect(dialog).toContainText("Past the deadline, the small bar")
+    await expect(dialog).not.toContainText("The small gauge")
+  })
+}
+
 test("a Maintain goal reads muscle as a floor and body fat and waist as ceilings", async ({
   page,
 }) => {
@@ -413,9 +468,11 @@ test("a Maintain goal reads muscle as a floor and body fat and waist as ceilings
   await expect(
     rows.nth(2).locator('[data-slot="overview-status"]'),
   ).toHaveCount(0)
-  await expect(
-    rows.nth(2).locator('[data-slot="overview-distance"]'),
-  ).toHaveAttribute("title", "5.5 cm to go")
+
+  const distance = rows.nth(2).locator('[data-slot="overview-distance"]')
+
+  await expect(distance).toHaveAttribute("title", "5.5 cm to go")
+  await expect(distance).toHaveText("5.5 cm to go")
 })
 
 test("a failed request shows the error in the card and Try again reloads it", async ({
@@ -1067,6 +1124,96 @@ async function expectIconsLevelWithText(scope: Locator) {
   expect(Math.max(...offsets)).toBeLessThan(0.1)
 }
 
+/** Text wider than its tile paints over the next one without any scroll, so compare the edges. */
+async function expectTextInsideTiles(tiles: Locator) {
+  const overflow = await tiles.evaluateAll((elements) =>
+    elements.flatMap((tile) => {
+      const edge = tile.getBoundingClientRect().right
+      const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT)
+      const overflows: number[] = []
+
+      while (walker.nextNode()) {
+        const text = walker.currentNode
+
+        // Clipped to a pixel on screen, but its range still measures the full text.
+        if (text.parentElement?.closest(".sr-only")) {
+          continue
+        }
+
+        const range = document.createRange()
+
+        range.selectNodeContents(text)
+        overflows.push(range.getBoundingClientRect().right - edge)
+      }
+
+      return overflows
+    }),
+  )
+
+  expect(overflow.length).toBeGreaterThan(0)
+  expect(Math.max(...overflow)).toBeLessThanOrEqual(0)
+}
+
+for (const language of ["en", "pt-BR", "es"] as const) {
+  for (const [weightUnit, lengthUnit] of [
+    ["kg", "cm"],
+    ["lb", "in"],
+  ] as const) {
+    test(`past the deadline, three tiles stay level and uncut at 320px in ${language} with ${weightUnit} and ${lengthUnit}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height: 800, width: 320 })
+      await mockHome(page, {
+        goal: {
+          ...overviewGoal,
+          deadline: "2026-06-11",
+          startWaistCm: 110,
+          targetMusclePercentage: 52,
+          targetWaistCm: 80,
+        },
+        measurements: [
+          createMeasurement(TODAY, {
+            bodyFatPercentage: 24.5,
+            musclePercentage: 40.9,
+            waistCm: 107.5,
+            weightKg: 76.2,
+          }),
+        ],
+      })
+      await page.route("**/api/auth/session", (route) =>
+        json(route, {
+          user: {
+            ...signedInEnglishSession.user,
+            language,
+            lengthUnit,
+            weightUnit,
+          },
+        }),
+      )
+      await page.goto("/")
+
+      const tiles = page.locator('[data-slot="overview-secondary"]')
+      const bars = tiles.locator('[data-slot="overview-progress"]')
+      const tops = (elements: Element[]) =>
+        elements.map((element) => element.getBoundingClientRect().top)
+
+      await expect(tiles).toHaveCount(3)
+      await expect(bars).toHaveCount(2)
+      await expectTextInsideTiles(tiles)
+
+      // Muscle has no start value, so its distance is level only if the missing bar keeps its room.
+      const distances = tiles.locator(":scope > :nth-child(3) > :last-child")
+      const limits = tiles.locator(":scope > :last-child")
+
+      await expect(distances).toHaveCount(3)
+
+      for (const row of [bars, distances, limits]) {
+        expect(new Set(await row.evaluateAll(tops)).size).toBe(1)
+      }
+    })
+  }
+}
+
 for (const width of [320, 360]) {
   test(`three secondary tiles hold the metric icon, the status and the unit at ${width}px`, async ({
     page,
@@ -1104,23 +1251,7 @@ for (const width of [320, 360]) {
 
     await expectIconsLevelWithText(tiles)
 
-    // Text wider than its tile paints over the next one without any scroll, so compare the edges.
-    const overflow = await tiles.evaluateAll((elements) =>
-      elements.map(
-        (tile) =>
-          Math.max(
-            ...[...tile.querySelectorAll("span")].map((child) => {
-              const range = document.createRange()
-
-              range.selectNodeContents(child)
-
-              return range.getBoundingClientRect().right
-            }),
-          ) - tile.getBoundingClientRect().right,
-      ),
-    )
-
-    expect(Math.max(...overflow)).toBeLessThanOrEqual(0)
+    await expectTextInsideTiles(tiles)
 
     // The unit of a three-digit waist wraps, which must not push its target below the others.
     const targetTops = await tiles.evaluateAll((elements) =>
