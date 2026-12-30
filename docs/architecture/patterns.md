@@ -103,7 +103,7 @@ Last audit: 8bd8db3c (2026-12-27)
   - `apps/api/src/features/auth/oauth-flow.ts`: creates the user, so none is signed in yet.
   - `apps/api/src/features/auth/routes.ts`: the local sign-in, for the same reason.
   - `apps/api/src/features/auth/session.ts`: finds the user from the cookie.
-  - `apps/api/src/features/mcp/routes.ts`: finds the user from the bearer token.
+  - `apps/api/src/http/require-api-token.ts`: finds the user from the bearer token, for the collector and `/mcp`.
   - `apps/api/src/features/oauth/authorization-server.ts`: the token endpoint, which has no request user, checks that the connection's account exists.
   - `apps/api/src/features/reminders/daily-reminder.ts`: a scheduled job, which reads across accounts.
   - `apps/api/src/features/reminders/water-reminder.ts`: a scheduled job, which reads across accounts.

@@ -2,14 +2,12 @@ import { OAuthResourceServer } from "@cloudflare/workers-oauth-provider"
 import { createMcpHandler } from "@modelcontextprotocol/server"
 import { type Context, Hono } from "hono"
 
-import { recordApiTokenUse } from "../../db/repositories/api-tokens"
 import { describeError } from "../../db/describe-error"
-import type { User } from "../../db/repositories/users"
-import { hashSecret } from "../../http/credentials"
 import {
-  createRequestRepositories,
-  type RequestRepositories,
-} from "../../http/request-repositories"
+  findPersonalTokenOwner,
+  loadTokenOwner,
+  type TokenOwner,
+} from "../../http/require-api-token"
 import type { AppBindings, AppEnv } from "../../types"
 import {
   createAuthorizationServer,
@@ -22,8 +20,6 @@ import { createMcpServer } from "./server"
 /** A connected app's token is `userId:grantId:secret`; a personal token never has a colon. */
 const MAX_APP_TOKEN_LENGTH = 200
 
-type TokenOwner = { repositories: RequestRepositories; user: User }
-
 /** Who a connected app's token or a personal token reads for; null for any other string. */
 async function findTokenOwner(
   env: AppBindings,
@@ -31,32 +27,21 @@ async function findTokenOwner(
   resource: string,
   token: string,
 ): Promise<TokenOwner | null> {
-  let userId: string | null | undefined
-
   // KV refuses an oversized key, which would answer a bad token with an error instead of the 401.
-  if (token.includes(":") && token.length <= MAX_APP_TOKEN_LENGTH) {
-    const grant = await createAuthorizationServer(requestUrl).validateToken(
-      resource,
-      token,
-      env,
-    )
-
-    userId = (grant?.props as { userId: string } | undefined)?.userId
-  } else {
-    userId = await recordApiTokenUse(
-      env.DB,
-      await hashSecret(token),
-      new Date(),
-    )
+  if (!token.includes(":") || token.length > MAX_APP_TOKEN_LENGTH) {
+    return findPersonalTokenOwner(env.DB, token)
   }
 
+  const grant = await createAuthorizationServer(requestUrl).validateToken(
+    resource,
+    token,
+    env,
+  )
+
   // The account may be gone while KV still holds its connection.
-  if (!userId) return null
-
-  const repositories = createRequestRepositories(env.DB, userId)
-  const user = await repositories.users.getById(userId)
-
-  return user && { repositories, user }
+  return grant
+    ? loadTokenOwner(env.DB, (grant.props as { userId: string }).userId)
+    : null
 }
 
 /** `/mcp` and its metadata, which answer every missing or bad credential with the same 401. */
