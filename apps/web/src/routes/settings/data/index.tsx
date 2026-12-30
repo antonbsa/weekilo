@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/routes/settings/components/back-link"
 import { CopyIcon } from "@/routes/settings/components/copy-icon"
-import { ExportCsvRow } from "@/routes/settings/components/export-csv-row"
+import { ExportRow } from "@/routes/settings/components/export-row"
 import { SettingsRow } from "@/routes/settings/components/settings-row"
 import { CsvFormatDialog } from "@/routes/settings/data/components/csv-format-dialog"
 import { ImportPreviewDialog } from "@/routes/settings/data/components/import-preview-dialog"
@@ -102,7 +102,7 @@ export function DataScreen() {
         className="divide-y divide-border"
         role="region"
       >
-        <ExportCsvRow />
+        <ExportRow format="csv" />
         <div className="flex items-center">
           <SettingsRow
             disabled={!online || isPreviewing || isImporting}
