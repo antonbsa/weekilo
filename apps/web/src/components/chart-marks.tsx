@@ -12,7 +12,7 @@ import { formatAxisDate } from "@/lib/date-format"
 import { formatFixed } from "@/lib/number-format"
 import { addDays, daysBetween } from "@domain/date"
 
-/** The value lines with their labels on the left, and `dateCount` dates along the bottom. */
+/** The value lines with their labels on the left, and up to `dateCount` dates along the bottom. */
 export function ChartGrid({
   axis,
   box,
@@ -29,7 +29,14 @@ export function ChartGrid({
   const { language } = useLanguage()
   const plot = getPlot(box)
   const { height, margin, width } = box
-  const span = Math.max(1, daysBetween(start, end))
+  const days = daysBetween(start, end)
+  const span = Math.max(1, days)
+  // A range with fewer days than dates would name some of them twice
+  const offsets = new Set(
+    Array.from({ length: dateCount }, (_, index) =>
+      Math.round((days * index) / (dateCount - 1)),
+    ),
+  )
 
   return (
     <>
@@ -57,27 +64,23 @@ export function ChartGrid({
         )
       })}
 
-      {Array.from({ length: dateCount }, (_, index) => {
-        const offset = Math.round((span * index) / (dateCount - 1))
-
-        return (
-          <text
-            className="fill-muted-foreground text-xs tabular-nums"
-            key={index}
-            textAnchor={
-              index === 0 ? "start" : index === dateCount - 1 ? "end" : "middle"
-            }
-            x={plot.x(offset / span)}
-            y={height - 6}
-          >
-            {formatAxisDate(
-              language,
-              addDays(start, offset),
-              span > LONG_RANGE_DAYS,
-            )}
-          </text>
-        )
-      })}
+      {Array.from(offsets, (offset, index) => (
+        <text
+          className="fill-muted-foreground text-xs tabular-nums"
+          key={index}
+          textAnchor={
+            offset === 0 ? "start" : offset === days ? "end" : "middle"
+          }
+          x={plot.x(offset / span)}
+          y={height - 6}
+        >
+          {formatAxisDate(
+            language,
+            addDays(start, offset),
+            span > LONG_RANGE_DAYS,
+          )}
+        </text>
+      ))}
     </>
   )
 }

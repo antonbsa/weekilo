@@ -665,3 +665,23 @@ test("a goal's days are counted with both ends", async ({ page }) => {
   await expect(page.locator("main")).toContainText("Duration1 day")
   await expect(result(page, "Weight")).toContainText("In range")
 })
+
+for (const [days, dates] of [
+  [1, ["Jan 1"]],
+  [2, ["Jan 1", "Jan 2"]],
+  [3, ["Jan 1", "Jan 2", "Jan 3"]],
+] as const) {
+  test(`the chart of a ${days}-day goal names each day once`, async ({
+    page,
+  }) => {
+    await mockGoalApi(page, {
+      history: [{ ...EMPTY, endDate: addDays(EMPTY.startDate, days - 1) }],
+      points: [trendPoint(EMPTY.startDate, 88)],
+    })
+    await page.goto("/goal/empty")
+
+    await expect(
+      chart(page).locator("text").filter({ hasText: /Jan/ }),
+    ).toHaveText([...dates])
+  })
+}
