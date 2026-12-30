@@ -20,16 +20,21 @@ import { createMcpServer } from "./server"
 /** A connected app's token is `userId:grantId:secret`; a personal token never has a colon. */
 const MAX_APP_TOKEN_LENGTH = 200
 
-/** Who a connected app's token or a personal token reads for; null for any other string. */
-async function findTokenOwner(
+/** Only a connected app may write: a personal token stays read-only (ADR 0086). */
+type McpCaller = TokenOwner & { canWrite: boolean }
+
+/** Who a connected app's token or a personal token acts for; null for any other string. */
+async function findCaller(
   env: AppBindings,
   requestUrl: string,
   resource: string,
   token: string,
-): Promise<TokenOwner | null> {
+): Promise<McpCaller | null> {
   // KV refuses an oversized key, which would answer a bad token with an error instead of the 401.
   if (!token.includes(":") || token.length > MAX_APP_TOKEN_LENGTH) {
-    return findPersonalTokenOwner(env.DB, token)
+    const owner = await findPersonalTokenOwner(env.DB, token)
+
+    return owner && { ...owner, canWrite: false }
   }
 
   const grant = await createAuthorizationServer(requestUrl).validateToken(
@@ -38,16 +43,19 @@ async function findTokenOwner(
     env,
   )
 
+  if (!grant) return null
+
+  const { userId } = grant.props as { userId: string }
   // The account may be gone while KV still holds its connection.
-  return grant
-    ? loadTokenOwner(env.DB, (grant.props as { userId: string }).userId)
-    : null
+  const owner = await loadTokenOwner(env.DB, userId)
+
+  return owner && { ...owner, canWrite: true }
 }
 
 /** `/mcp` and its metadata, which answer every missing or bad credential with the same 401. */
 function serveResource(c: Context<AppEnv>) {
   const { origin, resource } = getOAuthAddresses(c.req.url)
-  const resourceServer = new OAuthResourceServer<AppBindings, TokenOwner>({
+  const resourceServer = new OAuthResourceServer<AppBindings, McpCaller>({
     resourceMetadata: {
       authorization_servers: [origin],
       resource,
@@ -55,9 +63,9 @@ function serveResource(c: Context<AppEnv>) {
     },
     validateToken: (env) => async (audience, token) => {
       try {
-        const owner = await findTokenOwner(env, c.req.url, audience, token)
+        const caller = await findCaller(env, c.req.url, audience, token)
 
-        return owner ? { audience, props: owner } : null
+        return caller ? { audience, props: caller } : null
       } catch (error) {
         // The library turns a throw into a bare 503 and drops the error.
         console.error("Token validation failed", describeError(error))
@@ -66,9 +74,9 @@ function serveResource(c: Context<AppEnv>) {
     },
     handler: {
       fetch(request, _env, ctx) {
-        const { repositories, user } = ctx.props
+        const { canWrite, repositories, user } = ctx.props
         const handler = createMcpHandler(() =>
-          createMcpServer(repositories, user),
+          createMcpServer(repositories, user, { canWrite }),
         )
 
         return handler.fetch(request)

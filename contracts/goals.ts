@@ -46,6 +46,26 @@ export type GoalIntent = z.infer<typeof GoalIntent>
 export const GoalSaveInput = GoalInput.extend({ intent: GoalIntent })
 export type GoalSaveInput = z.infer<typeof GoalSaveInput>
 
+/** What an agent sends to save a goal: only the values to change when adjusting, all of them for a new goal. It can't move the start. */
+export const GoalChange = GoalInput.omit({ startDate: true })
+  .partial()
+  .extend({ intent: GoalIntent })
+export type GoalChange = z.infer<typeof GoalChange>
+
+/** Result of the MCP tool `save_goal`; `previousGoal` is the active goal as it was before, null when there was none. */
+export const GoalChangeResponse = z.strictObject({
+  goal: Goal,
+  previousGoal: Goal.nullable(),
+})
+export type GoalChangeResponse = z.infer<typeof GoalChangeResponse>
+
+/** Result of the MCP tool `end_goal`: the goal as it was, and its last day, null when it started today and was removed. */
+export const GoalEndResponse = z.strictObject({
+  previousGoal: Goal,
+  endDate: z.string().nullable(),
+})
+export type GoalEndResponse = z.infer<typeof GoalEndResponse>
+
 /** The metric values a goal reads from a day or a window; null when there is none. */
 export const GoalMetricValues = z.strictObject({
   weightKg: z.number().nullable(),

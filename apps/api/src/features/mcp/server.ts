@@ -2,7 +2,6 @@ import { McpServer } from "@modelcontextprotocol/server"
 import * as z from "zod"
 
 import { buildImportAgentPrompt } from "@domain/import-agent-prompt"
-import { ValidationError } from "@errors"
 import { GoalListResponse } from "@contracts/goals"
 import { CollectorMeasurementsResponse } from "@contracts/measurements"
 import { CollectorWaterResponse } from "@contracts/water"
@@ -12,6 +11,8 @@ import { listCollectorMeasurements } from "../collector/list-measurements"
 import { listCollectorWaterTotals } from "../collector/list-water-totals"
 import { listGoals } from "../goals/list-goals"
 import { renderImportFormat } from "../import-format/render-import-format"
+import { answerTool } from "./answer-tool"
+import { registerGoalTools } from "./goal-tools"
 
 const IMPORT_FORMAT_URI = "weekilo://import-format"
 
@@ -26,42 +27,18 @@ const dateRangeInput = z.object({
     .describe("End date, inclusive, in YYYY-MM-DD format."),
 })
 
-/** Answers a tool call with the body as JSON; a validation error becomes a tool error. */
-async function answerTool<T extends Record<string, unknown>>(
-  load: () => Promise<T>,
-) {
-  try {
-    const body = await load()
-
-    return {
-      content: [{ type: "text" as const, text: JSON.stringify(body) }],
-      structuredContent: body,
-    }
-  } catch (error) {
-    // A bad date or range is the caller's mistake, so the model gets to read it and retry instead of seeing a protocol error.
-    if (error instanceof ValidationError) {
-      return {
-        content: [
-          { type: "text" as const, text: `${error.message} ${error.action}` },
-        ],
-        isError: true,
-      }
-    }
-
-    throw error
-  }
-}
-
-/** Builds the read-only server for one request; the tools only ever see what `repositories` (scoped to `user`) return. */
+/** Builds the server for one request; the tools only ever reach what `repositories` (scoped to `user`) hold, and the ones that write exist only with `canWrite`. */
 export function createMcpServer(
   repositories: RequestRepositories,
   user: User,
+  { canWrite }: { canWrite: boolean },
 ): McpServer {
   const server = new McpServer({
     name: "weekilo",
     title: "Weekilo",
-    description:
-      "Read-only access to the body measurements, weight goals and water intake recorded in Weekilo.",
+    description: canWrite
+      ? "Reads the body measurements, weight goals and water intake recorded in Weekilo, and sets the weight goal."
+      : "Read-only access to the body measurements, weight goals and water intake recorded in Weekilo.",
     version: "1.0.0",
   })
 
@@ -121,6 +98,10 @@ export function createMcpServer(
         }),
       ),
   )
+
+  if (canWrite) {
+    registerGoalTools(server, repositories, user)
+  }
 
   server.registerResource(
     "import-format",

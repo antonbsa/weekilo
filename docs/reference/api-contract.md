@@ -266,7 +266,7 @@ The account's connected apps are revoked after its rows are deleted. A failure t
 
 ## Goals
 
-The user's weight goal with optional secondary targets, versioned by validity period (ADR 0054). "Yesterday" is also in the user's time zone, and no other route (the collector, CSV, `/mcp` besides `list_goals`) carries goals. In a `Goal`, `toleranceKg` is set only for `maintain`, at most one of `deadline` and `weeklyRateKg` is set, and `endDate` is `null` while the goal is active. The `start*` fields are the start references the server took for its start date.
+The user's weight goal with optional secondary targets, versioned by validity period (ADR 0054). "Yesterday" is also in the user's time zone, and no other route (the collector, CSV, `/mcp` besides its goal tools) carries goals. In a `Goal`, `toleranceKg` is set only for `maintain`, at most one of `deadline` and `weeklyRateKg` is set, and `endDate` is `null` while the goal is active. The `start*` fields are the start references the server took for its start date.
 
 ### GET /api/goal
 
@@ -540,7 +540,7 @@ The consent page sends the client's authorization request as the query. A valid 
 
 ### /mcp
 
-Model Context Protocol server over Streamable HTTP for AI chat clients, read-only (ADR 0048). It is stateless and outside `/api/*`, so `/mcp` is in `run_worker_first` and proxied by Vite in development.
+Model Context Protocol server over Streamable HTTP for AI chat clients (ADR 0048). A personal token only reads; a connected app also gets `save_goal` and `end_goal` (ADR 0086). It is stateless and outside `/api/*`, so `/mcp` is in `run_worker_first` and proxied by Vite in development.
 
 #### Authentication
 
@@ -561,6 +561,21 @@ Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [water collec
 #### Tool `list_goals`
 
 Optional `from` and `to` (`YYYY-MM-DD`, inclusive). It returns the [`GET /api/goals`](#get-apigoals) body, the goals in force over the range with their start references and validity periods, as `structuredContent` and the same JSON as a text block; the output schema is declared in `tools/list`. An invalid date or `from` after `to` returns a tool result with `isError: true` and the message and action text, for example "Invalid range. Use a start date on or before the end date.", not a JSON-RPC error.
+
+#### Tool `save_goal`
+
+Connected apps only; for a personal token this tool and `end_goal` are absent from `tools/list` and calling them is a JSON-RPC error. It takes the [`PUT /api/goal`](#put-apigoal) body without `startDate`, which is refused, as is a missing or unknown `intent`, and follows the same rules:
+
+- `adjust` keeps the active goal's start and every value left out; `null` clears a value. The result is validated as a whole, so swapping `deadline` for `weeklyRateKg` sends the old one as `null`. The start references are those of the kept start date, read again as the route does.
+- `new` uses only the values sent and starts today.
+
+It returns a [`GoalChangeResponse`](../../contracts/goals.ts): `goal`, as saved, and `previousGoal`, the active goal before the change or `null`. A refusal changes nothing and is a tool result with `isError: true` and the route's message.
+
+#### Tool `end_goal`
+
+Connected apps only, no arguments. It ends the active goal like [`DELETE /api/goal`](#delete-apigoal) and returns a [`GoalEndResponse`](../../contracts/goals.ts): `previousGoal`, the goal as it was, and `endDate`, `null` when the goal started today and was removed. With no active goal it returns a tool result with `isError: true`.
+
+Both tools are annotated with `readOnlyHint: false` and `destructiveHint: true`.
 
 #### Resource `weekilo://import-format`
 

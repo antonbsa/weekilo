@@ -15,6 +15,8 @@ import * as z from "zod"
 import {
   GoalIntent,
   type Goal,
+  type GoalChange,
+  type GoalChangeResponse,
   type GoalInput,
   type GoalStartBound,
 } from "@contracts/goals"
@@ -39,11 +41,57 @@ export async function saveGoal(
 ): Promise<Goal> {
   // Never guessed: the wrong guess overwrites or ends a goal
   const input = parseInput(SaveIntent, body, "INVALID_GOAL_INTENT")
+
+  return applySave(repositories, input, await loadCurrent(repositories), today)
+}
+
+/** Saves a goal from only the values an agent sends: adjusting keeps the others and the start. Answers also with the goal it changed. */
+export async function changeGoal(
+  repositories: GoalRepositories,
+  change: GoalChange,
+  today: string,
+): Promise<GoalChangeResponse> {
+  const current = await loadCurrent(repositories)
+  const { active } = current
+  const input =
+    change.intent === "adjust" && active
+      ? { ...targetsOf(active), ...change }
+      : change
+
+  return {
+    goal: await applySave(repositories, input, current, today),
+    previousGoal: active,
+  }
+}
+
+function targetsOf(goal: Goal) {
+  return {
+    type: goal.type,
+    targetWeightKg: goal.targetWeightKg,
+    toleranceKg: goal.toleranceKg,
+    deadline: goal.deadline,
+    weeklyRateKg: goal.weeklyRateKg,
+    targetBodyFatPercentage: goal.targetBodyFatPercentage,
+    targetMusclePercentage: goal.targetMusclePercentage,
+    targetWaistCm: goal.targetWaistCm,
+  } satisfies GoalInput
+}
+
+async function loadCurrent(repositories: GoalRepositories) {
   const [active, minStart] = await Promise.all([
     repositories.goals.getActive(),
     loadMinStart(repositories),
   ])
 
+  return { active, minStart }
+}
+
+async function applySave(
+  repositories: GoalRepositories,
+  input: z.infer<typeof SaveIntent>,
+  { active, minStart }: Awaited<ReturnType<typeof loadCurrent>>,
+  today: string,
+): Promise<Goal> {
   if (input.intent === "new") {
     return startGoal(repositories, input, active, minStart, today)
   }
