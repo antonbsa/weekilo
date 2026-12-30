@@ -255,8 +255,9 @@ test("Delete sits on the left of a wide form's row, and Tab follows the row", as
   const button = (name: string) => form.getByRole("button", { name })
 
   await animationsEnd(form)
+  // Its label, past 16px of padding, starts at the inset.
   expect((await boxOf(button("Delete"))).left).toBe(
-    (await boxOf(form)).left + INSET,
+    (await boxOf(form)).left + INSET - 16,
   )
 
   await form.getByLabel("Capacity").focus()
@@ -294,6 +295,21 @@ test("a field with a unit is as wide as the other fields, and its value clears t
   // The unit covers part of the field, which still takes the click.
   await page.mouse.click(capacity.right - 30, capacity.top + 24)
   await expect(field).toBeFocused()
+})
+
+test("Suggest starts at the left edge of the wide target dialog", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/settings/water")
+  await page.getByRole("button", { name: /^Daily target/ }).click()
+
+  const dialog = dialogOf(page, "Daily target")
+
+  await animationsEnd(dialog)
+  expect(
+    (await boxOf(dialog.getByRole("button", { name: "Suggest" }))).left,
+  ).toBe((await boxOf(dialog)).left + INSET - 16)
 })
 
 test("a wide confirmation opens on its safe action, and Escape gives focus back", async ({
@@ -337,7 +353,7 @@ for (const [language, names] of Object.entries({
       names.map((name) => boxOf(form.getByRole("button", { name }))),
     )
 
-    expect(buttons[0]!.left).toBe(frame.left + INSET)
+    expect(buttons[0]!.left).toBe(frame.left + INSET - 16)
     expect(buttons[1]!.left).toBeGreaterThanOrEqual(buttons[0]!.right + 8)
     expect(buttons[2]!.left).toBe(buttons[1]!.right + 8)
     expect(buttons[2]!.right).toBe(frame.right - INSET)

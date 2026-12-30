@@ -223,9 +223,9 @@ function FormSheetLayout({
           {children}
         </div>
         <div className={modalFooterClass} data-slot="form-sheet-footer">
-          {/* Placed in the DOM where it shows, so Tab follows the visual order. */}
+          {/* Placed in the DOM where it shows, so Tab follows the visual order; the negative margin lines its label up with the fields. */}
           {isWide && extraAction ? (
-            <div className="mr-auto">{extraAction}</div>
+            <div className="mr-auto -ml-4">{extraAction}</div>
           ) : null}
           {cancel}
           {action}

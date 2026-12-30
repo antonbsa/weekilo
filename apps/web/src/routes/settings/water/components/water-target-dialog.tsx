@@ -104,6 +104,8 @@ function TargetForm({
           onDigitsChange={setDigits}
         />
         <Button
+          // In the wide dialog its label starts where the field and its hint do.
+          className="wide:in-data-[layout=dialog]:-ml-4 wide:in-data-[layout=dialog]:justify-self-start"
           onClick={() =>
             setDigits(String(suggestedWaterTargetMl(latestWeightKg)))
           }
