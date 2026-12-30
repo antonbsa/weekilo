@@ -5,11 +5,13 @@ import { useCopyFeedback } from "@/routes/settings/hooks/use-copy-feedback"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { ApiTokenList } from "@/routes/settings/ai-agents/components/api-token-list"
+import { ConnectedAppList } from "@/routes/settings/ai-agents/components/connected-app-list"
 import { ConnectAgentDialog } from "@/routes/settings/ai-agents/components/connect-agent-dialog"
 import { BackLink } from "@/components/back-link"
 import { CopyButton } from "@/routes/settings/components/copy-button"
+import { SettingsSection } from "@/routes/settings/components/settings-row"
 
-/** Settings subscreen with everything an AI agent needs to read the user's data: the MCP URL, the API tokens and the setup guide. */
+/** Settings subscreen with everything about agent access: the MCP URL and the setup guide, the connected apps and the API tokens. */
 export function AiAgentsScreen() {
   const mcpUrl = `${window.location.origin}/mcp`
   const { copy, isJustCopied } = useCopyFeedback()
@@ -55,9 +57,19 @@ export function AiAgentsScreen() {
           </div>
         </div>
 
-        <ApiTokenList />
         <ConnectAgentDialog mcpUrl={mcpUrl} />
       </Card>
+
+      <SettingsSection
+        id="connected-apps-title"
+        title={t("settings.connectedApps.section")}
+      >
+        <ConnectedAppList />
+      </SettingsSection>
+
+      <SettingsSection id="api-tokens-title" title={t("settings.tokens.list")}>
+        <ApiTokenList />
+      </SettingsSection>
     </>
   )
 }

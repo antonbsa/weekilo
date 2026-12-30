@@ -6,16 +6,16 @@ import type { ApiTokenSummary } from "@contracts/api-tokens"
 import { useApiTokens, useRevokeApiToken } from "@/hooks/use-api-tokens"
 import { LoadError } from "@/components/load-error"
 import { LoadingText } from "@/components/loading-text"
-import { Button } from "@/components/busy-button"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
+import { AccessRow } from "@/routes/settings/ai-agents/components/access-row"
 import { formatApiTokenDetails } from "@/routes/settings/ai-agents/lib/api-token-details"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateApiTokenDialog } from "@/routes/settings/ai-agents/components/create-api-token-dialog"
 import { SettingsRow } from "@/routes/settings/components/settings-row"
 
-/** Rows of the AI agents card where the user lists, creates and revokes personal API tokens. */
+/** Rows where the user lists, creates and revokes personal API tokens. */
 export function ApiTokenList() {
   const toast = useToast()
   const { language, t } = useLanguage()
@@ -45,6 +45,9 @@ export function ApiTokenList() {
 
   return (
     <>
+      <p className="py-3 text-xs text-muted-foreground">
+        {t("settings.tokens.note")}
+      </p>
       {tokensQuery.isPending && (
         <p className="py-3 text-sm text-muted-foreground">
           <LoadingText>{t("common.loading")}</LoadingText>
@@ -64,32 +67,15 @@ export function ApiTokenList() {
           className="divide-y divide-border"
         >
           {tokens.map((token) => (
-            <li
-              className="flex min-h-control items-center gap-3 py-2"
+            <AccessRow
+              details={formatApiTokenDetails(language, token, t)}
               key={token.id}
-            >
-              <span className="grid min-w-0 flex-1">
-                <strong className="truncate text-base font-medium">
-                  {token.name}
-                </strong>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {formatApiTokenDetails(language, token, t)}
-                </span>
-              </span>
-              {/* The negative margins keep the row's height and the label on the card's inset. */}
-              <Button
-                aria-label={t("settings.tokens.revokeLabel", {
-                  name: token.name,
-                })}
-                className="-my-2 -mr-4 -ml-3"
-                disabled={!online}
-                onClick={() => setPendingRevoke(token)}
-                type="button"
-                variant="plain-danger"
-              >
-                {t("settings.tokens.revoke")}
-              </Button>
-            </li>
+              name={token.name}
+              onRevoke={() => setPendingRevoke(token)}
+              revokeLabel={t("settings.tokens.revokeLabel", {
+                name: token.name,
+              })}
+            />
           ))}
         </ul>
       )}

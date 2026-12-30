@@ -39,6 +39,7 @@ describe("persisted query keys", () => {
     ["session user", queryKeys.sessionUser],
     ["dashboard", queryKeys.dashboard],
     ["API tokens", queryKeys.apiTokens],
+    ["connected apps", queryKeys.connectedApps],
     ["goal", queryKeys.goal],
     ["goal at a start date", queryKeys.goalAtStart("2026-06-01")],
     ["goal history", queryKeys.goalHistory],

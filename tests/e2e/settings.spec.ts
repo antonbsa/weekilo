@@ -35,6 +35,9 @@ async function mockApi(page: Page) {
   )
   await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+  await page.route("**/api/connected-apps", (route) =>
+    json(route, { items: [] }),
+  )
   await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
     return json(route, {

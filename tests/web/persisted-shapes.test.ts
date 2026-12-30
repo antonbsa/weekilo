@@ -6,6 +6,7 @@ import * as z from "zod"
 
 import type { listApiTokens } from "../../apps/web/src/api/api-tokens"
 import type { getSessionUser } from "../../apps/web/src/api/auth"
+import type { listConnectedApps } from "../../apps/web/src/api/connected-apps"
 import type { getWeeklyDashboard } from "../../apps/web/src/api/dashboard"
 import type {
   getGoal,
@@ -30,6 +31,7 @@ import type {
 import type { recordedDaysQuery } from "../../apps/web/src/hooks/use-measurements"
 import { ApiTokenSummary } from "../../contracts/api-tokens"
 import { SessionUser } from "../../contracts/auth"
+import { ConnectedApp } from "../../contracts/connected-apps"
 import { WeeklyDashboard } from "../../contracts/dashboard"
 import { Goal, GoalResponse } from "../../contracts/goals"
 import { HistoryWeeksPage } from "../../contracts/history"
@@ -47,6 +49,7 @@ type Fetched<F extends (...args: never[]) => Promise<unknown>> = NonNullable<
 /** What each stored query holds, by its key without dates. */
 type StoredData = {
   "api-tokens": Fetched<typeof listApiTokens>
+  "connected-apps": Fetched<typeof listConnectedApps>
   dashboard: Fetched<typeof getWeeklyDashboard>
   goal: Fetched<typeof getGoal>
   "goal/at-start": Fetched<typeof getGoalAtStart>
@@ -71,6 +74,7 @@ type StoredSchemas = {
 
 const STORED = {
   "api-tokens": z.array(ApiTokenSummary),
+  "connected-apps": z.array(ConnectedApp),
   dashboard: WeeklyDashboard,
   goal: GoalResponse,
   "goal/at-start": GoalResponse,
