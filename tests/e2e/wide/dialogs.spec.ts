@@ -336,7 +336,10 @@ for (const { actions, name, open, rows, title } of [
     const dialog = dialogOf(page, title)
 
     await animationsEnd(dialog)
-    expect((await boxOf(dialog)).bottom).toBeLessThanOrEqual(441)
+
+    const frame = await boxOf(dialog)
+
+    expect(frame.bottom - frame.top).toBeCloseTo((SHORT.height * 5) / 6, 0)
 
     // A trial click scrolls the row into view and fails if anything covers it.
     for (const row of await rows(dialog).all()) {
