@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import { LoadError } from "@/components/load-error"
 import { PendingSyncNote } from "@/components/pending-sync-note"
 import { Skeleton } from "@/components/skeleton"
-import { Card } from "@/components/ui/card"
 import { useLanguage } from "@/hooks/use-language"
 import { useUnits } from "@/hooks/use-units"
 import { WEEKLY_TARGET_DAYS } from "@/lib/dashboard-summary"
@@ -38,8 +37,12 @@ type TableLayout = {
 }
 
 const headClass =
-  "sticky top-0 z-10 h-control border-b border-border bg-card px-2 text-xs font-medium whitespace-nowrap text-muted-foreground"
-const dayCellClass = "border-t border-border"
+  "sticky top-0 z-10 h-control border-b border-border bg-card px-2 text-xs font-medium whitespace-nowrap text-muted-foreground first:rounded-tl-xl last:rounded-tr-xl"
+const dayCellClass = "border-t border-border bg-card"
+// A week's days read as one card: its corners are on the first and last rows, after the week's own row.
+const dayRowClass =
+  "nth-2:*:border-t-0 nth-2:*:first:rounded-tl-xl nth-2:*:last:rounded-tr-xl last:*:first:rounded-bl-xl last:*:last:rounded-br-xl"
+const weekCellClass = "h-control pb-2 align-bottom"
 const notesColumnClass = "w-1/3 pr-4 pl-3 text-left"
 
 function TableHead({ layout }: { layout: TableLayout }) {
@@ -127,7 +130,8 @@ function DayRow({
     // The date's button has no handler of its own: its click, from the keyboard too, bubbles to the row.
     <tr
       className={cn(
-        "cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted",
+        dayRowClass,
+        "cursor-pointer *:transition-colors hover:*:bg-muted active:*:bg-muted",
         measurement.pending === "delete" && "opacity-50",
       )}
       data-slot="history-row"
@@ -137,7 +141,7 @@ function DayRow({
         <span className="flex items-center">
           {/* eslint-disable-next-line no-restricted-syntax -- the date of a table row is plain text that opens the day */}
           <button
-            className="h-tap grow scroll-mt-control rounded-md pr-2 pl-4 text-left whitespace-nowrap -outline-offset-2"
+            className="h-tap grow scroll-mt-control rounded-md pr-2 pl-6 text-left whitespace-nowrap -outline-offset-2"
             type="button"
           >
             {formatRowDate(language, measurement.date)}
@@ -180,7 +184,7 @@ function DayRow({
   )
 }
 
-/** The tinted row a week starts with; `title` and `average` are skeletons while loading. */
+/** The row a week starts with, outside its days' card; `title` and `average` are skeletons while loading. */
 function AveragesRow({
   average,
   layout,
@@ -191,15 +195,18 @@ function AveragesRow({
   title: ReactNode
 }) {
   return (
-    <tr className="bg-muted font-semibold" data-slot="history-averages">
+    <tr className="font-semibold" data-slot="history-averages">
       <th
-        className="h-tap pr-2 pl-4 text-left font-semibold whitespace-nowrap"
+        className={cn(
+          weekCellClass,
+          "pr-2 pl-4 text-left font-semibold whitespace-nowrap",
+        )}
         scope="rowgroup"
       >
         {title}
       </th>
       {layout.columns.map((column) => (
-        <td className="px-2 text-right" key={column.key}>
+        <td className={cn(weekCellClass, "px-2 text-right")} key={column.key}>
           {average(column)}
         </td>
       ))}
@@ -276,13 +283,13 @@ function PlaceholderRows({ layout }: { layout: TableLayout }) {
   return (
     <tbody>
       <AveragesRow
-        average={() => <Skeleton className="ml-auto h-4 w-8 bg-card" />}
+        average={() => <Skeleton className="ml-auto h-4 w-8" />}
         layout={layout}
-        title={<Skeleton className="h-4 w-field bg-card" />}
+        title={<Skeleton className="h-4 w-field" />}
       />
       {Array.from({ length: PLACEHOLDER_DAYS }, (_, index) => (
-        <tr data-slot="history-row" key={index}>
-          <td className={cn(dayCellClass, "pl-4")}>
+        <tr className={dayRowClass} data-slot="history-row" key={index}>
+          <td className={cn(dayCellClass, "pl-6")}>
             <span className="flex h-tap items-center">
               <Skeleton className="h-4 w-field-sm" />
             </span>
@@ -322,12 +329,7 @@ export function HistoryTable({
   }
 
   return (
-    // `overflow-clip` rounds the corners without becoming the scroll container the pinned header would stick to.
-    <Card
-      className={cn("overflow-clip px-0", className)}
-      data-slot="history-table"
-      data-width="full"
-    >
+    <div className={className} data-slot="history-table" data-width="full">
       <table
         aria-busy={state.status === "loading"}
         aria-label={t("history.title")}
@@ -349,7 +351,7 @@ export function HistoryTable({
           <tbody>
             <tr>
               <td
-                className="h-history-table px-4"
+                className="h-history-table rounded-xl bg-card px-4"
                 colSpan={layout.columns.length + (layout.showNotes ? 2 : 1)}
               >
                 <LoadError message={state.message} onRetry={onRetry} />
@@ -358,6 +360,6 @@ export function HistoryTable({
           </tbody>
         )}
       </table>
-    </Card>
+    </div>
   )
 }
