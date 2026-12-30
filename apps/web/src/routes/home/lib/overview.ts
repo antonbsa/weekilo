@@ -2,6 +2,7 @@ import {
   GOAL_MARGIN,
   effectiveDeadline,
   goalDirection,
+  isPastDeadline,
   maintainRange,
   startOf,
   startsWithinLimit,
@@ -448,10 +449,9 @@ export function buildOverview(
 ): Overview {
   const progress = goalProgress(records, goal, today)
   const weight = buildRow(language, progress.weight, goal, units, today)
-  const deadline = goal ? effectiveDeadline(goal) : null
 
   return {
-    deadlinePassed: deadline !== null && today > deadline,
+    deadlinePassed: goal !== null && isPastDeadline(goal, today),
     emptyAccount: records.length === 0,
     legend: buildLegend(language, progress.weight, weight, goal, units),
     secondary: progress.secondary.map((row) =>

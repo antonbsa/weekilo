@@ -120,7 +120,7 @@ function SecondaryMarker({ row }: { row: OverviewRow }) {
   ) : null
 }
 
-/** Past the deadline: the bar, when there is a start value, over what's left. A tile without a bar keeps its room, so bars and distances stay level. */
+/** A tile without a bar keeps its room, so bars and distances stay level across tiles. */
 function SecondaryOverdue({ row }: { row: OverviewRow }) {
   const { remaining, status, track } = row
 
@@ -139,7 +139,7 @@ function SecondaryOverdue({ row }: { row: OverviewRow }) {
   )
 }
 
-/** A fixed-height row, so tiles side by side stay aligned: the pace gauge, else the status in its tone, else nothing. Past the deadline it grows to hold the progress and the distance. */
+/** The pace gauge, else the status in its tone, else nothing. Fixed height until the deadline passes, so tiles side by side stay aligned. */
 function SecondaryGauge({ row }: { row: OverviewRow }) {
   const { pace, status } = row
 
