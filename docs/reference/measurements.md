@@ -138,6 +138,10 @@ CSV export uses this full canonical format and omits the internal `id` field. CS
 
 Imported values are validated against the same limits as the form; dates must be real calendar dates, such as `2026-02-28` or `28/02/2026`, never `2026-02-30`.
 
+## JSON Format
+
+The JSON export carries each measurement with the fields above under their API names, plus `createdAt` and `updatedAt`, beside the account's goals and daily water totals. Unlike the CSV, it writes an empty value as `null`. The whole file is described in the [API contract](api-contract.md#json-export).
+
 ## Changing This
 
-A new measurement field or a changed limit updates, in the same change: the Fields table and the limits here, the schema and a migration ([Database](database.md#changing-the-schema)), the contracts and the [API contract](api-contract.md), the CSV headers and the importer's aliases (which `/import-format.md` renders), the export, and the weekly average and comparison rules when the field is averaged or compared. A changed rule also updates the product's behavior rules and the `CHANGELOG.md` entry.
+A new measurement field or a changed limit updates, in the same change: the Fields table and the limits here, the schema and a migration ([Database](database.md#changing-the-schema)), the contracts and the [API contract](api-contract.md), the CSV headers and the importer's aliases (which `/import-format.md` renders), the exports (the JSON one with a new format version), and the weekly average and comparison rules when the field is averaged or compared. A changed rule also updates the product's behavior rules and the `CHANGELOG.md` entry.

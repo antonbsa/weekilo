@@ -3,6 +3,10 @@ import { csrf } from "hono/csrf"
 import { HTTPException } from "hono/http-exception"
 
 import { AppError, InternalServerError, NotFoundError } from "@errors"
+import {
+  jsonExportRoutes,
+  jsonImportRoutes,
+} from "./features/account-file/routes"
 import { apiTokenRoutes } from "./features/api-tokens/routes"
 import { authRoutes } from "./features/auth/routes"
 import { clientErrorRoutes } from "./features/client-errors/routes"
@@ -78,7 +82,7 @@ app.route("/api/collector", collectorRoutes)
 // Guarding each prefix rather than /api/* keeps unknown /api paths a 404 instead of a 401.
 const protectedApi = new Hono<AppEnv>()
 
-for (const [prefix, routes] of [
+for (const [prefix, ...routes] of [
   ["/client-errors", clientErrorRoutes],
   ["/measurements", measurementRoutes],
   ["/dashboard", dashboardRoutes],
@@ -86,8 +90,8 @@ for (const [prefix, routes] of [
   ["/goals", goalHistoryRoutes],
   ["/history", historyRoutes],
   ["/trends", trendsRoutes],
-  ["/export", csvExportRoutes],
-  ["/import", csvImportRoutes],
+  ["/export", csvExportRoutes, jsonExportRoutes],
+  ["/import", csvImportRoutes, jsonImportRoutes],
   ["/me", meRoutes],
   ["/push", pushRoutes],
   ["/push-subscriptions", pushSubscriptionRoutes],
@@ -96,7 +100,10 @@ for (const [prefix, routes] of [
 ] as const) {
   // csrf() only inspects form-encoded and text/plain bodies, the ones a cross-site page can send without a preflight.
   protectedApi.use(`${prefix}/*`, requireSession, csrf())
-  protectedApi.route(prefix, routes)
+
+  for (const route of routes) {
+    protectedApi.route(prefix, route)
+  }
 }
 
 app.route("/api", protectedApi)

@@ -286,6 +286,28 @@ export function createCsvInvalidRowsError(
   })
 }
 
+const ACCOUNT_FILE_ERROR_MESSAGES = {
+  ACCOUNT_FILE_UNREADABLE: () => "The file is not a Weekilo JSON export.",
+  ACCOUNT_FILE_VERSION_UNSUPPORTED: (p) =>
+    `The file has format version ${p.version}, which is not supported.`,
+  ACCOUNT_FILE_INVALID: (p) => `The file has an invalid value at ${p.path}.`,
+  ACCOUNT_FILE_GOALS_OVERLAP: (p) =>
+    `The file's goal that starts on ${p.date} overlaps another one.`,
+} satisfies Partial<Record<ErrorCode, (params: ErrorParams) => string>>
+
+/** A JSON export that can't be imported; nothing of it is written. */
+export function createAccountFileError(
+  code: keyof typeof ACCOUNT_FILE_ERROR_MESSAGES,
+  params?: ErrorParams,
+): ValidationError {
+  return new ValidationError({
+    action: "Export the data again and import the new file.",
+    code,
+    message: ACCOUNT_FILE_ERROR_MESSAGES[code](params ?? {}),
+    params,
+  })
+}
+
 export function createApiTokenLimitError(maxTokens: number): ValidationError {
   return new ValidationError({
     action: "Revoke a token to create another.",

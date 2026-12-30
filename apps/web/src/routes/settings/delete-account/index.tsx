@@ -5,21 +5,21 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { PageTitle } from "@/components/page-title"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { useIsExporting } from "@/hooks/use-export"
 import { useLanguage } from "@/hooks/use-language"
-import { useIsExportingMeasurementsCsv } from "@/hooks/use-measurements"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useSession } from "@/hooks/use-session"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { BackLink } from "@/routes/settings/components/back-link"
-import { ExportCsvRow } from "@/routes/settings/components/export-csv-row"
+import { ExportRow } from "@/routes/settings/components/export-row"
 
-/** Settings subscreen that says what deleting the account removes, offers the CSV export and deletes it after a confirmation. */
+/** Settings subscreen that says what deleting the account removes, offers the JSON export and deletes it after a confirmation. */
 export function DeleteAccountScreen() {
   const { deleteAccount } = useSession()
   const online = useOnlineStatus()
-  const isExporting = useIsExportingMeasurementsCsv()
+  const isExporting = useIsExporting()
   const { language, t } = useLanguage()
   const { navigate } = useTabNavigate()
   const toast = useToast()
@@ -49,7 +49,10 @@ export function DeleteAccountScreen() {
       </p>
 
       <Card className="mt-4">
-        <ExportCsvRow note={t("settings.deleteAccount.exportNote")} />
+        <ExportRow
+          format="json"
+          note={t("settings.deleteAccount.exportNote")}
+        />
       </Card>
 
       <Button

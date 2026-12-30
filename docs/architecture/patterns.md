@@ -53,6 +53,7 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Exceptions**:
   - `apps/api/src/features/goals/save-goal.ts`: `validateGoalInput` in the domain checks the raw body, so each broken rule answers with its own code.
   - `apps/api/src/features/csv/routes.ts`: reads a multipart upload, and reports errors per row and column.
+  - `apps/api/src/features/account-file/parse-account-file.ts`: reports where in the file the first problem is, which `parseInput` hides.
 
 ## Routes handle HTTP and services hold behavior
 

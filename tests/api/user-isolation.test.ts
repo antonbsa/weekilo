@@ -209,6 +209,44 @@ describe("per-user data", () => {
     expect(csv.trim().split("\n")).toHaveLength(3)
   })
 
+  it("exports only the caller's data as JSON", async () => {
+    const { ana, env, insertWaterLog, request } = setup()
+
+    insertWaterLog("ana", "2026-06-08", 300)
+    insertWaterLog("bia", "2026-06-08", 700)
+
+    for (const [userId, targetWeightKg] of [
+      ["ana", 58],
+      ["bia", 85],
+    ] as const) {
+      await new GoalRepository(env.DB, userId).insert({
+        type: "lose",
+        targetWeightKg,
+        toleranceKg: null,
+        deadline: null,
+        weeklyRateKg: null,
+        targetBodyFatPercentage: null,
+        targetMusclePercentage: null,
+        targetWaistCm: null,
+        startWeightKg: 90,
+        startBodyFatPercentage: null,
+        startMusclePercentage: null,
+        startWaistCm: null,
+        startDate: "2026-06-08",
+      })
+    }
+
+    const file = await readBody(
+      await request(ana, "/api/export/json"),
+      "GET /api/export/json",
+      200,
+    )
+
+    expect(file.measurements.map((item) => item.weightKg)).toEqual([60])
+    expect(file.goals.map((goal) => goal.targetWeightKg)).toEqual([58])
+    expect(file.water.map(({ totalMl }) => totalMl)).toEqual([300])
+  })
+
   it("previews and imports into the caller's account only", async () => {
     const { ana, measurementRows, request } = setup()
     const file = "date,weight_kg\n2026-06-08,61\n2026-06-09,62\n"
@@ -236,6 +274,89 @@ describe("per-user data", () => {
       ["2026-06-08", 90],
       ["2026-06-09", 91],
     ])
+  })
+
+  it("imports a JSON file by the caller's own data only", async () => {
+    const { ana, bia, insertJointPain, request } = setup()
+    const send = (cookie: string, path: string, body: unknown) =>
+      request(cookie, path, {
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+    const exportOf = async (cookie: string) =>
+      readBody(
+        await request(cookie, "/api/export/json"),
+        "GET /api/export/json",
+        200,
+      )
+    const goal = {
+      type: "lose",
+      targetWeightKg: 55,
+      toleranceKg: null,
+      deadline: null,
+      weeklyRateKg: null,
+      targetBodyFatPercentage: null,
+      targetMusclePercentage: null,
+      targetWaistCm: null,
+      startWeightKg: 60,
+      startBodyFatPercentage: null,
+      startMusclePercentage: null,
+      startWaistCm: null,
+      startDate: "2026-06-08",
+      endDate: null,
+    }
+    insertJointPain("bia-08", "neck", 3)
+
+    const biaFile = await exportOf(bia)
+
+    expect(
+      (
+        await send(bia, "/api/import/json", {
+          ...biaFile,
+          goals: [goal],
+          water: [{ date: "2026-06-08", totalMl: 1000 }],
+        })
+      ).status,
+    ).toBe(200)
+
+    const biaBefore = await exportOf(bia)
+    const [anaDay] = (await exportOf(ana)).measurements
+    const file = {
+      ...biaFile,
+      measurements: [
+        { ...anaDay, jointPain: { hipLeft: 1 } },
+        { ...anaDay, date: "2026-06-09" },
+      ],
+      goals: [goal],
+      water: [{ date: "2026-06-08", totalMl: 200 }],
+    }
+
+    // Neither Bia's goal, nor her water, nor her days count for Ana.
+    expect(
+      await readBody(
+        await send(ana, "/api/import/json/preview", file),
+        "POST /api/import/json/preview",
+        200,
+      ),
+    ).toMatchObject({
+      measurements: { created: 1, replacedDates: ["2026-06-08"] },
+      goals: { created: 1, ignored: [] },
+      water: { created: 1, ignoredDates: [] },
+    })
+    expect(
+      await readBody(
+        await send(ana, "/api/import/json", file),
+        "POST /api/import/json",
+        200,
+      ),
+    ).toEqual({ measurements: 2, goals: 1, water: 1 })
+    expect(await exportOf(ana)).toMatchObject({
+      goals: file.goals,
+      measurements: file.measurements,
+      water: file.water,
+    })
+    expect(await exportOf(bia)).toEqual(biaBefore)
   })
 
   it("lists and revokes only the caller's API tokens", async () => {

@@ -76,6 +76,10 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `CSV_DUPLICATE_COLUMN`                 | 400    | Two headers map to the same field.                                                                       | `first`, `second`               |
 | `CSV_NO_VALID_ROWS`                    | 400    | Nothing valid is left to write.                                                                          |                                 |
 | `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                                                 | `count`                         |
+| `ACCOUNT_FILE_UNREADABLE`              | 400    | The JSON import's body isn't JSON, or has no format `version`.                                           |                                 |
+| `ACCOUNT_FILE_VERSION_UNSUPPORTED`     | 400    | The file has a format version the API does not read.                                                     | `version`                       |
+| `ACCOUNT_FILE_INVALID`                 | 400    | A missing, unknown or invalid value, or a day repeated in a list.                                        | `path`                          |
+| `ACCOUNT_FILE_GOALS_OVERLAP`           | 400    | Two goals of the file overlap, two active ones included.                                                 | `date`                          |
 | `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                                               |                                 |
 | `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                                             |                                 |
 | `GOAL_TARGET_WEIGHT_OUT_OF_RANGE`      | 400    | `targetWeightKg` is outside the weight limits.                                                           | `min`, `max`                    |
@@ -130,8 +134,11 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `GET /api/history/weeks`                | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
 | `GET /api/trends`                       | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
 | `GET /api/export/csv`                   | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
+| `GET /api/export/json`                  | session |                                                            | [`AccountFile`](../../contracts/account-file.ts)                   |
 | `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
 | `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
+| `POST /api/import/json/preview`         | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportPreview`](../../contracts/account-file.ts)             |
+| `POST /api/import/json`                 | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportResult`](../../contracts/account-file.ts)              |
 | `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
 | `DELETE /api/me`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
@@ -360,6 +367,19 @@ Downloads all measurements as CSV, in the canonical column format of [Measuremen
 - A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return (in practice `notes`) gets a leading `'` so spreadsheets show it as text instead of running it as a formula; a text that already starts with `'` before one of those characters gets one more.
 - Every catalog joint has a `joint_pain_<joint>` column (snake_case key, head to toe), holding the 1–5 level or empty when the joint is not recorded that day.
 
+## JSON Export
+
+### GET /api/export/json
+
+Downloads everything the account recorded as one JSON file, an `AccountFile` ([ADR 0083](../decisions/0083-export-and-import-the-account-data-as-json.md)). Personal tokens don't authorize it.
+
+- `version` is the format's version, now 1, and `exportedAt` the export time.
+- `measurements` has every measurement by date ascending, with every field, empty ones as `null`, and its `createdAt` and `updatedAt`. Derived values and the internal `id` are left out.
+- `goals` has every goal version by `startDate` ascending, ended ones included, with the start references. The internal `id` is left out.
+- `water` has the `date` and `totalMl` of every local date with water, oldest first, whether Water is on or off. The single logs, with their times and containers, are left out.
+- Values are in kg, cm and ml, whatever the account's units, and hidden fields are included.
+- An account with no data gets a valid file with empty lists.
+
 ## CSV Import
 
 Import is two steps over the same file: a preview that writes nothing, then the import. Both take a multipart upload with the CSV in a `file` field and re-validate the whole file; the second call never trusts the first.
@@ -403,6 +423,32 @@ Validates the file and reports what the import would do, without writing.
 ### POST /api/import/csv
 
 Re-validates the file and writes every valid row in one D1 `batch()`, all or nothing. New dates are created; existing dates replace only the fields whose column is in the file. `created_at` is kept on update and `updated_at` is the import time, unless the file has those columns. The optional `skipInvalid=true` form field skips invalid rows; without it, a file with invalid rows answers 400 and writes nothing, like a file-level error.
+
+## JSON Import
+
+Restores a [JSON export](#json-export) into the same account or another one ([ADR 0083](../decisions/0083-export-and-import-the-account-data-as-json.md)). Like the CSV import it is two steps over the same file, and the second call never trusts the first. The request body is the file itself, as `application/json`.
+
+### Conflict Rules
+
+- **Measurements.** A day in the file replaces the account's whole day, its `createdAt` and `updatedAt` included, and an empty field clears the stored one. The day keeps its id.
+- **Goals.** A goal that shares a day with one in the account is ignored; an active goal has no end, so it covers every day from its start. The others are added with new ids and their own start references.
+- **Water.** A date that already has water in the account is ignored, whatever its total. Each of the others gets one log with the whole total, no `containerName`, and a `loggedAt` of 12:00 UTC of that date, or the import time when that is earlier.
+
+### Refused Files
+
+The app writes the file, so anything it wouldn't write refuses the whole file with a 400 and writes nothing. `ACCOUNT_FILE_INVALID` names the first problem in `path`, such as `measurements[3].weightKg`. Values follow the limits in [measurements](measurements.md#fields) and the goal rules, except that a past `deadline` is valid.
+
+### POST /api/import/json/preview
+
+Reports what the import would do, without writing.
+
+- `measurements.replacedDates` lists the file's dates that already have a measurement, ascending, and `created` counts the others.
+- `goals.ignored` has the period and target of each ignored goal.
+- `water.ignoredDates` lists the file's dates that already have water in the account, ascending, and `created` counts the others.
+
+### POST /api/import/json
+
+Writes the file in one D1 `batch()`, all or nothing, and answers how many measurements, goals and days of water were written, replaced days included.
 
 ## Personal API Tokens
 

@@ -159,6 +159,8 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
 
   await page.getByRole("link", { name: "Import and export" }).click()
   await expect(page.getByRole("button", { name: /Export CSV/ })).toBeDisabled()
+  await expect(page.getByRole("button", { name: /Export JSON/ })).toBeDisabled()
+  await expect(page.getByRole("button", { name: /Import JSON/ })).toBeDisabled()
   await expect(page.getByRole("button", { name: /Import CSV/ })).toBeDisabled()
 
   await page.getByRole("link", { name: "Back" }).click()

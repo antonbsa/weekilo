@@ -18,7 +18,7 @@ People who weigh themselves on a bioimpedance scale most days and want a private
 
 ## Value Proposition
 
-Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it imports from and exports to CSV, and personal API tokens let an AI agent read it.
+Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it exports to and imports from JSON and CSV, and personal API tokens let an AI agent read it.
 
 ## Core Flows
 
@@ -83,9 +83,14 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 3. Each time the user drinks, they tap the container they used; a message after each log names it and offers "Undo". The drop button adds any other amount, and tapping the rest of the card lists today's logs, where a wrong one can be deleted.
 4. With the water reminder on for a device, a notification at each water check reports the shortfall when the user is behind; tapping it opens Home ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)).
 
+### Export and Restore Everything
+
+- Under Settings > Import and export the user taps "Export JSON" and downloads one file with every measurement, every goal and the water total of each day.
+- "Import JSON" on the same screen restores that file into the same account or another one. The app shows what it will add, replace and ignore, and writes only after the user confirms.
+
 ### Import and Export CSV
 
-- To export, the user taps "Export CSV" under Settings > Import and export and downloads every record as a manual backup.
+- To export, the user taps "Export CSV" under Settings > Import and export and downloads every measurement as a spreadsheet.
 - To import, the user optionally copies the agent instructions from the same screen to an agent that converts the spreadsheet into the documented CSV, then picks the file under "Import CSV". The app shows a preview with new, updated and invalid rows, and writes only after the user confirms.
 
 ### Connect an AI Agent
@@ -102,7 +107,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 - There is one measurement per date per account. Choosing a date that already has one edits it instead of creating a second.
 - Only the weight is required; every other field is optional, and a day can be saved without any of them.
-- Each account can hide any optional field in Settings, except weight. Hiding only changes what the screens show: a record holding a value in a hidden field shows it filled and editable, and the API, CSV and agent endpoints keep every field ([ADR 0052](decisions/0052-hideable-optional-measurement-fields.md)).
+- Each account can hide any optional field in Settings, except weight. Hiding only changes what the screens show: a record holding a value in a hidden field shows it filled and editable, and the API, JSON, CSV and agent endpoints keep every field ([ADR 0052](decisions/0052-hideable-optional-measurement-fields.md)).
 - Energy, alcohol, the off-protocol flag and the sick flag are off by default and appear only after the account turns them on. A flagged measurement still counts in every average, trend and comparison ([ADR 0053](decisions/0053-body-state-measurement-fields.md)).
 - The waist field in Entry shows the latest waist recorded before the open date and how many days before it that was, however old it is. The empty field is highlighted from 7 to 13 days, then returns to normal; nothing tells the user to measure.
 - Joint pain is an optional field, off by default. The user picks the joints that hurt that day and gives each a level; a picked joint left without a level is not recorded ([ADR 0058](decisions/0058-joint-pain-per-joint.md)).
@@ -129,16 +134,19 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 ### Accounts and Sessions
 
-- Anyone can sign up on the first sign-in. Each account sees and edits only its own data, on every screen, in the CSV export and in the import; two accounts can record the same date.
+- Anyone can sign up on the first sign-in. Each account sees and edits only its own data, on every screen, in the exports and in the import; two accounts can record the same date.
 - Sessions last 30 days and renew while in use, ending at most 180 days after sign-in. Signing out ends the session on the server, so a copied cookie stops working ([ADR 0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)).
 - An unverified provider email never joins an existing account; it always creates a separate one.
 
 ### Import and Export
 
-- Import identifies columns by header name, accepts the spreadsheet's own names and `,` or `;` delimiters, and requires only the date and weight ([ADR 0043](decisions/0043-import-csv-by-column-name-with-validated-preview.md)).
+- The JSON export holds everything the account recorded: every measurement with its hidden fields, every goal, ended ones included, and each day's water total, even with Water off. The single water logs stay out. Values are in kg, cm and ml, and preferences, reminders, containers and tokens stay out ([ADR 0083](decisions/0083-export-and-import-the-account-data-as-json.md)).
+- The JSON import takes a whole file or nothing: one invalid value refuses it, saying where the problem is. A day in the file replaces the account's whole day, clearing the fields that are empty in the file. A goal that overlaps one in the account is ignored, so the active goal never changes, and so is the water of a day that already has some in the account. Importing the same file again adds nothing ([ADR 0083](decisions/0083-export-and-import-the-account-data-as-json.md)).
+- An imported day of water is one log with the day's total, so on today's list it is deleted as a whole.
+- The CSV import identifies columns by header name, accepts the spreadsheet's own names and `,` or `;` delimiters, and requires only the date and weight ([ADR 0043](decisions/0043-import-csv-by-column-name-with-validated-preview.md)).
 - Nothing is written until the user confirms the preview, and cancelling changes nothing. With invalid rows, the user chooses between importing only the valid ones and cancelling; the valid rows are written all together or not at all.
 - An imported row replaces only the fields whose cell has a value, so an empty cell never erases stored data, which also means a CSV can't turn a flag off or clear a joint's pain ([ADR 0049](decisions/0049-empty-csv-cell-keeps-the-stored-value.md)).
-- The export holds every record and every optional field, whether or not the account hides it, and works without any Google Sheets link.
+- The CSV export holds every measurement and every optional field, whether or not the account hides it, and works without any Google Sheets link.
 
 ### Reminders
 
@@ -204,18 +212,18 @@ None recorded: the owner is the only user, so there are no usage figures to repo
 
 | Dependency                                              | If it changes or ends                                                                                                                                                                                                                                               |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare (Workers, D1, cron triggers)                 | The whole app and its data live there; leaving means a new host and a migration of the database, with the CSV export as the exit path. Free-plan limits or pricing changes are the first cost risk.                                                                 |
+| Cloudflare (Workers, D1, cron triggers)                 | The whole app and its data live there; leaving means a new host and a migration of the database, with the JSON export as the exit path. Free-plan limits or pricing changes are the first cost risk.                                                                |
 | GitHub and Google OAuth                                 | Sign-in stops for that provider; the other keeps working, and a person with a single provider loses access until it returns. Google's consent screen must stay published for non-test users ([ADR 0044](decisions/0044-multi-user-accounts-with-oauth-sign-in.md)). |
 | Backblaze B2                                            | The daily backup stops; the data is still in D1, with Time Travel covering a bad write ([ADR 0042](decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).                                                                                              |
 | Web Push services (the browser vendors' push endpoints) | The reminder stops for that platform, and logging keeps working. iOS delivers it only to the installed app ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).                                                                                     |
 
 ### Data And Privacy
 
-The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements, height, goals and water intake the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as CSV; deleting the account under Settings removes it and all its data at once, with no copy kept beyond the backups ([ADR 0071](decisions/0071-delete-accounts-for-real.md)). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
+The app keeps the name, verified email and identifier from the GitHub or Google account, the measurements, height, goals and water intake the user records, and a session cookie, with no advertising or analytics. Each account reaches only its own data, and the daily encrypted backup is kept for 30 days. The user edits or deletes any measurement in the app and exports everything as JSON, or the measurements as CSV; deleting the account under Settings removes it and all its data at once, with no copy kept beyond the backups ([ADR 0071](decisions/0071-delete-accounts-for-real.md)). The [privacy policy](https://weekilo.antonbsa.dev/privacy) at `/privacy` is the statement users see.
 
 ### End Of Life
 
-If the app is shut down, each user can export every record as CSV from Settings beforehand, and the file imports back into any tool that reads the [documented format](reference/measurements.md#csv-format).
+If the app is shut down, each user can export everything as JSON from Settings beforehand, in a [documented format](reference/api-contract.md#json-export) another account can import, and the measurements as CSV, which any spreadsheet opens.
 
 ### Scope And Roadmap
 

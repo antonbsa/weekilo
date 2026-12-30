@@ -36,9 +36,12 @@ export { expect, type Locator, type Page, type Route } from "@playwright/test"
 /** How a JSON answer differs from what the API can send, or null when it doesn't. */
 async function contractProblem(response: Response): Promise<string | null> {
   const { pathname } = new URL(response.url())
-  const isJson = response.headers()["content-type"]?.includes("json")
+  const headers = response.headers()
+  const isJson = headers["content-type"]?.includes("json")
+  // The page reads a file as a blob, whose body the browser doesn't keep for the test.
+  const isFile = headers["content-disposition"]?.startsWith("attachment")
 
-  if (!pathname.startsWith("/api/") || !isJson) {
+  if (!pathname.startsWith("/api/") || !isJson || isFile) {
     return null
   }
 

@@ -1,6 +1,7 @@
 ---
 status: Accepted
 area: product
+amended-by: ["0083"]
 ---
 
 # 0071 — Delete Accounts for Real

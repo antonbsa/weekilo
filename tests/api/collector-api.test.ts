@@ -337,11 +337,14 @@ describe("GET /api/collector/measurements", () => {
     const { anaToken, env } = await setup()
     const attempts = [
       ["GET", "/api/export/csv"],
+      ["GET", "/api/export/json"],
       ["GET", "/api/measurements"],
       ["GET", "/api/dashboard/weekly"],
       ["GET", "/api/history/weeks"],
       ["GET", "/api/trends"],
       ["POST", "/api/import/csv"],
+      ["POST", "/api/import/json"],
+      ["POST", "/api/import/json/preview"],
       ["PUT", "/api/measurements/by-date/2026-06-11"],
       ["DELETE", "/api/measurements/ana-2026-06-11"],
       ["GET", "/api/me"],
