@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple"
 
 import type { JsonImportPreview } from "@contracts/account-file"
 import { BusyLabel } from "@/components/busy-button"
@@ -71,6 +72,7 @@ export function ImportJsonRow() {
         disabled={
           !online || previewMutation.isPending || importMutation.isPending
         }
+        icon={<UploadSimple />}
         label={
           <BusyLabel
             busy={previewMutation.isPending}

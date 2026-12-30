@@ -94,12 +94,12 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 ### Export and Restore Everything
 
 - Under Settings > Import and export the user taps "Download JSON" and gets one file with every measurement, every goal and the water total of each day.
-- Where the browser can share files, a share button beside it opens the device's share sheet, to save the file to Google Drive or send it to another app ([ADR 0089](decisions/0089-share-exports-through-the-share-sheet.md)).
+- Where the browser can share files, "Export JSON" opens the device's share sheet, to save the file to Google Drive or send it to another app ([ADR 0089](decisions/0089-share-exports-through-the-share-sheet.md)).
 - "Import JSON" on the same screen restores that file into the same account or another one. The app shows what it will add, replace and ignore, and writes only after the user confirms.
 
 ### Import and Export CSV
 
-- To export, the user taps "Download CSV" under Settings > Import and export and gets every measurement as a spreadsheet, or shares it with the button beside it.
+- To export, the user taps "Download CSV" under Settings > Import and export and gets every measurement as a spreadsheet, or sends it to another app with "Export CSV".
 - To import, the user optionally copies the agent instructions from the same screen to an agent that converts the spreadsheet into the documented CSV, then picks the file under "Import CSV". The app shows a preview with new, updated and invalid rows, and writes only after the user confirms.
 
 ### Connect an AI Agent

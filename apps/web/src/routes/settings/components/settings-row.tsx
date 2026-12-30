@@ -10,21 +10,25 @@ import { SectionTitle } from "@/components/section-title"
 export const settingsRowClass =
   "flex min-h-control w-full items-center justify-between gap-3 rounded-none py-2 text-left text-base outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:text-muted-foreground"
 
-/** A group title (16px above, 8px below) and its card of rows. */
+/** A group title (16px above, 8px below), with an optional note under it, and its card of rows. */
 export function SettingsSection({
   children,
   className,
   id,
+  note,
   title,
 }: {
   children: ReactNode
   className?: string
   id: string
+  note?: ReactNode
   title: string
 }) {
   return (
     <>
-      <SectionTitle id={id}>{title}</SectionTitle>
+      <SectionTitle id={id} note={note}>
+        {title}
+      </SectionTitle>
       <Card
         aria-labelledby={id}
         className={cn("divide-y divide-border", className)}
@@ -62,6 +66,7 @@ const toneClass = {
 
 type SettingsRowProps = {
   caret?: boolean
+  icon?: ReactNode
   label: ReactNode
   note?: ReactNode
   tone?: keyof typeof toneClass
@@ -77,6 +82,7 @@ type SettingsRowProps = {
 export function SettingsRow({
   caret = false,
   className,
+  icon,
   label,
   note,
   tone = "default",
@@ -91,7 +97,19 @@ export function SettingsRow({
   )
   const content = (
     <>
-      {note ? <SettingsRowText note={note}>{label}</SettingsRowText> : label}
+      {icon ? (
+        <span
+          aria-hidden="true"
+          className="flex-none text-muted-foreground [&_svg]:size-icon"
+        >
+          {icon}
+        </span>
+      ) : null}
+      {icon || note ? (
+        <SettingsRowText note={note}>{label}</SettingsRowText>
+      ) : (
+        label
+      )}
       {value !== undefined || caret ? (
         <span className="flex min-w-0 items-center gap-1 text-muted-foreground tabular-nums">
           {value}

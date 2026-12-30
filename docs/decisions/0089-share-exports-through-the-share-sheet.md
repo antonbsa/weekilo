@@ -16,10 +16,10 @@ The CSV and the JSON file of [ADR 0083](0083-export-and-import-the-account-data-
 
 ## Decision
 
-- **The device's share sheet, not the Google Drive API.** A share button beside each download calls `navigator.share` with the file, and Drive is one of the destinations. It needs no Google permission, token or setup, and also reaches every other app on the device.
-- **The button appears only where it works.** `navigator.canShare` is asked about each file type, because a browser can take CSV and refuse JSON. The download is always there.
+- **The device's share sheet, not the Google Drive API.** An export row under each download calls `navigator.share` with the file, and Drive is one of the destinations. It needs no Google permission, token or setup, and also reaches every other app on the device.
+- **The row appears only where it works.** `navigator.canShare` is asked about each file type, because a browser can take CSV and refuse JSON. The download is always there.
 - **The file is fetched on the tap.** Loading it when the screen opens would read the whole account on every visit. When the browser no longer accepts the tap, a toast says the file is ready and its button shares that same file.
-- **The rows say "Download".** With two ways out, "Export" no longer said what the row does. The screen is still "Import and export".
+- **"Download" saves to the device, "Export" sends to another app.** The share sheet is the means; what the user is doing is exporting, so the app never says "Share".
 
 ## Consequences
 

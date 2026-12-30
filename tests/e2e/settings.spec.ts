@@ -476,36 +476,68 @@ const sharedFiles = (page: Page) =>
 
 const JSON_FILE = { name: "weekilo-export.json", type: "application/json" }
 
-test("the share button hands the file to the device's share sheet", async ({
+test("the export row hands the file to the device's share sheet", async ({
   page,
 }) => {
   await mockApi(page)
   await mockJsonExport(page)
   await mockShareSheet(page, { types: ["text/csv", "application/json"] })
   await page.goto("/settings/data")
-  await expect(
-    page.getByRole("button", { name: "Compartilhar CSV" }),
-  ).toBeVisible()
-  await page.getByRole("button", { name: "Compartilhar JSON" }).click()
+  await expect(page.getByRole("button", { name: "Exportar CSV" })).toBeVisible()
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
 
   await expect.poll(() => sharedFiles(page)).toEqual([JSON_FILE])
   await expect(toast(page)).toHaveText("")
 })
 
-test("only the formats the browser can share get a share button", async ({
+test("the exports and the imports are separate groups, under the agent instructions", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockShareSheet(page, { types: ["text/csv", "application/json"] })
+  await page.goto("/settings/data")
+
+  const buttons = (group: string) =>
+    page.getByRole("region", { exact: true, name: group }).getByRole("button")
+
+  for (const [group, names] of [
+    [
+      "Exportar",
+      ["Baixar CSV", "Exportar CSV", "Baixar JSON", "Exportar JSON"],
+    ],
+    ["Importar", ["Importar CSV", "Formato do CSV", "Importar JSON"]],
+  ] as const) {
+    await expect(buttons(group)).toHaveCount(names.length)
+
+    for (const [index, name] of names.entries()) {
+      await expect(buttons(group).nth(index)).toHaveAccessibleName(
+        new RegExp(`^${name}`),
+      )
+    }
+  }
+
+  await expect(page.getByText("O CSV leva só as medidas")).toBeVisible()
+
+  const copy = await page
+    .getByRole("button", { name: /^Copiar instruções/ })
+    .boundingBox()
+  const firstExport = await buttons("Exportar").first().boundingBox()
+
+  expect(copy && firstExport && copy.y < firstExport.y).toBe(true)
+})
+
+test("only the formats the browser can share get an export row", async ({
   page,
 }) => {
   await mockApi(page)
   await mockShareSheet(page, { types: ["text/csv"] })
   await page.goto("/settings/data")
 
-  await expect(
-    page.getByRole("button", { name: "Compartilhar CSV" }),
-  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Exportar CSV" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Baixar JSON" })).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "Compartilhar JSON" }),
-  ).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Exportar JSON" })).toHaveCount(
+    0,
+  )
 })
 
 test("a file that took too long to load is shared with a second tap, without loading again", async ({
@@ -524,9 +556,9 @@ test("a file that took too long to load is shared with a second tap, without loa
     requests += request.url().endsWith("/api/export/json") ? 1 : 0
   })
   await page.goto("/settings/data")
-  await page.getByRole("button", { name: "Compartilhar JSON" }).click()
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
   await expect(toast(page)).toContainText("O arquivo está pronto.")
-  await toast(page).getByRole("button", { name: "Compartilhar" }).click()
+  await toast(page).getByRole("button", { name: "Exportar" }).click()
 
   await expect.poll(() => sharedFiles(page)).toEqual([JSON_FILE])
   expect(requests).toBe(1)
@@ -542,11 +574,11 @@ test("a share the browser keeps refusing says to download instead", async ({
     types: ["application/json"],
   })
   await page.goto("/settings/data")
-  await page.getByRole("button", { name: "Compartilhar JSON" }).click()
-  await toast(page).getByRole("button", { name: "Compartilhar" }).click()
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+  await toast(page).getByRole("button", { name: "Exportar" }).click()
 
   await expect(failure(page)).toContainText(
-    "Não foi possível compartilhar o arquivo.",
+    "Não foi possível exportar o arquivo.",
   )
 })
 
@@ -566,7 +598,7 @@ test("the account can't be deleted while its file loads to be shared", async ({
 
   const deleteButton = page.getByRole("button", { name: "Excluir conta" })
 
-  await page.getByRole("button", { name: "Compartilhar JSON" }).click()
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
   await expect(deleteButton).toBeDisabled()
   await expect(
     page.getByRole("button", { name: /^Baixar JSON/ }),

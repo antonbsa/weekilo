@@ -1,9 +1,8 @@
 import type { ReactNode } from "react"
+import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple"
 import { Export } from "@phosphor-icons/react/dist/csr/Export"
 
 import { BusyLabel } from "@/components/busy-button"
-import { IconButton } from "@/components/ui/icon-button"
-import { Spinner } from "@/components/ui/spinner"
 import {
   canShareExport,
   useDownloadExport,
@@ -23,8 +22,8 @@ const LABEL_KEYS = {
   },
 } as const satisfies Record<ExportFormat, Record<string, string>>
 
-/** A settings row that downloads the account's data as a file in `format`, with a share button where the browser can share it. */
-export function ExportRow({
+/** The settings rows that take the account's data out as a file in `format`: one downloads it and, where the browser can, one opens the share sheet. */
+export function ExportRows({
   format,
   note,
 }: {
@@ -40,9 +39,10 @@ export function ExportRow({
   const disabled = !online || isDownloading || isSharing
 
   return (
-    <div className="flex items-center">
+    <>
       <SettingsRow
         disabled={disabled}
+        icon={<DownloadSimple />}
         label={
           <BusyLabel
             busy={isDownloading}
@@ -56,16 +56,21 @@ export function ExportRow({
         onClick={() => download.mutate()}
       />
       {canShareExport(format) ? (
-        <IconButton
-          aria-busy={isSharing}
-          aria-label={t(LABEL_KEYS[format].share)}
-          className="-mr-3"
+        <SettingsRow
           disabled={disabled}
+          icon={<Export />}
+          label={
+            <BusyLabel
+              busy={isSharing}
+              busyLabel={t("settings.data.sharing")}
+              className="justify-items-start"
+            >
+              {t(LABEL_KEYS[format].share)}
+            </BusyLabel>
+          }
           onClick={() => share.mutate()}
-        >
-          {isSharing ? <Spinner /> : <Export aria-hidden weight="bold" />}
-        </IconButton>
+        />
       ) : null}
-    </div>
+    </>
   )
 }
