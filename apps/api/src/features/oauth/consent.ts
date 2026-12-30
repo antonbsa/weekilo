@@ -11,7 +11,7 @@ import {
   createAuthorizationServer,
   getOAuthAddresses,
 } from "./authorization-server"
-import { cleanClientName, isLoopbackHost } from "./client-display"
+import { cleanClientName } from "./client-display"
 
 type ConsentResult<Body> = {
   body: Body
@@ -39,7 +39,7 @@ export async function openConsent(
       body: {
         clientName: cleanClientName(details.clientName, details.clientId),
         handle,
-        isLoopback: isLoopbackHost(details.redirectHost),
+        isLoopback: details.redirectIsLoopback,
         redirectHost: details.redirectHost,
         // Only a metadata document proves a domain; a registered client names itself.
         verifiedDomain: details.clientDomain ?? null,

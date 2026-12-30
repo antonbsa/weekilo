@@ -11,10 +11,3 @@ export function cleanClientName(name: string, clientId: string): string | null {
 
   return cleaned.slice(0, MAX_CLIENT_NAME_LENGTH).join("") || null
 }
-
-const LOOPBACK_HOST = /^(127(\.\d{1,3}){3}|\[::1\]|([^.]+\.)*localhost\.?)$/i
-
-/** Whether a redirect host is the user's own computer; `hostname` is as `URL` normalizes it. */
-export function isLoopbackHost(hostname: string): boolean {
-  return LOOPBACK_HOST.test(hostname)
-}
