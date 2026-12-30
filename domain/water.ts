@@ -13,6 +13,13 @@ export const WATER_LOG_MAX_AGE_DAYS = 7
 /** How far ahead a log's `loggedAt` may be, for clock drift between device and server. */
 export const WATER_LOG_MAX_AHEAD_MINUTES = 5
 
+const WATER_LOG_ID_PATTERN = /^[\w-]{1,64}$/
+
+/** Whether a log's id, made by the client, has the accepted shape. */
+export function isWaterLogId(id: string): boolean {
+  return WATER_LOG_ID_PATTERN.test(id)
+}
+
 export const DEFAULT_WATER_STOP_TIME = "21:00"
 export const DEFAULT_WATER_CONTAINER_ML = 500
 const NO_WEIGHT_WATER_TARGET_ML = 2500

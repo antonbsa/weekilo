@@ -7,6 +7,7 @@ All notable changes to Weekilo are listed here, newest release first, following 
 ### Added
 
 - Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
+- Export JSON, under Settings > Import and export, downloads everything you recorded in one file: measurements, goals and water. Export CSV stays for spreadsheets.
 
 ### Changed
 

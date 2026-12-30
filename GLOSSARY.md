@@ -68,7 +68,7 @@ _Avoid_: goal summary, goal state
 
 _Avoid_: registration screen
 
-**Settings**: The tab at `/settings`, an index whose rows open the goal page and the subscreens under `/settings/` (water, reminders, visible fields, preferences, CSV import and export, AI agents, delete account), plus logout. Labeled "Ajustes" in pt-BR.
+**Settings**: The tab at `/settings`, an index whose rows open the goal page and the subscreens under `/settings/` (water, reminders, visible fields, preferences, import and export, AI agents, delete account), plus logout. Labeled "Ajustes" in pt-BR.
 
 ## Water
 
@@ -80,7 +80,7 @@ _Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
 
 _Avoid_: cup, bottle (for the concept)
 
-**Daily water total**: The sum of one date's **Water logs**, the only water value that leaves the app.
+**Daily water total**: The sum of one date's **Water logs**, the only water value an agent can read. The user's own JSON export carries the logs themselves.
 
 _Avoid_: hydration, water intake (when meaning this number)
 

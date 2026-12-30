@@ -4,6 +4,7 @@ import {
   type WaterTodayResponse,
 } from "@contracts/water"
 import {
+  isWaterLogId,
   WATER_LOG_MAX_AGE_DAYS,
   WATER_LOG_MAX_AHEAD_MINUTES,
 } from "@domain/water"
@@ -22,7 +23,6 @@ import {
 
 const MINUTE_MS = 60_000
 const DAY_MS = 24 * 60 * MINUTE_MS
-const LOG_ID_PATTERN = /^[\w-]{1,64}$/
 
 /** Idempotent: the first write of an id decides its amount, container name, time and local date, and replays return that log. A negative amount may not take the date's total below zero. */
 export async function putWaterLog(
@@ -32,7 +32,7 @@ export async function putWaterLog(
   body: unknown,
   now = new Date(),
 ): Promise<WaterLog> {
-  if (!LOG_ID_PATTERN.test(id)) {
+  if (!isWaterLogId(id)) {
     throw createValidationError("INVALID_WATER_LOG")
   }
 

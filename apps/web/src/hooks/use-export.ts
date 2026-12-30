@@ -1,5 +1,6 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query"
 
+import { exportAccountFile } from "@/api/account-file"
 import { exportMeasurementsCsv } from "@/api/measurements"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
@@ -10,6 +11,11 @@ const EXPORTS = {
     fetchFile: exportMeasurementsCsv,
     fileName: "weekilo-measurements.csv",
     successKey: "settings.data.exported",
+  },
+  json: {
+    fetchFile: exportAccountFile,
+    fileName: "weekilo-export.json",
+    successKey: "settings.data.exportedJson",
   },
 } as const
 

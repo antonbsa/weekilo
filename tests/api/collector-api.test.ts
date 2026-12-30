@@ -337,6 +337,7 @@ describe("GET /api/collector/measurements", () => {
     const { anaToken, env } = await setup()
     const attempts = [
       ["GET", "/api/export/csv"],
+      ["GET", "/api/export/json"],
       ["GET", "/api/measurements"],
       ["GET", "/api/dashboard/weekly"],
       ["GET", "/api/history/weeks"],

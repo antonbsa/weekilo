@@ -1,5 +1,6 @@
 import * as z from "zod"
 
+import { AccountFile } from "../contracts/account-file"
 import {
   ApiTokenListResponse,
   CreateApiTokenResponse,
@@ -64,6 +65,7 @@ export const RESPONSE_CONTRACTS = {
   "GET /api/history/weeks": { 200: HistoryWeeksPage },
   "GET /api/trends": { 200: TrendsResponse },
   "GET /api/export/csv": {},
+  "GET /api/export/json": { 200: AccountFile },
   "POST /api/import/csv/preview": { 200: CsvImportPreview },
   "POST /api/import/csv": { 200: CsvImportResult },
   "PATCH /api/me": { 200: SessionResponse },

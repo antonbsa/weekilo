@@ -12,6 +12,7 @@ import { SettingsRow } from "@/routes/settings/components/settings-row"
 
 const LABEL_KEYS = {
   csv: "settings.data.export",
+  json: "settings.data.exportJson",
 } as const satisfies Record<ExportFormat, string>
 
 /** A settings row that downloads the account's data as a file in `format`. */

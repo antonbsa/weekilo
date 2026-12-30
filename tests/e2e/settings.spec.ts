@@ -396,6 +396,53 @@ test("export downloads the CSV and shows a success toast that auto-dismisses", a
   await expect(toast(page)).toHaveText("", { timeout: 5000 })
 })
 
+async function mockJsonExport(page: Page, until?: Promise<void>) {
+  await page.route("**/api/export/json", async (route) => {
+    await until
+    await route.fulfill({
+      body: JSON.stringify({
+        version: 1,
+        exportedAt: "2026-06-10T12:00:00.000Z",
+        measurements: [],
+        goals: [],
+        waterLogs: [],
+      }),
+      contentType: "application/json",
+      headers: {
+        "content-disposition": 'attachment; filename="weekilo-export.json"',
+      },
+    })
+  })
+}
+
+test("Export JSON downloads every kind of data in one file", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await mockJsonExport(page)
+  await page.goto("/settings/data")
+
+  const downloadPromise = page.waitForEvent("download")
+
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+
+  expect((await downloadPromise).suggestedFilename()).toBe(
+    "weekilo-export.json",
+  )
+  await expect(toast(page)).toHaveText("JSON exportado")
+})
+
+test("a failed JSON export says so", async ({ page }) => {
+  await mockApi(page)
+  await page.route("**/api/export/json", (route) =>
+    route.fulfill({ status: 503 }),
+  )
+  await page.goto("/settings/data")
+  await page.getByRole("button", { name: "Exportar JSON" }).click()
+
+  await expect(failure(page)).toContainText("Não foi possível exportar o JSON.")
+})
+
 test("export shows progress text without moving the row", async ({ page }) => {
   await mockApi(page)
 
@@ -903,7 +950,13 @@ test("every Settings row and copy button is at least 44px tall", async ({
     ["/settings/preferences", [/^Altura/, /^Tema/]],
     [
       "/settings/data",
-      ["Exportar CSV", "Importar CSV", "Formato do CSV", /^Copiar instruções/],
+      [
+        "Exportar CSV",
+        "Exportar JSON",
+        "Importar CSV",
+        "Formato do CSV",
+        /^Copiar instruções/,
+      ],
     ],
     ["/settings/ai-agents", ["Copiar URL", "Criar token", "Como conectar"]],
   ] as const) {

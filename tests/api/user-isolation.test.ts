@@ -209,6 +209,44 @@ describe("per-user data", () => {
     expect(csv.trim().split("\n")).toHaveLength(3)
   })
 
+  it("exports only the caller's data as JSON", async () => {
+    const { ana, env, insertWaterLog, request } = setup()
+
+    insertWaterLog("ana", "2026-06-08", 300)
+    insertWaterLog("bia", "2026-06-08", 700)
+
+    for (const [userId, targetWeightKg] of [
+      ["ana", 58],
+      ["bia", 85],
+    ] as const) {
+      await new GoalRepository(env.DB, userId).insert({
+        type: "lose",
+        targetWeightKg,
+        toleranceKg: null,
+        deadline: null,
+        weeklyRateKg: null,
+        targetBodyFatPercentage: null,
+        targetMusclePercentage: null,
+        targetWaistCm: null,
+        startWeightKg: 90,
+        startBodyFatPercentage: null,
+        startMusclePercentage: null,
+        startWaistCm: null,
+        startDate: "2026-06-08",
+      })
+    }
+
+    const file = await readBody(
+      await request(ana, "/api/export/json"),
+      "GET /api/export/json",
+      200,
+    )
+
+    expect(file.measurements.map((item) => item.weightKg)).toEqual([60])
+    expect(file.goals.map((goal) => goal.targetWeightKg)).toEqual([58])
+    expect(file.waterLogs.map((log) => log.amountMl)).toEqual([300])
+  })
+
   it("previews and imports into the caller's account only", async () => {
     const { ana, measurementRows, request } = setup()
     const file = "date,weight_kg\n2026-06-08,61\n2026-06-09,62\n"

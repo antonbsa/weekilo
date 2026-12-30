@@ -48,13 +48,14 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0057 — Per-account Weight and Length Units](0057-per-account-weight-and-length-units.md) · Accepted
 - [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053 · amended by 0073
 - [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064, 0076
-- [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063 · amended by 0072, 0082
+- [0064 — Water Intake with Pace Reminders](0064-water-intake-with-pace-reminders.md) · Accepted · amends 0012, 0050, 0053, 0054, 0063 · amended by 0072, 0082, 0083
 - [0069 — Rename the App to Weekilo](0069-rename-the-app-to-weekilo.md) · Accepted · amended by 0070
 - [0070 — Use the Weekilo Name for Internal Identifiers](0070-use-the-weekilo-name-for-internal-identifiers.md) · Accepted · amends 0069
-- [0071 — Delete Accounts for Real](0071-delete-accounts-for-real.md) · Accepted
+- [0071 — Delete Accounts for Real](0071-delete-accounts-for-real.md) · Accepted · amended by 0083
 - [0072 — Weekly Goal Summary via Web Push](0072-weekly-goal-summary-via-web-push.md) · Accepted · amends 0050, 0054, 0064
 - [0073 — Count Event Metrics in Days](0073-count-event-metrics-in-days.md) · Accepted · amends 0030, 0053, 0058
 - [0082 — List Today's Water Logs by Container](0082-list-todays-water-logs-by-container.md) · Accepted · amends 0064
+- [0083 — Export and Import the Account's Data as JSON](0083-export-and-import-the-account-data-as-json.md) · Accepted · amends 0064, 0071
 
 ### Platform
 

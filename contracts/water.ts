@@ -8,7 +8,7 @@ import {
   WATER_LOG_MIN_ML,
 } from "../domain/water"
 
-const ContainerName = z
+export const ContainerName = z
   .string()
   .trim()
   .min(1)
@@ -58,16 +58,19 @@ export const WaterContainerResponse = z.strictObject({
 })
 export type WaterContainerResponse = z.infer<typeof WaterContainerResponse>
 
-/** Body of `PUT /api/water/logs/:id`; the id is made by the client. A negative amount removes water from the day's total. */
+/** A negative amount removes water from the day's total. */
+export const WaterLogAmount = z
+  .number()
+  .int()
+  .refine(
+    (amount) =>
+      Math.abs(amount) >= WATER_LOG_MIN_ML &&
+      Math.abs(amount) <= WATER_LOG_MAX_ML,
+  )
+
+/** Body of `PUT /api/water/logs/:id`; the id is made by the client. */
 export const WaterLogInput = z.strictObject({
-  amountMl: z
-    .number()
-    .int()
-    .refine(
-      (amount) =>
-        Math.abs(amount) >= WATER_LOG_MIN_ML &&
-        Math.abs(amount) <= WATER_LOG_MAX_ML,
-    ),
+  amountMl: WaterLogAmount,
   /** The device's ISO 8601 UTC instant. */
   loggedAt: z.iso.datetime(),
   /** The Container's name when it was tapped; null or absent for any other amount. */

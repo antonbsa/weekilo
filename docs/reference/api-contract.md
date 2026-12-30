@@ -130,6 +130,7 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`A
 | `GET /api/history/weeks`                | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
 | `GET /api/trends`                       | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
 | `GET /api/export/csv`                   | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
+| `GET /api/export/json`                  | session |                                                            | [`AccountFile`](../../contracts/account-file.ts)                   |
 | `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
 | `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
 | `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
@@ -359,6 +360,19 @@ Downloads all measurements as CSV, in the canonical column format of [Measuremen
 - Empty optional values are exported as empty cells; a set flag (`off_protocol`, `sick`) is exported as `1`.
 - A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return (in practice `notes`) gets a leading `'` so spreadsheets show it as text instead of running it as a formula; a text that already starts with `'` before one of those characters gets one more.
 - Every catalog joint has a `joint_pain_<joint>` column (snake_case key, head to toe), holding the 1–5 level or empty when the joint is not recorded that day.
+
+## JSON Export
+
+### GET /api/export/json
+
+Downloads everything the account recorded as one JSON file, an `AccountFile` ([ADR 0083](../decisions/0083-export-and-import-the-account-data-as-json.md)). Personal tokens don't authorize it.
+
+- `version` is the format's version, now 1, and `exportedAt` the export time.
+- `measurements` has every measurement by date ascending, with every field, empty ones as `null`, and its `createdAt` and `updatedAt`. Derived values and the internal `id` are left out.
+- `goals` has every goal version by `startDate` ascending, ended ones included, with the start references. The internal `id` is left out.
+- `waterLogs` has every log, oldest first, with its `id`, local `date` and `containerName`, whether Water is on or off. A negative `amountMl` is a removal made before logs could be deleted.
+- Values are in kg, cm and ml, whatever the account's units, and hidden fields are included.
+- An account with no data gets a valid file with empty lists.
 
 ## CSV Import
 
