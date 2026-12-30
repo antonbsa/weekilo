@@ -15,10 +15,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import type { LengthUnit } from "@domain/units"
-import { inputClass } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
 import { useLanguage } from "@/hooks/use-language"
-import { MaskedNumberInput } from "@/components/masked-number-input"
+import { UnitInput } from "@/components/unit-input"
 import {
   FEET_FIELD,
   HEIGHT_FIELD,
@@ -70,7 +68,6 @@ function HeightForm({
   const error = validateHeightDigits(digits, lengthUnit, t)
   const shownError = showError && error ? error : saveError
   const isImperial = lengthUnit === "in"
-  const inputClassName = cn("h-control", inputClass)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -107,11 +104,9 @@ function HeightForm({
             {t("settings.height.label")}
           </FieldLabel>
           <div className="flex items-center gap-2">
-            <MaskedNumberInput
+            <UnitInput
               aria-describedby="field-height-hint field-height-error"
               aria-invalid={shownError ? true : undefined}
-              className={inputClassName}
-              decimals={0}
               digits={digits.primary}
               id="field-height"
               maxDigits={
@@ -121,36 +116,22 @@ function HeightForm({
               onDigitsChange={(primary) =>
                 setDigits((current) => ({ ...current, primary }))
               }
+              unit={isImperial ? "ft" : HEIGHT_FIELD.unit}
             />
-            <span
-              aria-hidden="true"
-              className="text-base text-muted-foreground"
-            >
-              {isImperial ? "ft" : HEIGHT_FIELD.unit}
-            </span>
             {isImperial ? (
-              <>
-                <MaskedNumberInput
-                  aria-describedby="field-height-hint field-height-error"
-                  aria-invalid={shownError ? true : undefined}
-                  aria-label={t("settings.height.inches")}
-                  className={inputClassName}
-                  decimals={0}
-                  digits={digits.secondary}
-                  id="field-height-inches"
-                  maxDigits={INCHES_FIELD.maxDigits}
-                  onBlur={() => setShowError(digits.primary !== "")}
-                  onDigitsChange={(secondary) =>
-                    setDigits((current) => ({ ...current, secondary }))
-                  }
-                />
-                <span
-                  aria-hidden="true"
-                  className="text-base text-muted-foreground"
-                >
-                  in
-                </span>
-              </>
+              <UnitInput
+                aria-describedby="field-height-hint field-height-error"
+                aria-invalid={shownError ? true : undefined}
+                aria-label={t("settings.height.inches")}
+                digits={digits.secondary}
+                id="field-height-inches"
+                maxDigits={INCHES_FIELD.maxDigits}
+                onBlur={() => setShowError(digits.primary !== "")}
+                onDigitsChange={(secondary) =>
+                  setDigits((current) => ({ ...current, secondary }))
+                }
+                unit="in"
+              />
             ) : null}
           </div>
           <FieldDescription id="field-height-hint">

@@ -4,9 +4,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field"
-import { inputClass } from "@/components/ui/input"
-import { MaskedNumberInput } from "@/components/masked-number-input"
-import { cn } from "@/lib/utils"
+import { UnitInput } from "@/components/unit-input"
 
 type MlFieldProps = {
   digits: string
@@ -35,21 +33,15 @@ export function MlField({
       <FieldLabel htmlFor={id} srOnly={hideLabel}>
         {label}
       </FieldLabel>
-      <div className="flex items-center gap-2">
-        <MaskedNumberInput
-          aria-describedby={`${id}-hint ${id}-error`}
-          aria-invalid={error ? true : undefined}
-          className={cn(inputClass, "h-control")}
-          decimals={0}
-          digits={digits}
-          id={id}
-          maxDigits={maxDigits}
-          onDigitsChange={onDigitsChange}
-        />
-        <span aria-hidden="true" className="text-base text-muted-foreground">
-          ml
-        </span>
-      </div>
+      <UnitInput
+        aria-describedby={`${id}-hint ${id}-error`}
+        aria-invalid={error ? true : undefined}
+        digits={digits}
+        id={id}
+        maxDigits={maxDigits}
+        onDigitsChange={onDigitsChange}
+        unit="ml"
+      />
       {hint ? (
         <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>
       ) : null}

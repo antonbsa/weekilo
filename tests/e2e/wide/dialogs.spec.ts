@@ -267,6 +267,35 @@ test("Delete sits on the left of a wide form's row, and Tab follows the row", as
   }
 })
 
+test("a field with a unit is as wide as the other fields, and its value clears the unit", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await CONTAINER_FORM.open(page)
+
+  const form = dialogOf(page, CONTAINER_FORM.title)
+
+  await animationsEnd(form)
+
+  const name = await boxOf(form.getByLabel("Name"))
+  const field = form.getByLabel("Capacity")
+  const capacity = await boxOf(field)
+  const unit = form.getByText("ml", { exact: true })
+  const valueEnd =
+    capacity.right -
+    (await field.evaluate((input) =>
+      parseFloat(getComputedStyle(input).paddingRight),
+    ))
+
+  expect([capacity.left, capacity.right]).toEqual([name.left, name.right])
+  expect((await boxOf(unit)).left).toBeGreaterThanOrEqual(valueEnd - 1)
+  expect((await boxOf(unit)).right).toBeLessThanOrEqual(capacity.right)
+
+  // The unit covers part of the field, which still takes the click.
+  await page.mouse.click(capacity.right - 30, capacity.top + 24)
+  await expect(field).toBeFocused()
+})
+
 test("a wide confirmation opens on its safe action, and Escape gives focus back", async ({
   page,
 }) => {
