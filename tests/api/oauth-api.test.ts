@@ -491,3 +491,64 @@ describe("credentials", () => {
     }
   })
 })
+
+describe("deleting the account", () => {
+  async function connected() {
+    const setUp = setup()
+    const clientId = await setUp.register()
+    const tokens = await setUp.connect("ana", setUp.ana, clientId)
+    const biaTokens = await setUp.connect("bia", setUp.bia, clientId)
+    const deleteAna = () =>
+      setUp.send("/api/me", {
+        headers: { cookie: setUp.ana, origin: OAUTH_ORIGIN },
+        method: "DELETE",
+      })
+
+    return { ...setUp, biaTokens, clientId, deleteAna, tokens }
+  }
+
+  it("revokes its connections and leaves other accounts connected", async () => {
+    const account = await connected()
+
+    expect((await account.deleteAna()).status).toBe(200)
+
+    const keys = await account.env.OAUTH_KV.list({})
+
+    expect(keys.keys.filter(({ name }) => name.includes(":ana:"))).toEqual([])
+    expect(
+      await fingerprint(await account.mcp(account.tokens.access_token)),
+    ).toEqual(await fingerprint(await account.mcp("unknown")))
+    expect(
+      (await account.refresh(account.clientId, account.tokens.refresh_token))
+        .status,
+    ).toBe(400)
+    expect(await account.listDates(account.biaTokens.access_token)).toEqual([
+      "2026-06-11",
+    ])
+  })
+
+  it("still deletes it when KV fails, and refuses the connection left behind", async () => {
+    const account = await connected()
+
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const list = vi
+      .spyOn(account.env.OAUTH_KV, "list")
+      .mockRejectedValue(new Error("KV is down"))
+
+    expect((await account.deleteAna()).status).toBe(200)
+    list.mockRestore()
+
+    expect(await grantKeys(account.env.OAUTH_KV)).toHaveLength(2)
+    expect((await account.mcp(account.tokens.access_token)).status).toBe(401)
+
+    const refreshed = await account.refresh(
+      account.clientId,
+      account.tokens.refresh_token,
+    )
+
+    expect(await refreshed.json()).toMatchObject({ error: "invalid_grant" })
+    // The refused exchange revokes what the deletion missed.
+    expect(await grantKeys(account.env.OAUTH_KV)).toHaveLength(1)
+  })
+})
