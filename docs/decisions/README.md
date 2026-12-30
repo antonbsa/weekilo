@@ -73,12 +73,12 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0045 — Timestamp-Prefixed D1 Migrations](0045-timestamp-prefixed-d1-migrations.md) · Accepted · amended by 0060
 - [0046 — Per-user Height and Device Time Zone](0046-per-user-height-and-device-time-zone.md) · Accepted · supersedes 0025, 0027 · amended by 0050
 - [0047 — Read-only Collector Endpoint Authorized by Personal Tokens](0047-read-only-collector-endpoint-authorized-by-personal-tokens.md) · Accepted · amended by 0048, 0085
-- [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056, 0085, 0086
+- [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056, 0085, 0088
 - [0060 — Drizzle for D1 Queries and Generated Migrations](0060-drizzle-for-d1-queries-and-generated-migrations.md) · Accepted · amends 0045
 - [0078 — Keep API Responses Readable by the Previous Web Build](0078-keep-api-responses-readable-by-the-previous-web-build.md) · Accepted
 - [0080 — Report Where the App Breaks, Without Data](0080-report-where-the-app-breaks-without-data.md) · Accepted
 - [0085 — Connect MCP Clients by Signing In](0085-connect-mcp-clients-by-signing-in.md) · Accepted · amends 0047, 0048
-- [0086 — Let Connected Apps Change the Goal](0086-let-connected-apps-change-the-goal.md) · Accepted · amends 0048
+- [0088 — Let Connected Apps Change the Goal](0088-let-connected-apps-change-the-goal.md) · Accepted · amends 0048
 
 ### Web
 
@@ -92,11 +92,11 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0037 — Use TanStack Query for Server State](0037-use-tanstack-query-for-server-state.md) · Accepted · amended by 0059
 - [0038 — Use react-day-picker for the Registration Calendar](0038-use-react-day-picker-for-registration-calendar.md) · Accepted · amended by 0056
 - [0039 — Compute Weekly Variation in the UI](0039-compute-weekly-variation-in-the-ui.md) · Accepted
-- [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034 · amended by 0065, 0066, 0075
+- [0051 — Adopt Tailwind and shadcn/ui as the Design System](0051-adopt-tailwind-and-shadcn-ui-design-system.md) · Accepted · supersedes 0026 · amends 0034 · amended by 0065, 0066, 0075, 0086
 - [0056 — English Base Language with pt-BR and es Translations](0056-english-base-language-with-pt-br-and-es-translations.md) · Accepted · amends 0022, 0038, 0043, 0048
 - [0059 — Organize the Web Source by Route with Shared Conventions](0059-web-source-layout-and-conventions.md) · Accepted · amends 0037 · amended by 0061, 0077
 - [0061 — Give Every Web Route Folder the Same Layout](0061-web-route-folder-layout.md) · Accepted · amends 0059
-- [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066
+- [0065 — Type in Form Sheets, Not Dialogs](0065-type-in-form-sheets-not-dialogs.md) · Accepted · amends 0051 · amended by 0066, 0086
 - [0066 — Compose Forms with One Inset and Gap Scale](0066-compose-forms-with-one-inset-and-gap-scale.md) · Accepted · amends 0051, 0065
 - [0074 — Give Wide Screens Their Own Layout](0074-give-wide-screens-their-own-layout.md) · Accepted · supersedes 0003 · amends 0030, 0033 · amended by 0079, 0081
 - [0075 — Highlight the Waist Card When a Week Passes](0075-highlight-the-waist-card-when-a-week-passes.md) · Accepted · amends 0051
@@ -104,6 +104,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0077 — Let a Write with a Queue Own Its Cache Updates](0077-let-a-write-with-a-queue-own-its-cache-updates.md) · Accepted · amends 0059
 - [0079 — Lay Out Entry in Two Columns on Wide Screens](0079-lay-out-entry-in-two-columns-on-wide-screens.md) · Accepted · amends 0074 · amended by 0081
 - [0081 — Put the Goal Chart Beside Its Form on Wide Screens](0081-put-the-goal-chart-beside-its-form-on-wide-screens.md) · Accepted · amends 0030, 0074, 0079 · amended by 0087
+- [0086 — Size Dialogs for Wide Screens](0086-size-dialogs-for-wide-screens.md) · Accepted · amends 0051, 0065
 
 ### Delivery
 

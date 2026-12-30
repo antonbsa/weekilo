@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { FieldDescription, FieldHeading, FieldRow } from "@/components/ui/field"
 import {
   Sheet,
+  SheetBody,
   SheetClose,
   SheetContent,
   SheetFooter,
@@ -78,7 +79,7 @@ export function JointPainField({
           </SheetTrigger>
           <SheetContent aria-describedby={undefined}>
             <SheetTitle>{t("entry.joint.sheetTitle")}</SheetTitle>
-            <div
+            <SheetBody
               aria-label={t("entry.joint.sheetTitle")}
               className="grid grid-cols-2 gap-2"
               role="group"
@@ -106,7 +107,7 @@ export function JointPainField({
                   </Button>
                 )
               })}
-            </div>
+            </SheetBody>
             <SheetFooter>
               <SheetClose asChild>
                 <Button type="button">{t("common.done")}</Button>

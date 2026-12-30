@@ -540,7 +540,7 @@ The consent page sends the client's authorization request as the query. A valid 
 
 ### /mcp
 
-Model Context Protocol server over Streamable HTTP for AI chat clients (ADR 0048). A personal token only reads; a connected app also gets `save_goal` and `end_goal` (ADR 0086). It is stateless and outside `/api/*`, so `/mcp` is in `run_worker_first` and proxied by Vite in development.
+Model Context Protocol server over Streamable HTTP for AI chat clients (ADR 0048). A personal token only reads; a connected app also gets `save_goal` and `end_goal` (ADR 0088). It is stateless and outside `/api/*`, so `/mcp` is in `run_worker_first` and proxied by Vite in development.
 
 #### Authentication
 

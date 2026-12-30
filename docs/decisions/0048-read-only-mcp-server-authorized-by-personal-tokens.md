@@ -2,7 +2,7 @@
 status: Accepted
 area: platform
 amends: ["0047"]
-amended-by: ["0056", "0085", "0086"]
+amended-by: ["0056", "0085", "0088"]
 ---
 
 # 0048 — Read-only MCP Server Authorized by Personal Tokens
@@ -15,7 +15,7 @@ MCP titles, descriptions and tool errors are English, not pt-BR ([0056](./0056-e
 
 Amended by `0085-connect-mcp-clients-by-signing-in.md`: `/mcp` also accepts apps connected by OAuth, and its 401 points at the OAuth metadata.
 
-Amended by `0086-let-connected-apps-change-the-goal.md`: a connected app also gets tools that change the goal; a personal token still only reads.
+Amended by `0088-let-connected-apps-change-the-goal.md`: a connected app also gets tools that change the goal; a personal token still only reads.
 
 ## Context
 

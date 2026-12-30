@@ -1,5 +1,6 @@
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogFooter,
@@ -31,7 +32,7 @@ export function CsvFormatDialog() {
         <DialogHeader>
           <DialogTitle>{t("settings.csvFormat.title")}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-3 text-sm text-muted-foreground">
+        <DialogBody className="grid gap-3 text-sm text-muted-foreground">
           <p className="text-base text-foreground">
             {t("settings.csvFormat.requiredIntro")}{" "}
             <strong className="font-semibold">
@@ -47,7 +48,7 @@ export function CsvFormatDialog() {
           <p>{t("settings.csvFormat.numbers")}</p>
           <p>{t("settings.csvFormat.ignored")}</p>
           <p>{t("settings.csvFormat.preview")}</p>
-        </div>
+        </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="secondary">

@@ -20,7 +20,7 @@ import { createMcpServer } from "./server"
 /** A connected app's token is `userId:grantId:secret`; a personal token never has a colon. */
 const MAX_APP_TOKEN_LENGTH = 200
 
-/** Only a connected app may write: a personal token stays read-only (ADR 0086). */
+/** Only a connected app may write: a personal token stays read-only (ADR 0088). */
 type McpCaller = TokenOwner & { canWrite: boolean }
 
 /** Who a connected app's token or a personal token acts for; null for any other string. */

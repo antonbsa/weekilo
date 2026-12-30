@@ -46,7 +46,7 @@ const saveGoalInput = GoalChange.extend({
   ),
 })
 
-/** The tools that change the goal, for connected apps only (ADR 0086). */
+/** The tools that change the goal, for connected apps only (ADR 0088). */
 export function registerGoalTools(
   server: McpServer,
   repositories: RequestRepositories,

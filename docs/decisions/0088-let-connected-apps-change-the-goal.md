@@ -4,7 +4,7 @@ area: platform
 amends: ["0048"]
 ---
 
-# 0086 — Let Connected Apps Change the Goal
+# 0088 — Let Connected Apps Change the Goal
 
 ## Status
 
