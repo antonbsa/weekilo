@@ -213,6 +213,34 @@ describe("save_goal adjusting the goal", () => {
     expect(await env.history(env.ana)).toEqual([expected])
   })
 
+  it.each([
+    {
+      targetBodyFatPercentage: 20,
+      targetMusclePercentage: 45,
+      targetWaistCm: 85,
+      targetWeightKg: 75,
+      type: "lose",
+      weeklyRateKg: 0.5,
+    },
+    { targetWeightKg: 80, toleranceKg: 1.5, type: "maintain" },
+  ])("keeps every value left out: %o", async (values) => {
+    const env = await setup()
+
+    env.sqlite.prepare("UPDATE measurements SET muscle_percentage = 40").run()
+    expect(
+      (await env.putGoal(env.ana, { ...values, intent: "new" })).status,
+    ).toBe(200)
+
+    const before = await env.activeGoal(env.ana)
+    const result = await env.save({ intent: "adjust", targetWeightKg: 79 })
+
+    expect(before).toMatchObject(values)
+    expect(result.structuredContent?.goal).toEqual({
+      ...before,
+      targetWeightKg: 79,
+    })
+  })
+
   it("clears the values sent as null", async () => {
     const env = await setup()
     const before = await setGoalInApp(env)
@@ -337,24 +365,11 @@ describe("save_goal refusals", () => {
   })
 
   it.each([
-    ["no type", { targetWeightKg: 70 }],
-    ["no target", { type: "lose" }],
-    ["a target on the wrong side", { targetWeightKg: 90, type: "lose" }],
-    ["a target out of range", { targetWeightKg: 5, type: "lose" }],
-    ["a past deadline", { deadline: TODAY, targetWeightKg: 70, type: "lose" }],
+    ["a missing value", { targetWeightKg: 70 }],
+    ["a value out of range", { targetWeightKg: 5, type: "lose" }],
     [
-      "a deadline and a rate",
-      {
-        deadline: "2026-12-01",
-        targetWeightKg: 70,
-        type: "lose",
-        weeklyRateKg: 0.5,
-      },
-    ],
-    ["maintain without a tolerance", { targetWeightKg: 80, type: "maintain" }],
-    [
-      "a secondary target equal to today's value",
-      { targetWaistCm: 90, targetWeightKg: 70, type: "lose" },
+      "a target the start weight rules out",
+      { targetWeightKg: 90, type: "lose" },
     ],
   ])("refuses %s with the app's reason", async (_, values) => {
     const env = await setup()

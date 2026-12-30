@@ -115,6 +115,37 @@ test("revokes only the confirmed connection", async ({ page }) => {
   expect(revoked).toEqual(["c2"])
 })
 
+test("a revoked connection stays off the list while the API still lists it", async ({
+  page,
+}) => {
+  await mockApps(page, [claude, unnamed])
+
+  let reads = 0
+
+  // KV can still list a connection for a minute after it ends.
+  await page.route("**/api/connected-apps", (route) => {
+    reads += 1
+
+    return route.fulfill({ json: { items: [claude, unnamed] } })
+  })
+  await page.goto(PATH)
+  await expect(appRows(page)).toHaveCount(2)
+
+  const readsBefore = reads
+
+  await page.getByRole("button", { name: /^Revoke Claude/ }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Revoke" })
+    .click()
+
+  await expect(
+    page.locator('[data-slot="toast-region"]').getByRole("status"),
+  ).toContainText("Access revoked")
+  await expect(appRows(page)).toHaveText([/^App without a name/])
+  expect(reads).toBe(readsBefore)
+})
+
 test("a connection that already ended leaves the list when its revoke fails", async ({
   page,
 }) => {

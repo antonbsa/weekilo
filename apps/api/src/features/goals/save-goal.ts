@@ -74,7 +74,8 @@ function targetsOf(goal: Goal) {
     targetBodyFatPercentage: goal.targetBodyFatPercentage,
     targetMusclePercentage: goal.targetMusclePercentage,
     targetWaistCm: goal.targetWaistCm,
-  } satisfies GoalInput
+    // Required, or a target left out here would be cleared by every adjustment
+  } satisfies Required<Omit<GoalInput, "startDate">>
 }
 
 async function loadCurrent(repositories: GoalRepositories) {
