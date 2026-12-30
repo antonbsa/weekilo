@@ -2,7 +2,6 @@ import { useRef, useState } from "react"
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple"
 
 import type { JsonImportPreview } from "@contracts/account-file"
-import { BusyLabel } from "@/components/busy-button"
 import {
   useImportAccountFile,
   usePreviewAccountFile,
@@ -69,19 +68,10 @@ export function ImportJsonRow() {
         type="file"
       />
       <SettingsRow
-        disabled={
-          !online || previewMutation.isPending || importMutation.isPending
-        }
+        busy={previewMutation.isPending}
+        disabled={!online}
         icon={<UploadSimple />}
-        label={
-          <BusyLabel
-            busy={previewMutation.isPending}
-            busyLabel={t("settings.data.analyzing")}
-            className="justify-items-start"
-          >
-            {t("settings.data.importJson")}
-          </BusyLabel>
-        }
+        label={t("settings.data.importJson")}
         note={t("settings.data.importJsonNote")}
         onClick={() => fileInputRef.current?.click()}
       />

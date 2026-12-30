@@ -3,6 +3,7 @@ import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import { SectionTitle } from "@/components/section-title"
 
@@ -65,6 +66,8 @@ const toneClass = {
 }
 
 type SettingsRowProps = {
+  /** Whether a button row's action is running: a spinner shows on the right, in space kept for it, and taps do nothing. */
+  busy?: boolean
   caret?: boolean
   icon?: ReactNode
   label: ReactNode
@@ -80,6 +83,7 @@ type SettingsRowProps = {
 
 /** A tappable settings row: a link when it has `to`, otherwise a button, which can be the trigger of a sheet or dialog. */
 export function SettingsRow({
+  busy,
   caret = false,
   className,
   icon,
@@ -110,6 +114,16 @@ export function SettingsRow({
       ) : (
         label
       )}
+      {busy !== undefined ? (
+        <span className="size-4 flex-none text-muted-foreground">
+          {busy ? (
+            // Held back so an action that ends at once doesn't flash it.
+            <span className="block animate-in delay-200 fill-mode-backwards fade-in-0">
+              <Spinner />
+            </span>
+          ) : null}
+        </span>
+      ) : null}
       {value !== undefined || caret ? (
         <span className="flex min-w-0 items-center gap-1 text-muted-foreground tabular-nums">
           {value}
@@ -128,7 +142,15 @@ export function SettingsRow({
 
   return props.to === undefined ? (
     // eslint-disable-next-line no-restricted-syntax -- SettingsRow is the shared button for Settings rows
-    <button {...props} className={rowClass} type="button">
+    <button
+      {...props}
+      aria-busy={busy}
+      // Not `disabled`, which would dim the row for a moment and drop the focus.
+      aria-disabled={busy || undefined}
+      className={rowClass}
+      onClick={busy ? undefined : props.onClick}
+      type="button"
+    >
       {content}
     </button>
   ) : (

@@ -601,7 +601,7 @@ test("the account can't be deleted while its file loads to be shared", async ({
   await page.getByRole("button", { name: "Exportar JSON" }).click()
   await expect(deleteButton).toBeDisabled()
   await expect(
-    page.getByRole("button", { name: /^Baixar JSON/ }),
+    page.getByRole("button", { name: "Exportar JSON" }),
   ).toBeDisabled()
   release()
   await expect(deleteButton).toBeEnabled()
@@ -619,39 +619,97 @@ test("a failed JSON export says so", async ({ page }) => {
   await expect(failure(page)).toContainText("Não foi possível exportar o JSON.")
 })
 
-test("export shows progress text without moving the row", async ({ page }) => {
-  await mockApi(page)
+/** The place, text and look of every row on the screen, which a running action must leave alone. */
+const rowsLook = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("region")
+    .getByRole("button")
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const range = document.createRange()
 
-  let release: () => void = () => {}
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
+        range.selectNodeContents(
+          row.querySelector("span:not([aria-hidden])") ?? row,
+        )
+
+        const { height, width, x, y } = range.getBoundingClientRect()
+        const { color, opacity } = getComputedStyle(row)
+
+        return {
+          color,
+          height,
+          opacity,
+          text: (row as HTMLElement).innerText,
+          width,
+          x,
+          y,
+        }
+      }),
+    )
+
+for (const [name, url] of [
+  ["Baixar CSV", "**/api/export/csv"],
+  ["Exportar CSV", "**/api/export/csv"],
+  ["Importar CSV", "**/api/import/csv/preview"],
+  ["Importar JSON", "**/api/import/json/preview"],
+] as const) {
+  test(`${name} shows a spinner on the right and changes nothing else while it runs`, async ({
+    page,
+  }) => {
+    await mockApi(page)
+    await mockShareSheet(page, { types: ["text/csv", "application/json"] })
+
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    await page.route(url, async (route) => {
+      await gate
+      await route.abort()
+    })
+    await page.goto("/settings/data")
+
+    const row = page.getByRole("button", { name })
+    const spinner = row.locator('[data-slot="spinner"]')
+
+    await expect(row).toBeVisible()
+    // Scroll first: the click would otherwise scroll the row into view and move it.
+    await row.scrollIntoViewIfNeeded()
+
+    const before = await rowsLook(page)
+
+    if (name.startsWith("Importar")) {
+      const type = name === "Importar CSV" ? "csv" : "json"
+
+      await page
+        .locator(`input[type="file"][accept*="${type}"]`)
+        .setInputFiles({
+          buffer: Buffer.from("{}"),
+          mimeType: type === "csv" ? "text/csv" : "application/json",
+          name: `file.${type}`,
+        })
+    } else {
+      await row.click()
+      await page.mouse.move(0, 0)
+    }
+
+    await expect(spinner).toBeVisible()
+    await expect(row).toBeDisabled()
+    await animationsEnd(row)
+    expect(await rowsLook(page)).toEqual(before)
+
+    const rowBox = (await row.boundingBox())!
+    const spinnerBox = (await spinner.boundingBox())!
+
+    expect(spinnerBox.x).toBeGreaterThan(rowBox.x + rowBox.width - 30)
+    release()
+    await expect(failure(page)).toBeVisible()
+    await expect(spinner).toHaveCount(0)
+    expect(await rowsLook(page)).toEqual(before)
   })
-
-  await page.route("**/api/export/csv", async (route) => {
-    await gate
-    await route.fulfill({ body: CSV_HEADER, contentType: "text/csv" })
-  })
-  await page.goto("/settings/data")
-
-  const button = page.getByRole("button", { name: "Baixar CSV" })
-
-  // Scroll first: the click would otherwise scroll the row into view and move it.
-  await button.scrollIntoViewIfNeeded()
-
-  const before = await button.boundingBox()
-
-  await button.click()
-
-  const loading = page.getByRole("button", { name: "Baixando" })
-  const spinner = loading.locator('[data-slot="spinner"]')
-
-  await expect(loading).toBeDisabled()
-  await expect(spinner).toBeVisible()
-  await expect(spinner).toHaveAttribute("aria-hidden", "true")
-  expect(await loading.boundingBox()).toEqual(before)
-  release()
-  await expect(toast(page)).toHaveText("CSV baixado")
-})
+}
 
 test("an export failure stays until dismissed with the full text", async ({
   page,
@@ -1158,7 +1216,9 @@ test("the delete account screen exports the JSON in place and holds the deletion
 
   await expect(deleteButton).toBeEnabled()
   await page.getByRole("button", { name: /^Baixar JSON/ }).click()
-  await expect(page.getByRole("button", { name: /^Baixando/ })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: /^Baixar JSON/ }),
+  ).toBeDisabled()
   await expect(deleteButton).toBeDisabled()
   release()
 
@@ -1186,7 +1246,9 @@ test("an export finishes after leaving its screen, and stays busy on the way bac
   await page.getByRole("button", { name: /^Baixar JSON/ }).click()
   await page.getByRole("link", { name: "Voltar" }).click()
   await page.getByRole("link", { name: "Excluir conta" }).click()
-  await expect(page.getByRole("button", { name: /^Baixando/ })).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: /^Baixar JSON/ }),
+  ).toBeDisabled()
   await page.getByRole("link", { name: "Voltar" }).click()
   await expect(page).toHaveURL("/settings")
 

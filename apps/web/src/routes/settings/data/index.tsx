@@ -1,7 +1,6 @@
 import { useRef, useState } from "react"
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple"
 
-import { BusyLabel } from "@/components/busy-button"
 import { PageTitle } from "@/components/page-title"
 import { Card } from "@/components/ui/card"
 import type { CsvImportPreview } from "@contracts/measurements"
@@ -123,17 +122,10 @@ export function DataScreen() {
       <SettingsSection id="import-title" title={t("settings.data.importGroup")}>
         <div className="flex items-center">
           <SettingsRow
-            disabled={!online || isPreviewing || isImporting}
+            busy={isPreviewing}
+            disabled={!online}
             icon={<UploadSimple />}
-            label={
-              <BusyLabel
-                busy={isPreviewing}
-                busyLabel={t("settings.data.analyzing")}
-                className="justify-items-start"
-              >
-                {t("settings.data.import")}
-              </BusyLabel>
-            }
+            label={t("settings.data.import")}
             onClick={() => importFileInputRef.current?.click()}
           />
           <CsvFormatDialog />

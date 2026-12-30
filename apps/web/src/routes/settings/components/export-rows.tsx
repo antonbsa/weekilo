@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple"
 import { Export } from "@phosphor-icons/react/dist/csr/Export"
 
-import { BusyLabel } from "@/components/busy-button"
 import {
   canShareExport,
   useDownloadExport,
@@ -36,38 +35,23 @@ export function ExportRows({
   const share = useShareExport(format)
   const isDownloading = useIsExporting(format, "download")
   const isSharing = useIsExporting(format, "share")
-  const disabled = !online || isDownloading || isSharing
 
   return (
     <>
       <SettingsRow
-        disabled={disabled}
+        busy={isDownloading}
+        disabled={!online}
         icon={<DownloadSimple />}
-        label={
-          <BusyLabel
-            busy={isDownloading}
-            busyLabel={t("settings.data.downloading")}
-            className="justify-items-start"
-          >
-            {t(LABEL_KEYS[format].download)}
-          </BusyLabel>
-        }
+        label={t(LABEL_KEYS[format].download)}
         note={note}
         onClick={() => download.mutate()}
       />
       {canShareExport(format) ? (
         <SettingsRow
-          disabled={disabled}
+          busy={isSharing}
+          disabled={!online}
           icon={<Export />}
-          label={
-            <BusyLabel
-              busy={isSharing}
-              busyLabel={t("settings.data.sharing")}
-              className="justify-items-start"
-            >
-              {t(LABEL_KEYS[format].share)}
-            </BusyLabel>
-          }
+          label={t(LABEL_KEYS[format].share)}
           onClick={() => share.mutate()}
         />
       ) : null}
