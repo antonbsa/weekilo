@@ -1,4 +1,5 @@
 import { useLanguage } from "@/hooks/use-language"
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -81,11 +82,27 @@ export function OverviewCard({ today }: { today: string }) {
       aria-busy={loading}
       aria-label={t("overview.title")}
       asChild
-      className={cn("py-4", loadedFade)}
+      className={cn("relative isolate py-4", loadedFade)}
     >
       <section>
         <div className="flex items-center justify-between">
-          <SectionTitle inCard>{t("overview.title")}</SectionTitle>
+          <SectionTitle inCard>
+            {overview && overview.weight.target !== null ? (
+              // Its `after:` layer covers the card, so a tap anywhere but the info button opens the goal.
+              // eslint-disable-next-line no-restricted-syntax -- the card's title is itself the button, at its own text size
+              <button
+                className="inline-flex items-center outline-none after:absolute after:inset-0 after:z-10 after:rounded-xl after:transition-colors hover:after:bg-foreground/3 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 active:after:bg-foreground/6"
+                onClick={() => openPage("/goal")}
+                type="button"
+              >
+                {t("overview.title")}
+                <span className="sr-only">, {t("overview.openGoal")}</span>
+                <CaretRight aria-hidden="true" size={14} weight="bold" />
+              </button>
+            ) : (
+              t("overview.title")
+            )}
+          </SectionTitle>
           {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
               deadlinePassed={overview.deadlinePassed}
@@ -121,7 +138,7 @@ export function OverviewCard({ today }: { today: string }) {
               {t("overview.empty")}
             </p>
             <Button
-              className="w-full"
+              className="relative z-10 w-full"
               onClick={() => openPage(`/entry?date=${today}`)}
               type="button"
             >
@@ -134,7 +151,7 @@ export function OverviewCard({ today }: { today: string }) {
               className={cn(linkClass, "flex min-h-tap items-center text-sm")}
               replace={replace}
               state={originState}
-              to="/goal"
+              to="/goal/new"
             >
               {t("overview.setGoal")}
             </Link>

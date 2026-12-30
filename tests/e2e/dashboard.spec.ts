@@ -250,7 +250,7 @@ test("an account without records has no legend button even with a goal", async (
   ).toHaveCount(0)
 })
 
-test("with records and no goal the card shows the 7-day average and Set a goal opens the goal page", async ({
+test("with records and no goal the card shows the 7-day average and Set a goal opens its form", async ({
   page,
 }) => {
   await mockHome(page, {
@@ -274,7 +274,7 @@ test("with records and no goal the card shows the 7-day average and Set a goal o
 
   await card.getByRole("link", { name: "Set a goal" }).click()
 
-  await expect(page).toHaveURL("/goal")
+  await expect(page).toHaveURL("/goal/new")
 })
 
 test("a window without records shows a dash but no Log today", async ({

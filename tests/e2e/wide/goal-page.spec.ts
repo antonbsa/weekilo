@@ -104,3 +104,16 @@ test("the chart stays in view while the previous goals scroll", async ({
   await expect(rows.last()).toBeInViewport()
   await expect(page.getByTestId("goal-chart")).toBeInViewport({ ratio: 1 })
 })
+
+test("Home's card opens the goal page, which leads back Home", async ({
+  page,
+}) => {
+  await mockGoalApi(page, GOALS)
+  await page.goto("/")
+  await page.getByRole("button", { name: /see your goal/ }).click()
+  await expect(page.getByTestId("goal-chart")).toBeVisible()
+  await expect(page).toHaveURL("/goal")
+
+  await page.getByRole("link", { name: "Back" }).click()
+  await expect(page).toHaveURL("/")
+})

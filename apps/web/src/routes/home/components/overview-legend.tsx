@@ -128,8 +128,12 @@ export function OverviewLegendDialog({
 
   return (
     <Dialog>
+      {/* Positioned, so it stays above the card's tap area. */}
       <DialogTrigger asChild>
-        <IconButton aria-label={t("overview.legend.open")} className="-m-2">
+        <IconButton
+          aria-label={t("overview.legend.open")}
+          className="relative z-10 -m-2"
+        >
           <Info aria-hidden weight="bold" />
         </IconButton>
       </DialogTrigger>

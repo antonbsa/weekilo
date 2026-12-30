@@ -90,6 +90,8 @@ const rows = (page: Page) => previousGoals(page).getByRole("link")
 const back = (page: Page) => page.getByRole("link", { name: "Back" })
 const title = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name })
+const homeCard = (page: Page) =>
+  page.getByRole("region", { name: "Last 7 days" })
 const result = (page: Page, name: string) =>
   page
     .locator("[data-slot=goal-result]")
@@ -344,6 +346,99 @@ test("a new goal moves the current one to the previous ones", async ({
   await expect(rows(page).first()).toContainText(
     "Lose · 72.0 kg06/01/2026 to 06/11/2026",
   )
+})
+
+test("Home's card opens the goal from anywhere but its info button, and every way back leads Home", async ({
+  page,
+}) => {
+  await mockGoalApi(page, ALL)
+  await page.goto("/")
+
+  const card = homeCard(page)
+
+  // One button for the goal, and the info button.
+  await expect(card.getByRole("button")).toHaveCount(2)
+  await expect(card.getByRole("link")).toHaveCount(0)
+
+  await card.getByRole("button", { name: "How to read this card" }).click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(page).toHaveURL("/")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+
+  await animationsEnd(page.locator("body"))
+
+  const { height, width } = (await card.boundingBox())!
+
+  for (const position of [
+    { x: 8, y: height - 8 },
+    // The weight track, whose parts are positioned too.
+    { x: width / 2, y: 185 },
+  ]) {
+    await card.click({ position })
+    await expect(goalCard(page)).toBeVisible()
+    await expect(page).toHaveURL("/goal")
+    await back(page).click()
+    await expect(card).toBeVisible()
+    await expect(page).toHaveURL("/")
+  }
+
+  const open = card.getByRole("button", { name: /see your goal/ })
+
+  await open.focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL("/goal")
+
+  // The way back survives the pages opened over this one.
+  await page.getByRole("button", { name: "Adjust" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(goalCard(page)).toBeVisible()
+  await rows(page).first().click()
+  await expect(title(page, "Lose · 78.0 kg")).toBeVisible()
+  await back(page).click()
+  await expect(goalCard(page)).toBeVisible()
+  await back(page).click()
+  await expect(page).toHaveURL("/")
+})
+
+test("after the deadline Home's card opens the goal the same way", async ({
+  page,
+}) => {
+  await mockGoalApi(page, {
+    ...ALL,
+    initial: { ...GOAL, deadline: "2026-06-10" },
+  })
+  await page.goto("/")
+  await expect(homeCard(page)).toContainText("Deadline passed")
+  await expect(homeCard(page).getByRole("button")).toHaveCount(2)
+  await homeCard(page).getByText("Deadline passed").first().click({
+    // The button's area covers the text, so the click lands on it.
+    force: true,
+  })
+
+  await expect(page).toHaveURL("/goal")
+  await expect(goalCard(page)).toContainText("Deadline passed")
+})
+
+test("without a goal Home's card isn't tappable, and its link opens the form, which returns Home", async ({
+  page,
+}) => {
+  await mockGoalApi(page)
+  await page.goto("/")
+
+  const card = homeCard(page)
+
+  await expect(card).toContainText("80.0")
+  await expect(card.getByRole("button")).toHaveCount(0)
+  await card.click({ position: { x: 8, y: 8 } })
+  await expect(page).toHaveURL("/")
+
+  await card.getByRole("link", { name: "Set a goal" }).click()
+  await expect(page).toHaveURL("/goal/new")
+  await page.getByLabel("Target weight").pressSequentially("720")
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL("/")
+  await expect(card).toContainText("8.0 kg to go")
 })
 
 test("the previous goals say when they can't load, and load again", async ({
