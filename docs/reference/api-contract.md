@@ -40,7 +40,6 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `INTERNAL_ERROR`                       | 500    | An unexpected failure.                                                                                   |                                 |
 | `SERVICE_UNAVAILABLE`                  | 503    | A dependency is unavailable.                                                                             |                                 |
 | `METHOD_NOT_ALLOWED`                   | 405    | A method the route doesn't take.                                                                         |                                 |
-| `PAST_GOAL_STILL_ACTIVE`               | 400    | The goal to delete is the active one, which has to be ended first.                                       |                                 |
 | `VALIDATION_FAILED`                    | 400    | Default of a `ValidationError` raised without a more specific code, and a malformed client error report. |                                 |
 | `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.                                        |                                 |
 | `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.                                            |                                 |
@@ -63,6 +62,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.                                          |                                 |
 | `OAUTH_REQUEST_INVALID`                | 400    | The consent page was opened with a request whose client or redirect address can't be trusted.            |                                 |
 | `OAUTH_CONSENT_EXPIRED`                | 400    | The consent expired, was already answered, or was opened by another browser or account.                  |                                 |
+| `PAST_GOAL_STILL_ACTIVE`               | 400    | The goal to delete is the active one, which has to be ended first.                                       |                                 |
 | `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                                                       | `max`                           |
 | `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.                                          |                                 |
 | `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                                                     |                                 |
