@@ -8,7 +8,7 @@ import {
   ImportDialog,
 } from "@/routes/settings/data/components/import-dialog"
 import { hasSomethingToImport } from "@/routes/settings/data/lib/json-import-summary"
-import { goalTargetSummary } from "@/routes/settings/lib/goal-summary"
+import { goalTargetSummary } from "@/lib/goal-summary"
 
 type JsonImportDialogProps = {
   isImporting: boolean

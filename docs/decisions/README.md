@@ -44,7 +44,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0050 — Daily Logging Reminder via Web Push](0050-daily-logging-reminder-via-web-push.md) · Accepted · amends 0046 · amended by 0063, 0064, 0072
 - [0052 — Hideable Optional Measurement Fields](0052-hideable-optional-measurement-fields.md) · Accepted
 - [0053 — Body-state Measurement Fields](0053-body-state-measurement-fields.md) · Accepted · amended by 0058, 0064, 0073
-- [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0064, 0072
+- [0054 — Weight Goal with Optional Secondary Targets](0054-weight-goal-with-optional-secondary-targets.md) · Accepted · amends 0012, 0030, 0031 · amended by 0064, 0072, 0084
 - [0057 — Per-account Weight and Length Units](0057-per-account-weight-and-length-units.md) · Accepted
 - [0058 — Joint Pain per Joint](0058-joint-pain-per-joint.md) · Accepted · amends 0053 · amended by 0073
 - [0063 — Offline-first Logging with a Persisted Cache and an Outbox](0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md) · Accepted · amends 0050 · amended by 0064, 0076
@@ -56,6 +56,7 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0073 — Count Event Metrics in Days](0073-count-event-metrics-in-days.md) · Accepted · amends 0030, 0053, 0058
 - [0082 — List Today's Water Logs by Container](0082-list-todays-water-logs-by-container.md) · Accepted · amends 0064
 - [0083 — Export and Import the Account's Data as JSON](0083-export-and-import-the-account-data-as-json.md) · Accepted · amends 0064, 0071
+- [0084 — Say Whether a Save Adjusts the Goal or Starts Another](0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md) · Accepted · amends 0054
 
 ### Platform
 

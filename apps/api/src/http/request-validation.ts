@@ -28,6 +28,7 @@ export type ValidationErrorCode =
   | "DUPLICATE_API_TOKEN_NAME"
   | "INVALID_API_TOKEN_NAME"
   | "INVALID_DATE"
+  | "INVALID_GOAL_INTENT"
   | "INVALID_GOALS_RANGE"
   | "INVALID_MEASUREMENT_ID"
   | "INVALID_MEASUREMENT_INPUT"
@@ -64,6 +65,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
   INVALID_DATE: {
     action: "Use a real calendar date in the format YYYY-MM-DD.",
     message: "Invalid date.",
+  },
+  INVALID_GOAL_INTENT: {
+    action: "Reload the app and try again.",
+    message: "Say whether to adjust the active goal or start a new one.",
   },
   INVALID_GOALS_RANGE: {
     action: "Use a start date on or before the end date.",
@@ -230,6 +235,8 @@ const GOAL_ERROR_MESSAGES: Record<
   GOAL_START_BEFORE_PREVIOUS_GOAL_END: (p) =>
     `The goal must start after ${p.date}, when the previous goal ended.`,
   GOAL_START_AFTER_DEADLINE: () => "The goal must start before its deadline.",
+  GOAL_START_NOT_AFTER_ACTIVE_GOAL: (p) =>
+    `Because of when the active goal started, a new one can start on ${p.date} at the earliest.`,
   GOAL_NO_WEIGHT_RECORD: () => "Record a weight before setting a goal.",
   GOAL_LOSE_TARGET_NOT_BELOW_CURRENT: (p) =>
     `To lose weight, the target must be below the current weight (${p.current} kg).`,

@@ -1,77 +1,141 @@
 import { addDays } from "@domain/date"
 import {
   hasSameTargets,
+  isReplacedByNewGoal,
   keptStartReference,
+  newGoalMinStart,
   startReference,
   validateGoalAgainstStart,
   validateGoalInput,
   type GoalMetricValues,
+  type StartBound,
 } from "@domain/goal"
-import type { Goal, GoalInput, GoalStartBound } from "@contracts/goals"
+import * as z from "zod"
+
+import {
+  GoalIntent,
+  type Goal,
+  type GoalInput,
+  type GoalStartBound,
+} from "@contracts/goals"
 import type { NewGoal } from "../../db/repositories/goals"
 import type { RequestRepositories } from "../../http/request-repositories"
-import { createGoalValidationError } from "../../http/request-validation"
+import {
+  createGoalValidationError,
+  createNotFoundError,
+  parseInput,
+} from "../../http/request-validation"
 
 type GoalRepositories = Pick<RequestRepositories, "goals" | "measurements">
 
-/** Creates or changes the active goal, versioned by validity period (ADR 0054). `body` is the raw request body; its `startDate` defaults to `today`. */
+/** The rest of the body stays raw, for the domain rules to answer with their own codes. */
+const SaveIntent = z.looseObject({ intent: GoalIntent })
+
+/** Adjusts the active goal or starts a new one, as the body's `intent` says (ADR 0084). `body` is the raw request body. */
 export async function saveGoal(
   repositories: GoalRepositories,
   body: unknown,
   today: string,
 ): Promise<Goal> {
-  const repository = repositories.goals
+  // Never guessed: the wrong guess overwrites or ends a goal
+  const input = parseInput(SaveIntent, body, "INVALID_GOAL_INTENT")
   const [active, minStart] = await Promise.all([
-    repository.getActive(),
+    repositories.goals.getActive(),
     loadMinStart(repositories),
   ])
-  const parsed = validateGoalInput(body, today, minStart, active)
+
+  if (input.intent === "new") {
+    return startGoal(repositories, input, active, minStart, today)
+  }
+
+  if (!active) {
+    throw createNotFoundError("GOAL_NOT_FOUND")
+  }
+
+  return adjustGoal(repositories, input, active, minStart, today)
+}
+
+/** Overwrites the active goal; without a `startDate` it keeps its start. */
+async function adjustGoal(
+  repositories: GoalRepositories,
+  body: Record<string, unknown>,
+  active: Goal,
+  minStart: GoalStartBound | null,
+  today: string,
+): Promise<Goal> {
+  // A start dated ahead of today (the time zone moved back) isn't kept
+  const keptStart = active.startDate < today ? active.startDate : today
+  const input = parseGoal(
+    { ...body, startDate: body.startDate ?? keptStart },
+    today,
+    minStart,
+    active,
+  )
+  const startDate = input.startDate ?? today
+
+  // Before the start checks, so records filled in since the start can't refuse an unchanged goal
+  if (
+    active.startDate < today &&
+    startDate === active.startDate &&
+    hasSameTargets(active, input)
+  ) {
+    return active
+  }
+
+  const reference = await loadStartReference(repositories, startDate, active)
+
+  return repositories.goals.overwrite(
+    active.id,
+    toNewGoal(input, reference, startDate),
+  )
+}
+
+/** Ends the active goal the day before the new one starts; one that started today is replaced instead. */
+async function startGoal(
+  repositories: GoalRepositories,
+  body: Record<string, unknown>,
+  active: Goal | null,
+  minStart: GoalStartBound | null,
+  today: string,
+): Promise<Goal> {
+  const input = parseGoal(
+    body,
+    today,
+    newGoalMinStart(minStart, active, today),
+    null,
+  )
+  const startDate = input.startDate ?? today
+  const reference = await loadStartReference(repositories, startDate, null)
+  const next = toNewGoal(input, reference, startDate)
+
+  if (!active) {
+    return repositories.goals.insert(next)
+  }
+
+  if (isReplacedByNewGoal(active, today)) {
+    return repositories.goals.overwrite(active.id, next)
+  }
+
+  return repositories.goals.closeAndInsert(
+    active.id,
+    addDays(startDate, -1),
+    next,
+  )
+}
+
+function parseGoal(
+  body: unknown,
+  today: string,
+  minStart: StartBound | null,
+  saved: Goal | null,
+): GoalInput {
+  const parsed = validateGoalInput(body, today, minStart, saved)
 
   if (!parsed.ok) {
     throw createGoalValidationError(parsed)
   }
 
-  const startDate = parsed.value.startDate ?? today
-
-  const keepsTargets = active !== null && hasSameTargets(active, parsed.value)
-
-  // Before the start checks: an unchanged goal stays a no-op even once the target is reached; one started today is saved again, so its references pick up today's records
-  if (
-    active &&
-    keepsTargets &&
-    active.startDate < today &&
-    (parsed.value.startDate == null || startDate === active.startDate)
-  ) {
-    return active
-  }
-
-  const start = await loadStartReference(repositories, startDate, active)
-  const checked = validateGoalAgainstStart(parsed.value, start)
-
-  if (!checked.ok) {
-    throw createGoalValidationError(checked)
-  }
-
-  if (start.weightKg === null) {
-    throw new Error("Start weight is checked by validateGoalAgainstStart")
-  }
-
-  const next = toNewGoal(
-    parsed.value,
-    { ...start, weightKg: start.weightKg },
-    startDate,
-  )
-
-  if (!active) {
-    return repository.insert(next)
-  }
-
-  // A start moved back replaces the active goal instead of closing it before it started; a start-only move is a correction, since a version would floor every later start at it
-  if (startDate <= active.startDate || keepsTargets) {
-    return repository.overwrite(active.id, next)
-  }
-
-  return repository.closeAndInsert(active.id, addDays(startDate, -1), next)
+  return parsed.value
 }
 
 /** The first day a new goal may start: the later of the first weight record (weight is required, so the first record) and the day after the latest closed goal ended; null when neither exists. */
@@ -112,11 +176,22 @@ export async function loadStartReference(
     : reference
 }
 
+/** The goal to store, checked against its start reference. */
 function toNewGoal(
   input: GoalInput,
-  start: GoalMetricValues & { weightKg: number },
+  start: GoalMetricValues,
   startDate: string,
 ): NewGoal {
+  const checked = validateGoalAgainstStart(input, start)
+
+  if (!checked.ok) {
+    throw createGoalValidationError(checked)
+  }
+
+  if (start.weightKg === null) {
+    throw new Error("Start weight is checked by validateGoalAgainstStart")
+  }
+
   return {
     type: input.type,
     targetWeightKg: input.targetWeightKg,

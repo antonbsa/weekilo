@@ -64,6 +64,7 @@ function setup() {
     )
     await expectOk(
       send("PUT", cookie, "/api/goal", {
+        intent: "new",
         type: "lose",
         targetWeightKg: 75,
         deadline: "2026-08-01",
@@ -73,6 +74,7 @@ function setup() {
     )
     await expectOk(
       send("PUT", cookie, "/api/goal", {
+        intent: "new",
         type: "maintain",
         targetWeightKg: 78,
         toleranceKg: 1,

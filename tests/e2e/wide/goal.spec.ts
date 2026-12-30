@@ -369,3 +369,15 @@ test("the form works without the chart, which can be loaded again", async ({
   await retry.click()
   await expect(chart(page)).toBeVisible()
 })
+
+test("the new goal's address keeps the sidebar and the chart", async ({
+  page,
+}) => {
+  await mockGoal(page)
+  await page.goto("/goal/new")
+  await expect(chart(page)).toBeVisible()
+
+  await expect(
+    sidebar(page).getByRole("link", { name: "Settings" }),
+  ).toHaveAttribute("aria-current", "page")
+})

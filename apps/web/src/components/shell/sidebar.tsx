@@ -21,8 +21,9 @@ function isShown(path: string, pathname: string): boolean {
     ? pathname === "/" || pathname === "/trends"
     : pathname === path ||
         pathname.startsWith(`${path}/`) ||
-        // A row of Settings opens Goal, whose path is its own.
-        (path === "/settings" && pathname === "/goal")
+        // A row of Settings opens Goal, whose paths are its own.
+        (path === "/settings" &&
+          (pathname === "/goal" || pathname === "/goal/new"))
 }
 
 /** The navigation of wide screens, in place of the tab bar (ADR 0074). */

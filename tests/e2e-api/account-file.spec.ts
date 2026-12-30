@@ -11,7 +11,12 @@ test("a file exported from one account restores into another", async ({
     { date: "2026-06-02", weightKg: 80.1 },
   ])
   await context.request.put("/api/goal", {
-    data: { startDate: "2026-06-02", targetWeightKg: 75, type: "lose" },
+    data: {
+      intent: "new",
+      startDate: "2026-06-02",
+      targetWeightKg: 75,
+      type: "lose",
+    },
   })
   for (const [id, amountMl] of [
     ["first", 400],

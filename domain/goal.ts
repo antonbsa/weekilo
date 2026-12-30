@@ -140,6 +140,40 @@ export function keptStartReference(
   }
 }
 
+// Start bounds
+
+/** The earliest start of a goal to be saved; `active_goal` only bounds a new goal. */
+export type StartBound =
+  | GoalStartBound
+  | { date: string; reason: "active_goal" }
+
+/** Whether a new goal takes the active one's place instead of ending it: one started today would end before it started. */
+export function isReplacedByNewGoal(
+  active: Pick<Goal, "startDate">,
+  today: string,
+): boolean {
+  return active.startDate >= today
+}
+
+/** `minStart` narrowed for a new goal, which also has to start after the active one, or today when it replaces it. */
+export function newGoalMinStart(
+  minStart: GoalStartBound | null,
+  active: Pick<Goal, "startDate"> | null,
+  today: string,
+): StartBound | null {
+  if (!active) {
+    return minStart
+  }
+
+  const date = isReplacedByNewGoal(active, today)
+    ? today
+    : addDays(active.startDate, 1)
+
+  return minStart && minStart.date >= date
+    ? minStart
+    : { date, reason: "active_goal" }
+}
+
 // Validation
 
 const SECONDARY_FIELDS = [
@@ -190,7 +224,7 @@ function limitParams(limit: { min: number; max: number }): ErrorParams {
 export function validateGoalInput(
   input: unknown,
   today: string,
-  minStart: GoalStartBound | null = null,
+  minStart: StartBound | null = null,
   saved: Pick<Goal, "deadline" | "startDate"> | null = null,
 ): GoalValidation {
   const raw = (
@@ -301,6 +335,12 @@ export function validateGoalInput(
     startDate < minStart.date &&
     startDate !== saved?.startDate
   ) {
+    if (minStart.reason === "active_goal") {
+      return fail("startDate", "GOAL_START_NOT_AFTER_ACTIVE_GOAL", {
+        date: minStart.date,
+      })
+    }
+
     return minStart.reason === "first_weight"
       ? fail("startDate", "GOAL_START_BEFORE_FIRST_WEIGHT", {
           date: minStart.date,
