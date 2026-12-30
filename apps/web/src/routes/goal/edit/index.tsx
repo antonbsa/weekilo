@@ -185,12 +185,13 @@ function GoalEditor({
   const today = getTodayIsoDate()
   // Fixed on open, so a goal arriving later can't turn this form's save into an overwrite of it
   const [opensAdjusting] = useState(!startsNew && loadedGoal !== null)
-  const [initial] = useState<GoalFormState>(() =>
+  const [initial, setInitial] = useState<GoalFormState>(() =>
     opensAdjusting && loadedGoal
       ? goalToForm(loadedGoal, units)
       : emptyGoalForm(today),
   )
   const [state, setState] = useState(initial)
+  const [filledFrom, setFilledFrom] = useState(loadedGoal)
   const referenceQuery = useGoalAtStart(
     state.startDate,
     state.startDate !== today,
@@ -243,6 +244,22 @@ function GoalEditor({
           .message
       : ""
   const isDirty = isGoalDirty(state, initial)
+
+  // The cached goal opens the form, and an agent or another device may have changed it since
+  if (
+    opensAdjusting &&
+    loadedGoal &&
+    loadedGoal !== filledFrom &&
+    !isDirty &&
+    !held
+  ) {
+    const refreshed = goalToForm(loadedGoal, units)
+
+    setFilledFrom(loadedGoal)
+    setInitial(refreshed)
+    setState(refreshed)
+  }
+
   const isUnchangedEdit = adjustedGoal !== null && !isDirty
   const preview = goalPreview(language, state, currentWeightKg, t, units)
   const chartDraft = useMemo(
