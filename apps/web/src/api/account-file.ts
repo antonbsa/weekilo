@@ -4,7 +4,7 @@ import type {
 } from "@contracts/account-file"
 import { api, throwApiError } from "@/api/client"
 
-/** The JSON file with every measurement, goal and water log of the account. */
+/** The JSON file with every measurement, goal and daily water total of the account. */
 export async function exportAccountFile(): Promise<Blob> {
   const response = await api("/api/export/json", { method: "GET" })
 

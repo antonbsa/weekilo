@@ -408,7 +408,7 @@ async function mockJsonExport(page: Page, until?: Promise<void>) {
         exportedAt: "2026-06-10T12:00:00.000Z",
         measurements: [],
         goals: [],
-        waterLogs: [],
+        water: [],
       }),
       contentType: "application/json",
       headers: {
@@ -769,7 +769,7 @@ const JSON_PREVIEW = {
       },
     ],
   },
-  waterLogs: { created: 14, alreadyStored: 3, refusedDates: ["2026-05-20"] },
+  water: { created: 14, ignoredDates: ["2026-05-20"] },
 }
 
 /** Picks a JSON file whose preview is `preview`; `imports` collects the bodies sent to be written. */
@@ -782,7 +782,7 @@ async function chooseJson(page: Page, preview: unknown = JSON_PREVIEW) {
   await page.route("**/api/import/json", (route) => {
     imports.push(route.request().postDataJSON())
 
-    return json(route, { measurements: 3, goals: 1, waterLogs: 14 })
+    return json(route, { measurements: 3, goals: 1, water: 14 })
   })
   await page.goto("/settings/data")
   await pickJsonFile(page)
@@ -810,7 +810,7 @@ test("Import JSON shows what it adds, replaces and ignores, and writes only once
 
   await expect(dialog).toContainText("Arquivo exportado em 10/06/2026.")
   await expect(dialog.locator("dl")).toHaveText(
-    /2dias novos1dias substituídos1metas novas1metas ignoradas14registros de água novos3registros de água já salvos/,
+    /2dias novos1dias substituídos1metas novas1metas ignoradas14dias de água novos1dias de água ignorados/,
   )
   await expect(
     dialog.getByRole("button", { name: "Dias que serão substituídos 1 data" }),
@@ -834,7 +834,7 @@ test("Import JSON shows what it adds, replaces and ignores, and writes only once
   await dialog.getByRole("button", { name: "Importar", exact: true }).click()
 
   await expect(toast(page)).toHaveText(
-    "Importado: 3 dias, 1 meta, 14 registros de água",
+    "Importado: 3 dias, 1 meta, 14 dias de água",
   )
   await expect(dialog).toHaveCount(0)
   expect(imports).toEqual([{ version: 1 }])
@@ -857,7 +857,7 @@ test("a JSON file with nothing new offers no import", async ({ page }) => {
     ...JSON_PREVIEW,
     goals: { created: 0, ignored: [] },
     measurements: { created: 0, replacedDates: [] },
-    waterLogs: { created: 0, alreadyStored: 3, refusedDates: [] },
+    water: { created: 0, ignoredDates: [] },
   })
 
   await expect(dialog).toContainText("Não há nada novo nele.")

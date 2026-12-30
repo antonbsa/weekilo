@@ -7,13 +7,16 @@ import type { RequestRepositories } from "../../http/request-repositories"
 
 /** What importing the file would add, replace and ignore, with nothing written. */
 export async function previewAccountImport(
-  repositories: Pick<RequestRepositories, "accountData" | "measurements">,
+  repositories: Pick<
+    RequestRepositories,
+    "accountData" | "measurements" | "waterLogs"
+  >,
   file: AccountFile,
 ): Promise<JsonImportPreview> {
-  const [storedDates, overlappingStarts, waterDates] = await Promise.all([
+  const [storedDates, overlappingStarts, waterTotals] = await Promise.all([
     repositories.measurements.listDates(),
     repositories.accountData.overlappingGoalStarts(file),
-    repositories.accountData.newWaterDates(file),
+    repositories.waterLogs.totalsPerDate(),
   ])
   const stored = new Set(storedDates)
   const replacedDates = file.measurements
@@ -23,9 +26,11 @@ export async function previewAccountImport(
   const ignoredGoals = file.goals.filter(({ startDate }) =>
     overlappingStarts.has(startDate),
   )
-  const countLogs = (dates: typeof waterDates) =>
-    dates.reduce((total, { count }) => total + count, 0)
-  const refused = waterDates.filter(({ isRefused }) => isRefused)
+  const datesWithWater = new Set(waterTotals.map(({ date }) => date))
+  const ignoredWaterDates = file.water
+    .map(({ date }) => date)
+    .filter((date) => datesWithWater.has(date))
+    .sort()
 
   return {
     exportedAt: file.exportedAt,
@@ -44,10 +49,9 @@ export async function previewAccountImport(
         }),
       ),
     },
-    waterLogs: {
-      created: countLogs(waterDates) - countLogs(refused),
-      alreadyStored: file.waterLogs.length - countLogs(waterDates),
-      refusedDates: refused.map(({ date }) => date).sort(),
+    water: {
+      created: file.water.length - ignoredWaterDates.length,
+      ignoredDates: ignoredWaterDates,
     },
   }
 }

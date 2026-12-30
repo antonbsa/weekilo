@@ -8,10 +8,8 @@ import {
   normalizeNotes,
   type MEASUREMENT_LIMITS,
 } from "../domain/measurement"
-import { isWaterLogId } from "../domain/water"
 import { Goal } from "./goals"
 import { DateOnly, JointKey, Measurement } from "./measurements"
-import { ContainerName, WaterLogAmount } from "./water"
 
 /** The format of the file the app writes. Any change to its shape raises it, and the import keeps reading the older ones (ADR 0083). */
 export const ACCOUNT_FILE_VERSION = 1
@@ -66,15 +64,12 @@ export const AccountFileGoal = Goal.omit({ id: true })
   })
 export type AccountFileGoal = z.infer<typeof AccountFileGoal>
 
-/** A single water log; a negative amount is a removal made before logs could be deleted. */
-export const AccountFileWaterLog = z.strictObject({
-  id: z.string().refine(isWaterLogId),
-  amountMl: WaterLogAmount,
-  loggedAt: z.iso.datetime(),
+/** The Daily water total of a date with water, without its single logs. */
+export const AccountFileWater = z.strictObject({
   date: DateOnly,
-  containerName: ContainerName.nullable(),
+  totalMl: z.number().int().positive(),
 })
-export type AccountFileWaterLog = z.infer<typeof AccountFileWaterLog>
+export type AccountFileWater = z.infer<typeof AccountFileWater>
 
 /** Response of `GET /api/export/json` and body of the JSON import: everything the user recorded, in kg, cm and ml, oldest first. */
 export const AccountFile = z.strictObject({
@@ -82,7 +77,7 @@ export const AccountFile = z.strictObject({
   exportedAt: z.iso.datetime(),
   measurements: z.array(AccountFileMeasurement),
   goals: z.array(AccountFileGoal),
-  waterLogs: z.array(AccountFileWaterLog),
+  water: z.array(AccountFileWater),
 })
 export type AccountFile = z.infer<typeof AccountFile>
 
@@ -106,11 +101,10 @@ export const JsonImportPreview = z.strictObject({
       }),
     ),
   }),
-  waterLogs: z.strictObject({
+  water: z.strictObject({
     created: z.number(),
-    alreadyStored: z.number(),
-    /** The dates whose new logs are ignored because the total would fall below 0, ascending. */
-    refusedDates: z.array(z.string()),
+    /** The file's dates that already have water in the account, ascending. */
+    ignoredDates: z.array(z.string()),
   }),
 })
 export type JsonImportPreview = z.infer<typeof JsonImportPreview>
@@ -119,6 +113,7 @@ export type JsonImportPreview = z.infer<typeof JsonImportPreview>
 export const JsonImportResult = z.strictObject({
   measurements: z.number(),
   goals: z.number(),
-  waterLogs: z.number(),
+  /** Dates whose total was added. */
+  water: z.number(),
 })
 export type JsonImportResult = z.infer<typeof JsonImportResult>

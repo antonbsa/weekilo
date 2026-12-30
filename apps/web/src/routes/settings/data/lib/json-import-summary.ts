@@ -4,7 +4,7 @@ import type {
 } from "@contracts/account-file"
 import type { Translate } from "@domain/messages"
 
-/** Toast after a confirmed import, e.g. `Imported: 5 days, 1 goal, 14 water logs`. */
+/** Toast after a confirmed import, e.g. `Imported: 5 days, 1 goal, 14 days of water`. */
 export function formatJsonImportResult(
   result: JsonImportResult,
   t: Translate,
@@ -12,7 +12,7 @@ export function formatJsonImportResult(
   return t("settings.importJson.result", {
     days: t("settings.importJson.days", { count: result.measurements }),
     goals: t("settings.importJson.goals", { count: result.goals }),
-    logs: t("settings.importJson.logs", { count: result.waterLogs }),
+    water: t("settings.importJson.water", { count: result.water }),
   })
 }
 
@@ -20,13 +20,13 @@ export function formatJsonImportResult(
 export function hasSomethingToImport({
   goals,
   measurements,
-  waterLogs,
+  water,
 }: JsonImportPreview): boolean {
   return (
     measurements.created +
       measurements.replacedDates.length +
       goals.created +
-      waterLogs.created >
+      water.created >
     0
   )
 }

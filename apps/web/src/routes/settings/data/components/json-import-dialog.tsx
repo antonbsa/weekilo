@@ -45,7 +45,7 @@ export function JsonImportDialog({
 function JsonImportSummary({ preview }: { preview: JsonImportPreview }) {
   const { language, t } = useLanguage()
   const units = useUnits()
-  const { goals, measurements, waterLogs } = preview
+  const { goals, measurements, water } = preview
   const formatDate = (date: string) => formatDisplayDateFromIso(language, date)
   const datesDetail = (dates: string[]) => ({
     count: t("settings.import.dates", { count: dates.length }),
@@ -76,9 +76,9 @@ function JsonImportSummary({ preview }: { preview: JsonImportPreview }) {
       title: t("settings.importJson.ignoredGoals.title"),
     },
     {
-      ...datesDetail(waterLogs.refusedDates),
-      subtitle: t("settings.importJson.refusedWater.subtitle"),
-      title: t("settings.importJson.refusedWater.title"),
+      ...datesDetail(water.ignoredDates),
+      subtitle: t("settings.importJson.ignoredWater.subtitle"),
+      title: t("settings.importJson.ignoredWater.title"),
     },
   ].filter(({ items }) => items.length > 0)
 
@@ -110,12 +110,12 @@ function JsonImportSummary({ preview }: { preview: JsonImportPreview }) {
           value={goals.ignored.length}
         />
         <ImportCount
-          label={t("settings.importJson.countLogsCreated")}
-          value={waterLogs.created}
+          label={t("settings.importJson.countWaterCreated")}
+          value={water.created}
         />
         <ImportCount
-          label={t("settings.importJson.countLogsStored")}
-          value={waterLogs.alreadyStored}
+          label={t("settings.importJson.countWaterIgnored")}
+          value={water.ignoredDates.length}
         />
       </dl>
 

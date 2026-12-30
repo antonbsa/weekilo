@@ -4,17 +4,17 @@ import type { SQLiteTable } from "drizzle-orm/sqlite-core"
 import type {
   AccountFileGoal,
   AccountFileMeasurement,
-  AccountFileWaterLog,
+  AccountFileWater,
 } from "@contracts/account-file"
 import { recordedJointPain } from "@domain/joints"
 import { createDb, type Db, excluded } from "../client"
 import { goals, measurementJointPain, measurements, waterLogs } from "../schema"
 
-/** The lists of an account file, already validated: no repeated date or log id, and no overlapping goals. */
+/** The lists of an account file, already validated: no repeated date and no overlapping goals. */
 export type AccountData = {
   measurements: AccountFileMeasurement[]
   goals: AccountFileGoal[]
-  waterLogs: AccountFileWaterLog[]
+  water: AccountFileWater[]
 }
 
 type AccountDataRepositoryOptions = {
@@ -64,37 +64,8 @@ export class AccountDataRepository {
     return starts
   }
 
-  /** The dates with logs the account doesn't have: how many, and whether `import` would refuse them because the date's total would fall below 0. */
-  async newWaterDates(
-    data: AccountData,
-  ): Promise<{ count: number; date: string; isRefused: boolean }[]> {
-    const dates = []
-
-    for (const json of this.waterChunks(data)) {
-      const rows = await this.db.all<{
-        count: number
-        date: string
-        refused: number
-      }>(
-        sql`${this.newLogs(json)} SELECT date, count, refused FROM days ORDER BY date`,
-      )
-
-      dates.push(
-        ...rows.map(({ count, date, refused }) => ({
-          count,
-          date,
-          isRefused: refused === 1,
-        })),
-      )
-    }
-
-    return dates
-  }
-
   /** Writes the data in one D1 batch (a transaction), so a failure leaves the account untouched. The conflict rules run inside the write, and the counts are what it added. */
-  async import(
-    data: AccountData,
-  ): Promise<{ goals: number; waterLogs: number }> {
+  async import(data: AccountData): Promise<{ goals: number; water: number }> {
     const measurementWrites = this.measurementChunks(data).flatMap((json) =>
       this.replaceMeasurements(json),
     )
@@ -109,7 +80,7 @@ export class AccountDataRepository {
       this.db
         .insert(waterLogs)
         .select(
-          sql`${this.newLogs(json)} SELECT ${this.valuesOf(waterLogs, "fresh.log")} FROM fresh WHERE fresh.date NOT IN (SELECT days.date FROM days WHERE days.refused)`,
+          sql`SELECT ${this.valuesOf(waterLogs, "item.value")} FROM json_each(${json}) AS item WHERE NOT ${this.hasStoredWater()}`,
         ),
     )
     const [first, ...rest] = [
@@ -119,7 +90,7 @@ export class AccountDataRepository {
     ]
 
     if (!first) {
-      return { goals: 0, waterLogs: 0 }
+      return { goals: 0, water: 0 }
     }
 
     const results = await this.db.batch([first, ...rest])
@@ -130,7 +101,7 @@ export class AccountDataRepository {
 
     return {
       goals: changes(measurementWrites.length, goalWrites.length),
-      waterLogs: changes(
+      water: changes(
         measurementWrites.length + goalWrites.length,
         waterWrites.length,
       ),
@@ -176,20 +147,9 @@ export class AccountDataRepository {
     return sql`EXISTS (SELECT 1 FROM ${goals} WHERE ${goals.userId} = ${this.userId} AND ${goals.startDate} <= coalesce(item.value ->> 'endDate', ${NO_END}) AND coalesce(${goals.endDate}, ${NO_END}) >= item.value ->> 'startDate')`
   }
 
-  /** `fresh` has the logs whose id the user doesn't have, and `days` their dates, `refused` when the total would fall below 0. */
-  private newLogs(json: string) {
-    const isStored = sql`EXISTS (SELECT 1 FROM ${waterLogs} WHERE ${waterLogs.userId} = ${this.userId} AND ${waterLogs.id} = item.value ->> 'id')`
-    const storedMl = sql`(SELECT coalesce(sum(${waterLogs.amountMl}), 0) FROM ${waterLogs} WHERE ${waterLogs.userId} = ${this.userId} AND ${waterLogs.date} = fresh.date)`
-
-    return sql`WITH fresh AS (
-      SELECT item.value AS log, item.value ->> 'date' AS date
-      FROM json_each(${json}) AS item
-      WHERE NOT ${isStored}
-    ), days AS (
-      SELECT fresh.date AS date, count(*) AS count, sum(fresh.log ->> 'amountMl') + ${storedMl} < 0 AS refused
-      FROM fresh
-      GROUP BY fresh.date
-    )`
+  /** Whether the user has water on the date of the total in `item`. */
+  private hasStoredWater() {
+    return sql`EXISTS (SELECT 1 FROM ${waterLogs} WHERE ${waterLogs.userId} = ${this.userId} AND ${waterLogs.date} = item.value ->> 'date')`
   }
 
   /** The value of each column of `table`, in the order Drizzle inserts them, read from the JSON object in `source`. */
@@ -214,7 +174,7 @@ export class AccountDataRepository {
           sick: measurement.sick ? 1 : null,
         }
 
-        return [{ ...row, jointPain: recordedJointPain(measurement.jointPain) }]
+        return { ...row, jointPain: recordedJointPain(measurement.jointPain) }
       }),
     )
   }
@@ -231,34 +191,40 @@ export class AccountDataRepository {
           updatedAt: timestamp,
         }
 
-        return [row]
+        return row
       }),
     )
   }
 
-  /** Keeps a date's logs in one statement, since the total is checked for all of them together. */
+  /** Each total becomes one log, at noon UTC since its real times aren't in the file, but never later than now. */
   private waterChunks(data: AccountData) {
-    const createdAt = this.now().toISOString()
-    const byDate = new Map<string, ImportedRow<typeof waterLogs>[]>()
+    const now = this.now().toISOString()
 
-    for (const log of data.waterLogs) {
-      const logs = byDate.get(log.date) ?? []
+    return toJsonChunks(
+      data.water.map(({ date, totalMl }) => {
+        const noon = `${date}T12:00:00.000Z`
+        const row: ImportedRow<typeof waterLogs> = {
+          id: this.createId(),
+          amountMl: totalMl,
+          loggedAt: noon < now ? noon : now,
+          date,
+          createdAt: now,
+          containerName: null,
+        }
 
-      logs.push({ ...log, createdAt })
-      byDate.set(log.date, logs)
-    }
-
-    return toJsonChunks([...byDate.values()])
+        return row
+      }),
+    )
   }
 }
 
-/** JSON arrays with the rows of every group, each below the size limit and with no group split between two. */
-function toJsonChunks(groups: object[][]): string[] {
+/** JSON arrays with all the rows, each below the size limit. */
+function toJsonChunks(rows: object[]): string[] {
   const chunks: string[][] = []
   let length = Number.POSITIVE_INFINITY
 
-  for (const group of groups) {
-    const json = group.map((row) => JSON.stringify(row)).join(",")
+  for (const row of rows) {
+    const json = JSON.stringify(row)
 
     if (length + json.length > MAX_JSON_LENGTH) {
       chunks.push([])

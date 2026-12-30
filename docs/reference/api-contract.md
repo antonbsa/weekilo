@@ -78,7 +78,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `CSV_INVALID_ROWS`                     | 400    | The file has invalid rows and `skipInvalid` is not true.                                                 | `count`                         |
 | `ACCOUNT_FILE_UNREADABLE`              | 400    | The JSON import's body isn't JSON, or has no format `version`.                                           |                                 |
 | `ACCOUNT_FILE_VERSION_UNSUPPORTED`     | 400    | The file has a format version the API does not read.                                                     | `version`                       |
-| `ACCOUNT_FILE_INVALID`                 | 400    | A missing, unknown or invalid value, a repeated day or a repeated water log.                             | `path`                          |
+| `ACCOUNT_FILE_INVALID`                 | 400    | A missing, unknown or invalid value, or a day repeated in a list.                                        | `path`                          |
 | `ACCOUNT_FILE_GOALS_OVERLAP`           | 400    | Two goals of the file overlap, two active ones included.                                                 | `date`                          |
 | `GOAL_TYPE_REQUIRED`                   | 400    | `type` isn't `lose`, `gain` or `maintain`.                                                               |                                 |
 | `GOAL_TARGET_WEIGHT_REQUIRED`          | 400    | `targetWeightKg` is missing or not a number.                                                             |                                 |
@@ -376,7 +376,7 @@ Downloads everything the account recorded as one JSON file, an `AccountFile` ([A
 - `version` is the format's version, now 1, and `exportedAt` the export time.
 - `measurements` has every measurement by date ascending, with every field, empty ones as `null`, and its `createdAt` and `updatedAt`. Derived values and the internal `id` are left out.
 - `goals` has every goal version by `startDate` ascending, ended ones included, with the start references. The internal `id` is left out.
-- `waterLogs` has every log, oldest first, with its `id`, local `date` and `containerName`, whether Water is on or off. A negative `amountMl` is a removal made before logs could be deleted.
+- `water` has the `date` and `totalMl` of every local date with water, oldest first, whether Water is on or off. The single logs, with their times and containers, are left out.
 - Values are in kg, cm and ml, whatever the account's units, and hidden fields are included.
 - An account with no data gets a valid file with empty lists.
 
@@ -432,11 +432,11 @@ Restores a [JSON export](#json-export) into the same account or another one ([AD
 
 - **Measurements.** A day in the file replaces the account's whole day, its `createdAt` and `updatedAt` included, and an empty field clears the stored one. The day keeps its id.
 - **Goals.** A goal that shares a day with one in the account is ignored; an active goal has no end, so it covers every day from its start. The others are added with new ids and their own start references.
-- **Water logs.** A log whose id the account already has is ignored. When the new logs of a date would take its total below 0, none of them is added.
+- **Water.** A date that already has water in the account is ignored, whatever its total. Each of the others gets one log with the whole total, no `containerName`, and a `loggedAt` of 12:00 UTC of that date, or the import time when that is earlier.
 
 ### Refused Files
 
-The app writes the file, so anything it wouldn't write refuses the whole file with a 400 and writes nothing. `ACCOUNT_FILE_INVALID` names the first problem in `path`, such as `measurements[3].weightKg`. Values follow the limits in [measurements](measurements.md#fields) and the goal rules, except that a past `deadline` and an old `loggedAt` are valid.
+The app writes the file, so anything it wouldn't write refuses the whole file with a 400 and writes nothing. `ACCOUNT_FILE_INVALID` names the first problem in `path`, such as `measurements[3].weightKg`. Values follow the limits in [measurements](measurements.md#fields) and the goal rules, except that a past `deadline` is valid.
 
 ### POST /api/import/json/preview
 
@@ -444,11 +444,11 @@ Reports what the import would do, without writing.
 
 - `measurements.replacedDates` lists the file's dates that already have a measurement, ascending, and `created` counts the others.
 - `goals.ignored` has the period and target of each ignored goal.
-- `waterLogs.alreadyStored` counts the logs the account already has, and `refusedDates` lists the dates kept as they are because of their total.
+- `water.ignoredDates` lists the file's dates that already have water in the account, ascending, and `created` counts the others.
 
 ### POST /api/import/json
 
-Writes the file in one D1 `batch()`, all or nothing, and answers how many measurements, goals and water logs were written, replaced days included.
+Writes the file in one D1 `batch()`, all or nothing, and answers how many measurements, goals and days of water were written, replaced days included.
 
 ## Personal API Tokens
 

@@ -9,10 +9,10 @@ export async function exportAccount(
   >,
   now = new Date(),
 ): Promise<AccountFile> {
-  const [measurements, goals, waterLogs] = await Promise.all([
+  const [measurements, goals, waterTotals] = await Promise.all([
     repositories.measurements.list({ order: "asc" }),
     repositories.goals.list(),
-    repositories.waterLogs.list(),
+    repositories.waterLogs.totalsPerDate(),
   ])
 
   // Fields are listed one by one so the file's format changes only on purpose.
@@ -53,12 +53,9 @@ export async function exportAccount(
       startDate: goal.startDate,
       endDate: goal.endDate,
     })),
-    waterLogs: waterLogs.map((log) => ({
-      id: log.id,
-      amountMl: log.amountMl,
-      loggedAt: log.loggedAt,
-      date: log.date,
-      containerName: log.containerName ?? null,
-    })),
+    // Removals can cancel out a whole date, which is then the same as one with no water.
+    water: waterTotals
+      .filter(({ totalMl }) => totalMl > 0)
+      .map(({ date, totalMl }) => ({ date, totalMl })),
   }
 }

@@ -13,9 +13,15 @@ test("a file exported from one account restores into another", async ({
   await context.request.put("/api/goal", {
     data: { startDate: "2026-06-02", targetWeightKg: 75, type: "lose" },
   })
-  await context.request.put("/api/water/logs/first", {
-    data: { amountMl: 400, loggedAt: new Date().toISOString() },
-  })
+  for (const [id, amountMl] of [
+    ["first", 400],
+    ["second", 300],
+  ] as const) {
+    await context.request.put(`/api/water/logs/${id}`, {
+      data: { amountMl, loggedAt: new Date().toISOString() },
+    })
+  }
+
   await page.goto("/settings/data")
 
   const downloadPromise = page.waitForEvent("download")
@@ -24,6 +30,8 @@ test("a file exported from one account restores into another", async ({
 
   const path = await (await downloadPromise).path()
   const exported = JSON.parse(await readFile(path, "utf8"))
+
+  expect(exported.water).toMatchObject([{ totalMl: 700 }])
 
   await signInFreshUser(context)
   await page.goto("/settings/data")
@@ -35,7 +43,7 @@ test("a file exported from one account restores into another", async ({
 
   await expect(
     page.locator('[data-slot="toast-region"]').getByRole("status"),
-  ).toHaveText("Importado: 2 dias, 1 meta, 1 registro de água")
+  ).toHaveText("Importado: 2 dias, 1 meta, 1 dia de água")
 
   const restored = await (await context.request.get("/api/export/json")).json()
 

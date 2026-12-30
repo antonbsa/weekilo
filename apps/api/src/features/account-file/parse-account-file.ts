@@ -32,15 +32,15 @@ export function parseAccountFile(value: unknown): AccountFile {
 
   const file = result.data
   const repeatedDate = firstRepeated(file.measurements.map(({ date }) => date))
-  const repeatedLog = firstRepeated(file.waterLogs.map(({ id }) => id))
+  const repeatedWater = firstRepeated(file.water.map(({ date }) => date))
   const overlapping = firstOverlapping(file.goals)
 
   if (repeatedDate !== -1) {
     throw invalidAt(["measurements", repeatedDate, "date"])
   }
 
-  if (repeatedLog !== -1) {
-    throw invalidAt(["waterLogs", repeatedLog, "id"])
+  if (repeatedWater !== -1) {
+    throw invalidAt(["water", repeatedWater, "date"])
   }
 
   if (overlapping) {

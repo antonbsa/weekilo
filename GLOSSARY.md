@@ -80,7 +80,7 @@ _Avoid_: drink (clashes with alcohol), entry, intake (for a single log)
 
 _Avoid_: cup, bottle (for the concept)
 
-**Daily water total**: The sum of one date's **Water logs**, the only water value an agent can read. The user's own JSON export carries the logs themselves.
+**Daily water total**: The sum of one date's **Water logs**, the only water value that leaves the app, in the JSON export and to an agent. Importing a JSON file adds a date's total as one Water log.
 
 _Avoid_: hydration, water intake (when meaning this number)
 

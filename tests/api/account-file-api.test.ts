@@ -146,12 +146,9 @@ const GOAL: AccountFile["goals"][number] = {
   endDate: null,
 }
 
-const LOG: AccountFile["waterLogs"][number] = {
-  id: "log-1",
-  amountMl: 500,
-  loggedAt: "2026-05-01T12:00:00.000Z",
+const WATER: AccountFile["water"][number] = {
   date: "2026-05-01",
-  containerName: null,
+  totalMl: 2500,
 }
 
 const fileWith = (lists: Partial<AccountFile> = {}): AccountFile => ({
@@ -159,7 +156,7 @@ const fileWith = (lists: Partial<AccountFile> = {}): AccountFile => ({
   exportedAt: "2026-06-01T12:00:00.000Z",
   measurements: [],
   goals: [],
-  waterLogs: [],
+  water: [],
   ...lists,
 })
 
@@ -173,7 +170,7 @@ afterEach(() => {
 })
 
 describe("GET /api/export/json", () => {
-  it("holds every measurement, goal and water log with all their fields", async () => {
+  it("holds every measurement, and goal with all their fields, and the water total of each day", async () => {
     const { ana, exportFile, record } = setup()
 
     await record(ana)
@@ -253,22 +250,7 @@ describe("GET /api/export/json", () => {
           endDate: null,
         },
       ],
-      waterLogs: [
-        {
-          id: "bottle",
-          amountMl: 500,
-          loggedAt: "2026-06-09T12:00:00.000Z",
-          date: "2026-06-09",
-          containerName: "Bottle",
-        },
-        {
-          id: "removal",
-          amountMl: -200,
-          loggedAt: "2026-06-09T13:00:00.000Z",
-          date: "2026-06-09",
-          containerName: null,
-        },
-      ],
+      water: [{ date: "2026-06-09", totalMl: 300 }],
     })
   })
 
@@ -288,6 +270,15 @@ describe("GET /api/export/json", () => {
     expect(await exportFile(ana)).toEqual(before)
   })
 
+  it("leaves out a day whose removals cancel all of its water", async () => {
+    const { ana, exportFile, insertWaterLog } = setup()
+
+    insertWaterLog("ana", "2026-06-08", 500)
+    insertWaterLog("ana", "2026-06-08", -500)
+
+    expect((await exportFile(ana)).water).toEqual([])
+  })
+
   it("is a valid file with empty lists for an account with no data", async () => {
     const { ana, exportFile } = setup()
 
@@ -296,7 +287,7 @@ describe("GET /api/export/json", () => {
       exportedAt: NOW,
       measurements: [],
       goals: [],
-      waterLogs: [],
+      water: [],
     })
   })
 
@@ -330,7 +321,7 @@ describe("JSON import", () => {
     expect(await importFile(bia, file)).toEqual({
       measurements: 2,
       goals: 2,
-      waterLogs: 2,
+      water: 1,
     })
     expect(await exportFile(bia)).toEqual({
       ...file,
@@ -364,23 +355,23 @@ describe("JSON import", () => {
     const file = fileWith({
       goals: [GOAL],
       measurements: [MEASUREMENT],
-      waterLogs: [LOG],
+      water: [WATER],
     })
 
     expect(await preview(ana, file)).toEqual({
       exportedAt: file.exportedAt,
       measurements: { created: 1, replacedDates: [] },
       goals: { created: 1, ignored: [] },
-      waterLogs: { created: 1, alreadyStored: 0, refusedDates: [] },
+      water: { created: 1, ignoredDates: [] },
     })
     expect(await exportFile(ana)).toMatchObject({
       goals: [],
       measurements: [],
-      waterLogs: [],
+      water: [],
     })
   })
 
-  it("adds no goal or water log the second time", async () => {
+  it("adds no goal or water the second time", async () => {
     const { ana, exportFile, importFile, preview, record } = setup()
 
     await record(ana)
@@ -401,12 +392,12 @@ describe("JSON import", () => {
           { startDate: "2026-06-02", endDate: null },
         ],
       },
-      waterLogs: { created: 0, alreadyStored: 2, refusedDates: [] },
+      water: { created: 0, ignoredDates: ["2026-06-09"] },
     })
     expect(await importFile(ana, file)).toEqual({
       measurements: 2,
       goals: 0,
-      waterLogs: 0,
+      water: 0,
     })
     expect(await exportFile(ana)).toEqual(file)
   })
@@ -470,56 +461,63 @@ describe("JSON import", () => {
     expect((await exportFile(ana)).goals).toEqual([ended, GOAL])
   })
 
-  it("accepts a goal whose deadline passed and water logged long ago", async () => {
+  it("accepts a goal whose deadline passed", async () => {
     const { ana, importFile } = setup()
     const file = fileWith({
       goals: [{ ...GOAL, startDate: "2024-01-01", deadline: "2024-03-01" }],
-      waterLogs: [
-        { ...LOG, date: "2024-01-01", loggedAt: "2024-01-01T12:00:00.000Z" },
-      ],
     })
 
-    expect(await importFile(ana, file)).toMatchObject({
-      goals: 1,
-      waterLogs: 1,
-    })
+    expect(await importFile(ana, file)).toMatchObject({ goals: 1 })
   })
 
-  it("keeps the account's logs on a date whose total would fall below 0", async () => {
+  it("keeps the account's water on a day that has some, whatever the file's total", async () => {
     const { ana, exportFile, importFile, insertWaterLog, preview } = setup()
 
     insertWaterLog("ana", "2026-05-01", 300)
-    insertWaterLog("ana", "2026-05-02", 300)
 
-    const later = { ...LOG, loggedAt: "2026-05-03T12:00:00.000Z" }
-    const removal = { ...later, amountMl: -500 }
-    const file = fileWith({
-      waterLogs: [
-        { ...removal, id: "a" },
-        { ...later, id: "b", amountMl: 100 },
-        { ...removal, id: "c", date: "2026-05-02" },
-        { ...later, id: "d", amountMl: 200, date: "2026-05-02" },
-      ],
+    const added = { date: "2026-05-02", totalMl: 12_000 }
+    const file = fileWith({ water: [WATER, added] })
+
+    expect((await preview(ana, file)).water).toEqual({
+      created: 1,
+      ignoredDates: ["2026-05-01"],
     })
-
-    expect((await preview(ana, file)).waterLogs).toEqual({
-      created: 2,
-      alreadyStored: 0,
-      refusedDates: ["2026-05-01"],
-    })
-    expect(await importFile(ana, file)).toMatchObject({ waterLogs: 2 })
-
-    const { waterLogs } = await exportFile(ana)
-
-    expect(waterLogs.map(({ amountMl, date }) => [date, amountMl])).toEqual([
-      ["2026-05-01", 300],
-      ["2026-05-02", 300],
-      ["2026-05-02", -500],
-      ["2026-05-02", 200],
+    expect(await importFile(ana, file)).toMatchObject({ water: 1 })
+    expect((await exportFile(ana)).water).toEqual([
+      { date: "2026-05-01", totalMl: 300 },
+      added,
     ])
   })
 
-  it("brings back a water log deleted after the export", async () => {
+  it.each([
+    ["at noon UTC", "2026-06-10T18:00:00.000Z", "2026-06-10T12:00:00.000Z"],
+    [
+      "at the import time before noon UTC",
+      "2026-06-10T09:00:00.000Z",
+      "2026-06-10T09:00:00.000Z",
+    ],
+  ])("adds today's total as one log %s", async (_name, now, loggedAt) => {
+    const { ana, importFile, send } = setup()
+
+    vi.setSystemTime(new Date(now))
+    await importFile(
+      ana,
+      fileWith({ water: [{ date: "2026-06-10", totalMl: 2500 }] }),
+    )
+
+    const today = await readBody(
+      await send("GET", ana, "/api/water/today"),
+      "GET /api/water/today",
+      200,
+    )
+
+    expect(today).toMatchObject({
+      totalMl: 2500,
+      logs: [{ amountMl: 2500, containerName: null, loggedAt }],
+    })
+  })
+
+  it("brings back the water of a day deleted after the export", async () => {
     const { ana, exportFile, importFile, record, send } = setup()
 
     await record(ana)
@@ -529,7 +527,7 @@ describe("JSON import", () => {
     await send("DELETE", ana, "/api/water/logs/removal")
     await send("DELETE", ana, "/api/water/logs/bottle")
 
-    expect(await importFile(ana, file)).toMatchObject({ waterLogs: 2 })
+    expect(await importFile(ana, file)).toMatchObject({ water: 1 })
     expect(await exportFile(ana)).toEqual(file)
   })
 
@@ -539,7 +537,7 @@ describe("JSON import", () => {
     expect(await importFile(ana, fileWith())).toEqual({
       measurements: 0,
       goals: 0,
-      waterLogs: 0,
+      water: 0,
     })
   })
 
@@ -562,7 +560,7 @@ describe("JSON import", () => {
       fileWith({
         goals: [{ ...GOAL, startDate: "2026-01-01", endDate: "2026-02-01" }],
         measurements: [{ ...MEASUREMENT, weightKg: 99 }],
-        waterLogs: [LOG],
+        water: [WATER],
       }),
     )
 
@@ -582,24 +580,17 @@ describe("JSON import", () => {
         jointPain: { neck: 2 },
         notes: "Uma nota comum do dia, com acentuação. ".repeat(5).trim(),
       })),
-      waterLogs: dates.flatMap((date) =>
-        Array.from({ length: 8 }, (_, index) => ({
-          ...LOG,
-          id: `${date}-${index}`,
-          date,
-          loggedAt: `${date}T1${index}:00:00.000Z`,
-        })),
-      ),
+      water: dates.map((date) => ({ date, totalMl: 2500 })),
     })
 
     expect(await preview(ana, file)).toMatchObject({
       measurements: { created: 1825 },
-      waterLogs: { created: 14600 },
+      water: { created: 1825 },
     })
     expect(await importFile(ana, file)).toEqual({
       measurements: 1825,
       goals: 0,
-      waterLogs: 14600,
+      water: 1825,
     })
     expect({ ...(await exportFile(ana)), exportedAt: "" }).toEqual({
       ...file,
@@ -651,9 +642,9 @@ describe("a file the import refuses", () => {
     ],
     [
       "a date that doesn't exist",
-      fileWith({ waterLogs: [{ ...LOG, date: "2026-02-30" }] }),
+      fileWith({ water: [{ ...WATER, date: "2026-02-30" }] }),
       "ACCOUNT_FILE_INVALID",
-      { path: "waterLogs[0].date" },
+      { path: "water[0].date" },
     ],
     [
       "a joint pain level out of range",
@@ -680,10 +671,10 @@ describe("a file the import refuses", () => {
       { path: "measurements[1].date" },
     ],
     [
-      "a repeated water log",
-      fileWith({ waterLogs: [LOG, LOG] }),
+      "a repeated day of water",
+      fileWith({ water: [WATER, WATER] }),
       "ACCOUNT_FILE_INVALID",
-      { path: "waterLogs[1].id" },
+      { path: "water[1].date" },
     ],
     [
       "overlapping goals",
@@ -722,7 +713,7 @@ describe("a file the import refuses", () => {
     expect(await exportFile(ana)).toMatchObject({
       goals: [],
       measurements: [],
-      waterLogs: [],
+      water: [],
     })
   })
 })

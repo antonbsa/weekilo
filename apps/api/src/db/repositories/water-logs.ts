@@ -92,15 +92,6 @@ export class WaterLogRepository {
       .orderBy(asc(waterLogs.loggedAt), asc(waterLogs.id))
   }
 
-  /** Every log of the user, oldest first. */
-  async list(): Promise<WaterLog[]> {
-    return this.db
-      .select(logColumns)
-      .from(waterLogs)
-      .where(eq(waterLogs.userId, this.userId))
-      .orderBy(asc(waterLogs.date), asc(waterLogs.loggedAt), asc(waterLogs.id))
-  }
-
   /** Each date's sum within the inclusive range, oldest first; a date with no log is absent. */
   async totalsPerDate({
     from,

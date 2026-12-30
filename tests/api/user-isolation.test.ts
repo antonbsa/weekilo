@@ -244,7 +244,7 @@ describe("per-user data", () => {
 
     expect(file.measurements.map((item) => item.weightKg)).toEqual([60])
     expect(file.goals.map((goal) => goal.targetWeightKg)).toEqual([58])
-    expect(file.waterLogs.map((log) => log.amountMl)).toEqual([300])
+    expect(file.water.map(({ totalMl }) => totalMl)).toEqual([300])
   })
 
   it("previews and imports into the caller's account only", async () => {
@@ -306,14 +306,6 @@ describe("per-user data", () => {
       startDate: "2026-06-08",
       endDate: null,
     }
-    const log = (id: string, amountMl: number) => ({
-      id,
-      amountMl,
-      loggedAt: "2026-06-08T12:00:00.000Z",
-      date: "2026-06-08",
-      containerName: null,
-    })
-
     insertJointPain("bia-08", "neck", 3)
 
     const biaFile = await exportOf(bia)
@@ -323,7 +315,7 @@ describe("per-user data", () => {
         await send(bia, "/api/import/json", {
           ...biaFile,
           goals: [goal],
-          waterLogs: [log("shared-id", 1000)],
+          water: [{ date: "2026-06-08", totalMl: 1000 }],
         })
       ).status,
     ).toBe(200)
@@ -337,10 +329,10 @@ describe("per-user data", () => {
         { ...anaDay, date: "2026-06-09" },
       ],
       goals: [goal],
-      waterLogs: [log("shared-id", 200)],
+      water: [{ date: "2026-06-08", totalMl: 200 }],
     }
 
-    // Neither Bia's goal, nor her log with the same id, nor her days count for Ana.
+    // Neither Bia's goal, nor her water, nor her days count for Ana.
     expect(
       await readBody(
         await send(ana, "/api/import/json/preview", file),
@@ -350,7 +342,7 @@ describe("per-user data", () => {
     ).toMatchObject({
       measurements: { created: 1, replacedDates: ["2026-06-08"] },
       goals: { created: 1, ignored: [] },
-      waterLogs: { created: 1, alreadyStored: 0 },
+      water: { created: 1, ignoredDates: [] },
     })
     expect(
       await readBody(
@@ -358,23 +350,11 @@ describe("per-user data", () => {
         "POST /api/import/json",
         200,
       ),
-    ).toEqual({ measurements: 2, goals: 1, waterLogs: 1 })
-    // Bia's 1,000 ml of that day can't cover a removal from Ana's 200 ml.
-    expect(
-      await readBody(
-        await send(ana, "/api/import/json", {
-          ...file,
-          waterLogs: [log("removal", -900)],
-        }),
-        "POST /api/import/json",
-        200,
-      ),
-    ).toMatchObject({ waterLogs: 0 })
-
+    ).toEqual({ measurements: 2, goals: 1, water: 1 })
     expect(await exportOf(ana)).toMatchObject({
       goals: file.goals,
       measurements: file.measurements,
-      waterLogs: file.waterLogs,
+      water: file.water,
     })
     expect(await exportOf(bia)).toEqual(biaBefore)
   })

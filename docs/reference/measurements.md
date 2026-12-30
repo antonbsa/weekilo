@@ -140,7 +140,7 @@ Imported values are validated against the same limits as the form; dates must be
 
 ## JSON Format
 
-The JSON export carries each measurement with the fields above under their API names, plus `createdAt` and `updatedAt`, beside the account's goals and water logs. Unlike the CSV, it writes an empty value as `null`. The whole file is described in the [API contract](api-contract.md#json-export).
+The JSON export carries each measurement with the fields above under their API names, plus `createdAt` and `updatedAt`, beside the account's goals and daily water totals. Unlike the CSV, it writes an empty value as `null`. The whole file is described in the [API contract](api-contract.md#json-export).
 
 ## Changing This
 

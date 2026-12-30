@@ -263,9 +263,9 @@ describe("water containers created at once keep their rules", () => {
 })
 
 describe("concurrent JSON imports keep the conflict rules", () => {
-  it("with two files whose goals overlap and whose removals only fit one at a time", async () => {
-    const { goalRows, putLog, send, totalMl } = setup()
-    const fileOf = (name: string, startDate: string) => ({
+  it("with two files whose goals overlap and whose water is of the same day", async () => {
+    const { goalRows, send, totalMl } = setup()
+    const fileOf = (startDate: string) => ({
       version: 1,
       exportedAt: NOW,
       measurements: [],
@@ -287,26 +287,16 @@ describe("concurrent JSON imports keep the conflict rules", () => {
           endDate: "2026-05-31",
         },
       ],
-      waterLogs: [
-        {
-          id: name,
-          amountMl: -400,
-          loggedAt: NOW,
-          date: "2026-06-10",
-          containerName: null,
-        },
-      ],
+      water: [{ date: "2026-06-10", totalMl: 400 }],
     })
-
-    await putLog("drink", 500)
 
     expect(
       await statusesOf([
-        send("POST", "/api/import/json", fileOf("one", "2026-05-01")),
-        send("POST", "/api/import/json", fileOf("two", "2026-05-15")),
+        send("POST", "/api/import/json", fileOf("2026-05-01")),
+        send("POST", "/api/import/json", fileOf("2026-05-15")),
       ]),
     ).toEqual([200, 200])
     expect(goalRows()).toHaveLength(1)
-    expect(await totalMl()).toBe(100)
+    expect(await totalMl()).toBe(400)
   })
 })
