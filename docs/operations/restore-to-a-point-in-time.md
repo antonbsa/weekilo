@@ -42,7 +42,7 @@ Use this page for a bad write or a bad migration in production when the damage i
    npx wrangler d1 execute DB --env production --remote --file=keep-credentials.sql
    ```
 
-   Sessions and tokens created after the chosen time went with the restore: those users sign in again and recreate their tokens.
+   Sessions and tokens created after the chosen time went with the restore: those users sign in again and recreate their tokens. Connected apps are in KV, which the restore doesn't touch: a revoked one stays revoked, and one whose account no longer exists is refused.
 
 5. Delete `keep-credentials.sql`.
 6. Enter again the measurements logged after the chosen time.

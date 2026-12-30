@@ -8,7 +8,7 @@ import { createRequestRepositories } from "../../http/request-repositories"
 import type { AppBindings } from "../../types"
 
 const DAY_SECONDS = 24 * 60 * 60
-/** A connection ends this long after its last token refresh (ADR 0084). */
+/** A connection ends this long after its last token refresh (ADR 0085). */
 const CONNECTION_IDLE_SECONDS = 30 * DAY_SECONDS
 
 export const TOKEN_PATH = "/oauth/token"

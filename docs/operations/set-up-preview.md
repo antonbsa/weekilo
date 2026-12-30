@@ -35,7 +35,7 @@ Use this page to create the preview environment from nothing: its D1 database, i
    The token needs the account permissions **Workers Scripts: Edit** and **D1: Edit**: the workflows list Worker secrets, apply D1 migrations, read the Time Travel bookmark, export production D1 for the backup and deploy both Workers.
 
 5. Delete any copy of those secrets kept at the repository level (`gh secret list`, then `gh secret delete <NAME>`), which a workflow on any branch could read.
-6. Merge to `main`. The first deploy applies every migration to the empty database.
+6. Merge to `main`. The first deploy applies every migration to the empty database and creates the `OAUTH_KV` namespace, since its binding has no `id`. In its log, check that Wrangler did not print `Skipping automatic provisioning`: that means the API token can't manage KV. Then add **Workers KV Storage: Edit** to the token and run the deploy again, or create the namespace yourself from `apps/api` with `npx wrangler kv namespace create weekilo-preview-oauth-kv` and add the printed `id` to `[[env.preview.kv_namespaces]]`. The same applies to production's first release.
 
 ## Check
 
@@ -48,4 +48,5 @@ Use this page to create the preview environment from nothing: its D1 database, i
 | The deploy fails at the secrets check       | A secret is missing in the environment                      | The log names it; set it ([Set an environment's secrets](set-secrets.md)). |
 | The run stops before its first step         | The environment doesn't allow the branch or tag             | Fix the environment's rule (step 4).                                       |
 | Migrations fail with an authorization error | The API token lacks **D1: Edit**                            | Edit the token's permissions, or create one that has both.                 |
+| The deploy fails on the `OAUTH_KV` binding  | No namespace could be created or bound                      | See step 6.                                                                |
 | The deploy can't find the database          | `database_id` is still the placeholder, or wasn't committed | Put the id from step 1 in `wrangler.toml` and push.                        |

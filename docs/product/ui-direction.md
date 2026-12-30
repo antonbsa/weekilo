@@ -48,6 +48,10 @@ From 1024px of viewport width, by width alone, so a tablet in landscape gets thi
 
 The "Weekilo" eyebrow, the "Sign in" title, one line of intro and two equal primary buttons, "Sign in with GitHub" and "Sign in with Google", each with its provider's mark. While the device holds queued changes, a line under the intro says how many will sync after signing in. A sign-in that comes back with an error shows its message above the buttons ("You cancelled the sign-in…", "The sign-in expired…", "Couldn't sign in…"). Successful sign-in goes to Home. Under `npm run dev` a secondary "Sign in as dev" button follows. A "Privacy policy" link to `/privacy` closes the screen.
 
+### Connect an app
+
+The page a connecting app opens, at `/authorize`, laid out like the sign-in screen, with no tab bar or sidebar ([ADR 0085](../decisions/0085-connect-mcp-clients-by-signing-in.md)). A signed-out user sees the sign-in screen first. Under the "Connect an app" title: a card with the app's name (or "App without a name"), "Verified domain: …" or "Name unverified", and "Access goes to: …"; a line saying the app can read and change the user's data; on a loopback host, a warning in the warning colors; the signed-in account; a primary "Allow" and a secondary "Don't allow"; and an "Open Weekilo" link. A request the server refuses shows only its message and that link.
+
 ### Home
 
 1. Water card (shown first on Home, only when Water is on; ADR 0064).

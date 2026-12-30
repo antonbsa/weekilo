@@ -20,6 +20,10 @@ _Avoid_: token (that's the cookie's value, not the session)
 
 _Avoid_: API key, access token, session token
 
+**Connected app**: An MCP client, such as Claude.ai or ChatGPT, that a User allowed on the consent page to read and change their data through the MCP server only. Its connection ends after 30 days without use or with the account. It is not a **Session** or a **Personal API token** (ADR 0085).
+
+_Avoid_: integration, connector (the client's own name for it), authorized app, grant (the library's word, in code only)
+
 ## Reminders
 
 **Reminder**: The daily Web Push notification asking the User to log today's Measurement. Its time (`HH:MM`), labeled "Weigh-in time" in the app, belongs to the account and applies to every device; it is turned on per device, independently of the **Water reminder** and the **Weekly summary**. It is sent at that time in the user's time zone, and not when that local date already has a Measurement.

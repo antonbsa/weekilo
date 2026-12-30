@@ -17,6 +17,19 @@ Every environment variable and secret Weekilo reads, per environment, and the ru
 | Preview     | `weekilo-preview` | `weekilo-preview` | its `workers.dev` URL, deployed on every merge to `main`           |
 | Production  | `weekilo`         | `weekilo-prod`    | `https://weekilo.antonbsa.dev`, deployed on each published release |
 
+## KV Namespaces
+
+Each environment binds one Workers KV namespace as `OAUTH_KV`, where the OAuth library keeps the clients, connections and token hashes of connected apps ([ADR 0085](../decisions/0085-connect-mcp-clients-by-signing-in.md)). No environment shares another's.
+
+| Environment | Namespace                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| Local       | Simulated by `wrangler dev` under `.wrangler`; the id in `wrangler.toml` is a placeholder      |
+| E2E         | Simulated too, wiped with `.e2e-state` on each run                                             |
+| Preview     | Created by the first deploy, since its binding has no `id` (Wrangler's automatic provisioning) |
+| Production  | As preview                                                                                     |
+
+Whether `CLOUDFLARE_API_TOKEN` needs a KV permission to create the namespace and to deploy a Worker bound to it is not confirmed yet; check it on the first preview deploy ([Set up preview](../operations/set-up-preview.md)).
+
 ## Worker Secrets And Variables
 
 | Name                   | Kind             | Local                                                       | Preview | Production | Holds                                                                          | Set by                                                                                                                                                 |
@@ -67,7 +80,8 @@ The backup's `age` private key is not a GitHub or Cloudflare secret: it lives on
 - The cron trigger (`* * * * *`, the daily reminder, water reminder and weekly summary jobs) exists only in production.
 - `[env.*.observability.issues]` turns on Workers Issues, which alerts on errors ([Watch production](../operations/watch-production.md)); a deploy without the key turns it off. `upload_source_maps` makes the Worker's stack traces point at the TypeScript.
 - `[env.e2e]` is never deployed: `npm run test:e2e:api` runs it locally.
-- `not_found_handling = "single-page-application"` serves `index.html` for client routes such as `/history`. `run_worker_first = ["/api/*", "/import-format.md", "/mcp"]` sends every API request, including unknown ones, to the Worker for a JSON answer; the last two live outside `/api/*`, where the SPA fallback would otherwise win. `apps/web/public/_headers` keeps `Cache-Control: no-cache` on `/` and `/index.html`.
+- `not_found_handling = "single-page-application"` serves `index.html` for client routes such as `/history`. `run_worker_first = ["/api/*", "/import-format.md", "/mcp", "/oauth/*", "/.well-known/*"]` sends every request the Worker answers to it, including unknown `/api/*` ones; all but the first live outside `/api/*`, where the SPA fallback would otherwise win. `/authorize` is a client route. `apps/web/public/_headers` forbids framing every page and keeps `Cache-Control: no-cache` on `/` and `/index.html`.
+- `compatibility_flags = ["global_fetch_strictly_public"]` is required to fetch a client's metadata document.
 - The web app and the API share one origin, so the session cookie is first-party (`HttpOnly`, `SameSite=Lax`, `Secure` except on `localhost`), with no CORS and no API base URL. Each provider's `redirect_uri` is derived from the request origin, so an environment's OAuth clients only need matching callback URLs.
 
 ## Changing This

@@ -30,7 +30,7 @@ Use this page when the production database is deleted or the Cloudflare account 
    npx wrangler d1 execute DB --remote --env production --file=dump.sql
    ```
 
-5. **Sign everyone out and revoke every token.** The dump is up to 24 hours old and nothing records what was revoked since, so a session or token revoked in that time works again. **Writes to production.** Owners sign in again and create their API tokens again in their agents. An account deleted in that time is back too, with nothing recording it: tell users to delete it again.
+5. **Sign everyone out and revoke every token.** The dump is up to 24 hours old and nothing records what was revoked since, so a session or token revoked in that time works again. **Writes to production.** Owners sign in again and create their API tokens again in their agents. An account deleted in that time is back too, with nothing recording it: tell users to delete it again. Connected apps are not in the dump: a new Cloudflare account starts with an empty KV and each app is connected again, while a restore in the same account keeps them; to drop them too, use the connected-app step of [Incident](incident.md).
 
    ```sh
    npx wrangler d1 execute DB --remote --env production --command "DELETE FROM sessions; DELETE FROM api_tokens"
