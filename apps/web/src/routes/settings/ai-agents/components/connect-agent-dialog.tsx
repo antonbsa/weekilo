@@ -24,7 +24,11 @@ import { SettingsRow } from "@/routes/settings/components/settings-row"
 const CLIENTS = [
   { label: "Claude.ai", value: "claude-ai" },
   { label: "Claude Code", value: "claude-code" },
+  { label: "ChatGPT", value: "chatgpt" },
 ] as const
+
+const stepsClass =
+  "grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground"
 
 const codeClass = "font-mono text-sm wrap-anywhere"
 
@@ -35,7 +39,7 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
   const { t } = useLanguage()
   const [client, setClient] = useState<Client>("claude-ai")
   const { copy, copyStatus, isFading, isJustCopied, reset } = useCopyFeedback()
-  const command = `claude mcp add --transport http weekilo ${mcpUrl} --header "Authorization: Bearer <token>"`
+  const command = `claude mcp add --transport http weekilo ${mcpUrl}`
 
   return (
     <Dialog onOpenChange={(open) => !open && reset()}>
@@ -55,59 +59,83 @@ export function ConnectAgentDialog({ mcpUrl }: { mcpUrl: string }) {
           value={client}
         >
           {CLIENTS.map((option) => (
-            <SegmentedControlItem key={option.value} value={option.value}>
+            <SegmentedControlItem
+              className="flex-auto whitespace-nowrap"
+              key={option.value}
+              value={option.value}
+            >
               {option.label}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
 
-        {client === "claude-ai" ? (
+        {client === "claude-ai" && (
           <>
-            <ol className="grid list-decimal gap-2 pl-6 text-base marker:text-muted-foreground">
+            <ol className={stepsClass}>
               <li>{t("settings.connect.claudeAi.step1")}</li>
               <li>
                 {t("settings.connect.claudeAi.step2")}{" "}
                 <code className={codeClass}>{mcpUrl}</code>.
               </li>
-              <li>
-                {t("settings.connect.claudeAi.step3Before")}{" "}
-                <code className={codeClass}>
-                  Authorization: Bearer &lt;token&gt;
-                </code>{" "}
-                {t("settings.connect.claudeAi.step3After")}
-              </li>
+              <li>{t("settings.connect.claudeAi.step3")}</li>
             </ol>
             <p className="text-xs text-muted-foreground">
               {t("settings.connect.claudeAi.team")}
             </p>
           </>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">
+        )}
+
+        {client === "claude-code" && (
+          <ol className={stepsClass}>
+            <li>
               {t("settings.connect.claudeCode.intro")}
-            </p>
-            <div className="flex items-start gap-2">
-              <pre
-                className={cn(
-                  codeClass,
-                  "min-w-0 flex-1 rounded-md bg-muted px-3 py-3 whitespace-pre-wrap",
-                )}
-              >
-                {command}
-              </pre>
-              <CopyButton
-                copied={isJustCopied}
-                label={t("settings.connect.copyCommand")}
-                onCopy={() => copy(command)}
-              />
-            </div>
-            <CopyStatus
-              copiedText={t("settings.connect.commandCopied")}
-              failedText={t("settings.connect.commandCopyFailed")}
-              isFading={isFading}
-              status={copyStatus}
-            />
-          </>
+              <div className="mt-2 flex items-start gap-2">
+                <pre
+                  className={cn(
+                    codeClass,
+                    "min-w-0 flex-1 rounded-md bg-muted px-3 py-3 whitespace-pre-wrap",
+                  )}
+                >
+                  {command}
+                </pre>
+                <CopyButton
+                  copied={isJustCopied}
+                  label={t("settings.connect.copyCommand")}
+                  onCopy={() => copy(command)}
+                />
+              </div>
+            </li>
+            <li>{t("settings.connect.claudeCode.signIn")}</li>
+          </ol>
+        )}
+
+        {client === "chatgpt" && (
+          <ol className={stepsClass}>
+            <li>{t("settings.connect.chatGpt.step1")}</li>
+            <li>
+              {t("settings.connect.chatGpt.step2Before")}{" "}
+              <code className={codeClass}>{mcpUrl}</code>{" "}
+              {t("settings.connect.chatGpt.step2After")}
+            </li>
+            <li>{t("settings.connect.chatGpt.step3")}</li>
+          </ol>
+        )}
+
+        <p className="text-xs text-muted-foreground">
+          {t("settings.connect.token")}{" "}
+          <code className="font-mono wrap-anywhere">
+            Authorization: Bearer &lt;token&gt;
+          </code>
+          .
+        </p>
+
+        {client === "claude-code" && (
+          <CopyStatus
+            copiedText={t("settings.connect.commandCopied")}
+            failedText={t("settings.connect.commandCopyFailed")}
+            isFading={isFading}
+            status={copyStatus}
+          />
         )}
 
         <DialogFooter>
