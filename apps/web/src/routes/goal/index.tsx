@@ -128,7 +128,10 @@ export function GoalScreen({ startsNew = false }: { startsNew?: boolean }) {
 
   useDocumentScroll()
   // The two forms swap within one document, which would keep the scroll of the one left
-  useLayoutEffect(() => window.scrollTo(0, 0), [])
+  useLayoutEffect(() => {
+    // In a block: newer Chrome returns a promise, which React would call as the cleanup
+    window.scrollTo(0, 0)
+  }, [])
 
   if (goalQuery.isSuccess) {
     return (

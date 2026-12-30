@@ -1122,3 +1122,27 @@ test("the dialog keeps naming the ended goal while the save finishes", async ({
   release()
   await expect(page).toHaveURL("/settings")
 })
+
+test("leaving the form works where scrolling returns a promise", async ({
+  page,
+}) => {
+  // Newer Chrome than Playwright's: an effect returning it would hand React a promise as its cleanup
+  await page.addInitScript(() => {
+    const scrollTo = window.scrollTo.bind(window) as (
+      ...args: unknown[]
+    ) => void
+
+    Object.assign(window, {
+      scrollTo: (...args: unknown[]) => {
+        scrollTo(...args)
+
+        return Promise.resolve()
+      },
+    })
+  })
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await openNewGoalPage(page)
+  await page.getByRole("button", { name: "Cancel" }).click()
+
+  await expect(goalRow(page)).toBeVisible()
+})
