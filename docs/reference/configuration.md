@@ -28,7 +28,7 @@ Each environment binds one Workers KV namespace as `OAUTH_KV`, where the OAuth l
 | Preview     | Created by the first deploy, since its binding has no `id` (Wrangler's automatic provisioning) |
 | Production  | As preview                                                                                     |
 
-Whether `CLOUDFLARE_API_TOKEN` needs a KV permission to create the namespace and to deploy a Worker bound to it is not confirmed yet; check it on the first preview deploy ([Set up preview](../operations/set-up-preview.md)).
+Creating the namespace needs **Workers KV Storage: Edit** on `CLOUDFLARE_API_TOKEN`; without it the deploy stops ([Set up preview](../operations/set-up-preview.md#when-it-fails)).
 
 ## Worker Secrets And Variables
 
@@ -58,15 +58,15 @@ All the secrets but `CRON_HEARTBEAT_URL` are required in preview and production:
 
 Each secret belongs to a GitHub environment rather than to the repository, so only a job on a ref that environment allows can read it: `production` allows the tags `v*`, `preview` and `backup` allow `main`. Creating them is step 4 of [Set up preview](../operations/set-up-preview.md).
 
-| Name                    | Kind                              | Used by                     | Holds                                                                                      | Set by                                                        |
-| ----------------------- | --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID` | secret, in all three environments | deploy and backup workflows | The Cloudflare account id                                                                  | [Set up preview](../operations/set-up-preview.md)             |
-| `CLOUDFLARE_API_TOKEN`  | secret, in all three environments | deploy and backup workflows | A token with **Workers Scripts: Edit** and **D1: Edit** on the account                     | as above                                                      |
-| `B2_KEY_ID`             | secret, in `backup`               | `backup-d1.yaml`            | The Backblaze application key id, limited to the backup bucket                             | [Set up the off-site backup](../operations/set-up-backups.md) |
-| `B2_APPLICATION_KEY`    | secret, in `backup`               | `backup-d1.yaml`            | That application key's secret                                                              | as above                                                      |
-| `B2_BUCKET`             | variable                          | `backup-d1.yaml`            | The backup bucket's name                                                                   | as above                                                      |
-| `B2_ENDPOINT`           | variable                          | `backup-d1.yaml`            | The bucket's S3 endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com` | as above                                                      |
-| `B2_REGION`             | variable                          | `backup-d1.yaml`            | The region part of the endpoint, such as `us-west-004`                                     | as above                                                      |
+| Name                    | Kind                              | Used by                     | Holds                                                                                                | Set by                                                        |
+| ----------------------- | --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | secret, in all three environments | deploy and backup workflows | The Cloudflare account id                                                                            | [Set up preview](../operations/set-up-preview.md)             |
+| `CLOUDFLARE_API_TOKEN`  | secret, in all three environments | deploy and backup workflows | A token with **Workers Scripts: Edit**, **D1: Edit** and **Workers KV Storage: Edit** on the account | as above                                                      |
+| `B2_KEY_ID`             | secret, in `backup`               | `backup-d1.yaml`            | The Backblaze application key id, limited to the backup bucket                                       | [Set up the off-site backup](../operations/set-up-backups.md) |
+| `B2_APPLICATION_KEY`    | secret, in `backup`               | `backup-d1.yaml`            | That application key's secret                                                                        | as above                                                      |
+| `B2_BUCKET`             | variable                          | `backup-d1.yaml`            | The backup bucket's name                                                                             | as above                                                      |
+| `B2_ENDPOINT`           | variable                          | `backup-d1.yaml`            | The bucket's S3 endpoint with `https://`, such as `https://s3.us-west-004.backblazeb2.com`           | as above                                                      |
+| `B2_REGION`             | variable                          | `backup-d1.yaml`            | The region part of the endpoint, such as `us-west-004`                                               | as above                                                      |
 
 The backup's `age` private key is not a GitHub or Cloudflare secret: it lives only in the owner's password manager, and only its public key is committed, in `infra/backups/age-recipient.txt`. Losing the private key makes every dump unreadable. To rotate it, commit the new public key; dumps made before the change still need the old private key until the bucket's 30-day retention drops them.
 
