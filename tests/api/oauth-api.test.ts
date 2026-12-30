@@ -29,6 +29,11 @@ const CLIENT_DOCUMENTS = {
       token_endpoint_auth_method: "none",
     },
     redirectUri: "https://claude.ai/api/mcp/auth_callback",
+    shown: {
+      isLoopback: false,
+      redirectHost: "claude.ai",
+      verifiedDomain: "claude.ai",
+    },
   },
   "Claude Code": {
     document: {
@@ -43,6 +48,11 @@ const CLIENT_DOCUMENTS = {
     },
     // It listens on a port it picks for each sign-in.
     redirectUri: "http://localhost:3118/callback",
+    shown: {
+      isLoopback: true,
+      redirectHost: "localhost",
+      verifiedDomain: "claude.ai",
+    },
   },
   ChatGPT: {
     document: {
@@ -62,6 +72,11 @@ const CLIENT_DOCUMENTS = {
       token_endpoint_auth_signing_alg: "RS256",
     },
     redirectUri: "https://chatgpt.com/connector_platform_oauth_redirect",
+    shown: {
+      isLoopback: false,
+      redirectHost: "chatgpt.com",
+      verifiedDomain: "chatgpt.com",
+    },
   },
 }
 
@@ -160,7 +175,7 @@ describe("discovery", () => {
 describe("connecting an app", () => {
   it.each(Object.entries(CLIENT_DOCUMENTS))(
     "connects %s from its metadata document and lists the measurements",
-    async (_, { document, redirectUri }) => {
+    async (_, { document, redirectUri, shown }) => {
       const { ana, connect, listDates, openConsent, authorizationRequest } =
         setup()
 
@@ -173,9 +188,7 @@ describe("connecting an app", () => {
 
       expect(details).toMatchObject({
         clientName: document.client_name,
-        isLoopback: redirectUri.startsWith("http://localhost"),
-        redirectHost: new URL(redirectUri).hostname,
-        verifiedDomain: new URL(document.client_id).hostname,
+        ...shown,
       })
 
       const tokens = await connect("ana", ana, document.client_id, {
@@ -222,6 +235,17 @@ describe("connecting an app", () => {
     expect((await openConsent(ana, query)).details.isLoopback).toBe(true)
   })
 
+  it.each([
+    ["no name", {}, null],
+    ["an endless name", { client_name: "a".repeat(200) }, "a".repeat(80)],
+  ])("shows a client with %s safely", async (_, metadata, clientName) => {
+    const { ana, authorizationRequest, openConsent, register } = setup()
+    const clientId = await register({ client_name: undefined, ...metadata })
+    const { query } = authorizationRequest(clientId)
+
+    expect((await openConsent(ana, query)).details.clientName).toBe(clientName)
+  })
+
   it("gives each account its own data through the same client", async () => {
     const { ana, bia, connect, listDates, register } = setup()
     const clientId = await register()
@@ -248,8 +272,10 @@ describe("consent", () => {
     return { ...setUp, clientId, consent, decision, query }
   }
 
-  const errorCode = async (response: Response) =>
-    ((await response.json()) as { code: string }).code
+  const errorCode = async (
+    response: Response,
+    route: "GET /api/oauth/consent" | "POST /api/oauth/consent",
+  ) => (await readBody(response, route, 400)).code
 
   it("needs a session", async () => {
     const { consent, decide, decision, getConsent, query } = await opened()
@@ -291,14 +317,21 @@ describe("consent", () => {
       decision,
     )
 
-    expect(await errorCode(otherBrowser)).toBe("OAUTH_CONSENT_EXPIRED")
-    expect(await errorCode(otherAccount)).toBe("OAUTH_CONSENT_EXPIRED")
+    expect(await errorCode(otherBrowser, "POST /api/oauth/consent")).toBe(
+      "OAUTH_CONSENT_EXPIRED",
+    )
+    expect(await errorCode(otherAccount, "POST /api/oauth/consent")).toBe(
+      "OAUTH_CONSENT_EXPIRED",
+    )
     expect(await grantKeys(env.OAUTH_KV)).toEqual([])
 
     expect((await decide(consent.cookie, decision)).status).toBe(200)
-    expect(await errorCode(await decide(consent.cookie, decision))).toBe(
-      "OAUTH_CONSENT_EXPIRED",
-    )
+    expect(
+      await errorCode(
+        await decide(consent.cookie, decision),
+        "POST /api/oauth/consent",
+      ),
+    ).toBe("OAUTH_CONSENT_EXPIRED")
     expect(await grantKeys(env.OAUTH_KV)).toHaveLength(1)
   })
 
@@ -327,7 +360,9 @@ describe("consent", () => {
     const response = await getConsent(ana, query)
 
     expect(response.status).toBe(400)
-    expect(await errorCode(response)).toBe("OAUTH_REQUEST_INVALID")
+    expect(await errorCode(response, "GET /api/oauth/consent")).toBe(
+      "OAUTH_REQUEST_INVALID",
+    )
   })
 
   it("sends a request without PKCE back to the validated redirect", async () => {
@@ -338,9 +373,12 @@ describe("consent", () => {
       response_type: "code",
       state: "client-state",
     })
-    const { redirectTo } = (await (
-      await getConsent(ana, query.toString())
-    ).json()) as { redirectTo: string }
+    const body = await readBody(
+      await getConsent(ana, query.toString()),
+      "GET /api/oauth/consent",
+      200,
+    )
+    const redirectTo = "redirectTo" in body ? body.redirectTo : null
 
     expect(redirectTo).toContain(`${CLIENT_REDIRECT}?error=invalid_request`)
     expect(redirectTo).toContain("state=client-state")
@@ -375,7 +413,6 @@ describe("credentials", () => {
     expect((await mcp(revoked.access_token)).status).toBe(200)
     expect((await mcp(personal)).status).toBe(200)
 
-    // Revoking the refresh token ends the connection; the app's own id is the one registered for it.
     await send(`/api/tokens/${item.id}`, {
       headers: { cookie: ana, origin: OAUTH_ORIGIN },
       method: "DELETE",
@@ -384,6 +421,7 @@ describe("credentials", () => {
     const revokedClient = await register()
     const revocable = await connect("ana", ana, revokedClient)
 
+    // Revoking the refresh token ends the whole connection, access token included.
     await token({ client_id: revokedClient, token: revocable.refresh_token })
 
     const refusals = await Promise.all(
