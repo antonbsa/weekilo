@@ -18,7 +18,7 @@ People who weigh themselves on a bioimpedance scale most days and want a private
 
 ## Value Proposition
 
-Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it exports to and imports from JSON and CSV, and an AI agent can read it, connected by signing in or with a personal API token.
+Logging a day takes one screen and one required value, and Home shows this week's averages against the last full week without any calculation. The data stays portable: it exports to and imports from JSON and CSV, and an AI agent can read it, connected by signing in or with a personal API token. One connected by signing in can also change the goal.
 
 ## Core Flows
 
@@ -105,6 +105,7 @@ The signed-in app has four screens (Home, History, Trends, Settings) behind a bo
 
 - A chat app such as Claude.ai, Claude Code or ChatGPT is given only the MCP address: it opens Weekilo, where the user signs in if needed and sees who is asking and where the access goes, then allows or refuses it. Allowing connects the app; refusing sends the user back to it with no access.
 - Settings > AI agents has the address, "How to connect" with the sign-in steps for Claude.ai, Claude Code and ChatGPT, and the connected apps, each with its name and the date it was connected. The user revokes one after a confirmation; the others and the tokens keep working.
+- A connected app can set, adjust or end the goal the user planned with it, and the change shows on Home and in the goal form like one made in the app. The agent asks whether to adjust the goal or start a new one when that isn't clear.
 - For a script, or a client that can't sign in, the user creates a named personal API token on the same screen, shown once and copied to the clipboard.
 - An agent or script that presents the token reads the user's measurements, goals and daily water totals, read-only, through the collector endpoints or the MCP server.
 - The user revokes a token after a confirmation.
@@ -185,7 +186,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 
 ### Agent Access
 
-- A connected app can read and change the account's data, which the consent says; no tool changes anything yet. Its connection ends after 30 days without use, when the user revokes it in Settings, within about a minute, and when the account is deleted. An app connected twice is two connections, and connections don't count toward the limit of tokens. It works only on the MCP server ([ADR 0085](decisions/0085-connect-mcp-clients-by-signing-in.md)).
+- A connected app can read and change the account's data, which the consent says; for now it changes only the goal, under the same rules as the app, and can't set or move a goal's start date or touch past goals ([ADR 0086](decisions/0086-let-connected-apps-change-the-goal.md)). Whether it asks before changing is up to the app: Weekilo adds no approval. Every change answers with the goal as it was before. Its connection ends after 30 days without use, when the user revokes it in Settings, within about a minute, and when the account is deleted. An app connected twice is two connections, and connections don't count toward the limit of tokens. It works only on the MCP server ([ADR 0085](decisions/0085-connect-mcp-clients-by-signing-in.md)).
 - A user holds at most three tokens, each with a name unique among theirs. A token is shown once, and revoking it stops it at once.
 - A token reads measurements, goals and daily water totals and nothing else: the session cookie doesn't authorize the collector endpoint or the MCP server, a token authorizes no other route, and it never writes data ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
 - The public page `/import-format.md` describes the CSV format as instructions for an agent.
@@ -199,7 +200,7 @@ Formulas, field limits, units, week boundaries and the CSV format are defined in
 ## Non-Goals
 
 - Password or email sign-in, sharing data between accounts, and roles or an admin account; a person without a GitHub or Google account can't sign in yet ([#226](https://github.com/antonbsa/weekilo/issues/226)).
-- Google Sheets integration or syncing out to external services. Reading a user's data with a personal token or a connected app is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
+- Google Sheets integration or syncing out to external services. Reading a user's data with a personal token or a connected app, and changing the goal with the latter, is allowed ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)); CSV covers backup.
 - Charts outside Trends ([ADR 0030](decisions/0030-allow-charts-in-trends.md)), except on wide screens, on Home ([ADR 0074](decisions/0074-give-wide-screens-their-own-layout.md)) and beside the goal form ([ADR 0081](decisions/0081-put-the-goal-chart-beside-its-form-on-wide-screens.md)), and on the goal pages at every width ([ADR 0087](decisions/0087-show-the-active-and-past-goals-on-their-own-pages.md)).
 - Recommendations, health diagnosis or interpretation of body composition, including suggesting a goal target, deadline or rate ([ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - Training or diet tracking, except alcohol intake as an explanation for a noisy reading ([ADR 0053](decisions/0053-body-state-measurement-fields.md)) and water intake ([ADR 0064](decisions/0064-water-intake-with-pace-reminders.md)), or any other intake or habit such as coffee, steps or protein.

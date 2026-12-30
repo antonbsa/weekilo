@@ -46,7 +46,7 @@ In use. Try it at [weekilo.antonbsa.dev](https://weekilo.antonbsa.dev).
 - Sign-in is OAuth only, with sessions in D1 and every query bound to one account, because sign-up is open and the data is personal.
 - Merges deploy to a preview environment and only a published release reaches production, with a daily encrypted off-site backup.
 - The installed app works offline: a persisted cache opens it without a network and queued changes sync later, with conflicts left for the user to resolve.
-- An AI agent can read an account's measurements, goals and daily water totals through an MCP server it connects to by signing in (the Worker is the OAuth authorization server) or with a personal token, and through collector routes; both are read-only today.
+- An AI agent can read an account's measurements, goals and daily water totals through an MCP server it connects to by signing in (the Worker is the OAuth authorization server) or with a personal token, and through collector routes. An app connected by signing in can also set, adjust and end the goal; everything else is read-only.
 
 The [case study](docs/case-study.md) covers the problem, the constraints, the design and its trade-offs on one page.
 
