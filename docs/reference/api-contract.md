@@ -4,7 +4,7 @@ The HTTP surface: who may call each route, how errors look and the behavior a sc
 
 ## Base Rules
 
-All data routes require a session (see [Auth](#auth)), except `/api/collector/*`, which requires a personal API token, `/mcp`, which takes a personal API token or a connected app's token (see [Collector](#collector) and [MCP](#mcp)), the public OAuth endpoints (see [OAuth](#oauth)) and the public pages `/api/health` and `/import-format.md` (see [Import Format](#import-format)). The API is served under `/api/*` on the same origin as the web app, so it sends no CORS headers; unknown `/api/*` routes return a JSON `NotFoundError` with status 404. The only routes outside `/api/*` are `/import-format.md`, `/mcp`, `/oauth/*` and `/.well-known/*`.
+All data routes require a session (see [Auth](#auth)), except `/api/collector/*`, which requires a personal API token, `/mcp`, which takes a personal API token or a connected app's token (see [Collector](#collector) and [MCP](#mcp)), the public OAuth endpoints (see [OAuth](#oauth)) and the public pages `/api/health` and `/import-format.md` (see [Import Format](#import-format)). The API is served under `/api/*` on the same origin as the web app, so it sends no CORS headers (the [OAuth](#oauth) endpoints and `/mcp` do); unknown `/api/*` routes return a JSON `NotFoundError` with status 404. The only routes outside `/api/*` are `/import-format.md`, `/mcp`, `/oauth/*` and `/.well-known/*`.
 
 All data is scoped to the signed-in user: each route reads and writes only that user's rows, and another user's id answers the same 404 as an unknown one. Dates are `YYYY-MM-DD`, and "today" and a week are in the user's time zone.
 
@@ -508,6 +508,7 @@ How a client given only the `/mcp` address connects ([ADR 0085](../decisions/008
 - **Discovery.** `/.well-known/oauth-protected-resource/mcp` names the resource (`<origin>/mcp`) and its authorization server; `/.well-known/oauth-authorization-server` lists the endpoints.
 - **Clients.** A `client_id` that is the HTTPS address of a metadata document (CIMD), or one from `POST /oauth/register` (dynamic registration). PKCE with `S256` is required.
 - **Token.** `POST /oauth/token` exchanges a code or a refresh token, and revokes a token. An access token lasts an hour; a connection ends after 30 days without a refresh.
+- **CORS.** The library lets any origin read `/mcp`, the token and registration endpoints and the metadata, for clients that run in a browser. None of them reads the session cookie.
 - **Limits.** Registration and token bodies over 16 KB answer 413. Neither endpoint is rate limited.
 
 ### GET /api/oauth/consent

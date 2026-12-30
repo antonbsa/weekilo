@@ -54,6 +54,7 @@ Last audit: 8bd8db3c (2026-12-27)
   - `apps/api/src/features/goals/save-goal.ts`: `validateGoalInput` in the domain checks the raw body, so each broken rule answers with its own code.
   - `apps/api/src/features/csv/routes.ts`: reads a multipart upload, and reports errors per row and column.
   - `apps/api/src/features/account-file/parse-account-file.ts`: reports where in the file the first problem is, which `parseInput` hides.
+  - `apps/api/src/features/oauth/consent.ts`: the OAuth library validates the authorization request, which arrives as the consent page's query.
 
 ## Routes handle HTTP and services hold behavior
 
@@ -117,7 +118,8 @@ Last audit: 8bd8db3c (2026-12-27)
 - **Source**: [ADR 0056](../decisions/0056-english-base-language-with-pt-br-and-es-translations.md)
 - **Check**: none, partly `eslint.config.mjs` and `apps/web/src/lib/error-text.ts`
 - **Revisit when**: an outside client needs a standard error format.
-- **Exceptions**: none
+- **Exceptions**:
+  - `apps/api/src/features/oauth/routes.ts` and `apps/api/src/features/mcp/routes.ts`: protocol clients read these errors, so they are OAuth's own.
 
 ## The user's day comes from the user's time zone
 
