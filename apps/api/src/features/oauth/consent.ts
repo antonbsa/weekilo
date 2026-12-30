@@ -4,10 +4,10 @@ import {
 } from "@cloudflare/workers-oauth-provider"
 
 import type { ConsentDecisionResponse, ConsentResponse } from "@contracts/oauth"
+import { AUTHORIZE_PATH } from "@domain/consent"
 import { createValidationError } from "../../http/request-validation"
 import type { AppBindings } from "../../types"
 import {
-  AUTHORIZE_PATH,
   createAuthorizationServer,
   getOAuthAddresses,
 } from "./authorization-server"

@@ -3,6 +3,7 @@ import {
   OAuthError,
 } from "@cloudflare/workers-oauth-provider"
 
+import { AUTHORIZE_PATH } from "@domain/consent"
 import { createRequestRepositories } from "../../http/request-repositories"
 import type { AppBindings } from "../../types"
 
@@ -10,7 +11,6 @@ const DAY_SECONDS = 24 * 60 * 60
 /** A connection ends this long after its last token refresh (ADR 0084). */
 const CONNECTION_IDLE_SECONDS = 30 * DAY_SECONDS
 
-export const AUTHORIZE_PATH = "/authorize"
 export const TOKEN_PATH = "/oauth/token"
 export const REGISTRATION_PATH = "/oauth/register"
 export const AUTHORIZATION_SERVER_METADATA_PATH =

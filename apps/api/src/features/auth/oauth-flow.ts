@@ -7,6 +7,7 @@ import {
   UserRepository,
 } from "../../db/repositories/users"
 import type { AppBindings, AppEnv } from "../../types"
+import { parseReturnPath } from "./return-path"
 import { parseSignInLanguage } from "./sign-in-language"
 import { getCookieSecurityOptions, startSession } from "./session"
 
@@ -29,15 +30,20 @@ export type OAuthProvider = {
   ) => Promise<ProviderProfile>
 }
 
+const escapeAttribute = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
+
 /** The callback page sets the cookie on a 200 and redirects client-side: WebKit drops a Set-Cookie on a redirect ending a cross-site chain. */
-function signedInPage(): string {
+function signedInPage(returnPath: string): string {
+  const target = escapeAttribute(returnPath)
+
   // Mirrors the look of the web app's auth check (colors from apps/web/src/styles/tokens.css, the system font stack since the bundled font is not loaded here) so the hand-off doesn't flash.
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="refresh" content="0;url=/">
+<meta http-equiv="refresh" content="0;url=${target}">
 <title>Weekilo</title>
 <script>try{var t=localStorage.getItem("weekilo-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -51,7 +57,7 @@ a{color:var(--accent);opacity:0;animation:show 0s 3s forwards}
 @keyframes show{to{opacity:1}}
 </style>
 </head>
-<body><p>Loading…</p><a href="/">Continue to Weekilo</a></body>
+<body><p>Loading…</p><a href="${target}">Continue to Weekilo</a></body>
 </html>`
 }
 
@@ -59,6 +65,7 @@ a{color:var(--accent);opacity:0;animation:show 0s 3s forwards}
 export function createOAuthRoutes(provider: OAuthProvider) {
   const flowCookieName = `weekilo_${provider.id}_oauth`
   const flowCookiePath = `/api/auth/${provider.id}`
+  const returnCookieName = `${flowCookieName}_return`
   const getRedirectUri = (requestUrl: string) =>
     `${new URL(requestUrl).origin}${flowCookiePath}/callback`
   const routes = new Hono<AppEnv>()
@@ -90,15 +97,49 @@ export function createOAuthRoutes(provider: OAuthProvider) {
       path: flowCookiePath,
     })
 
+    const returnPath = parseReturnPath(
+      c.req.query("return"),
+      new URL(c.req.url).origin,
+    )
+
+    // Cleared when there is none, so an abandoned attempt can't decide where this one lands.
+    if (returnPath) {
+      setCookie(c, returnCookieName, returnPath, {
+        ...getCookieSecurityOptions(c.req.url),
+        maxAge: FLOW_MAX_AGE_SECONDS,
+        path: flowCookiePath,
+      })
+    } else {
+      deleteCookie(c, returnCookieName, {
+        ...getCookieSecurityOptions(c.req.url),
+        path: flowCookiePath,
+      })
+    }
+
     return c.redirect(authorizationUrl.toString(), 302)
   })
 
   routes.get("/callback", async (c) => {
     const flowCookie = getCookie(c, flowCookieName)
     const [state, codeVerifier, language] = flowCookie?.split(".") ?? []
-    const fail = (error: SignInError) => c.redirect(`/?error=${error}`, 302)
+    // Checked again here, since a sibling site can plant a cookie.
+    const returnPath =
+      parseReturnPath(
+        getCookie(c, returnCookieName),
+        new URL(c.req.url).origin,
+      ) ?? "/"
+    // A failed sign-in keeps the pending request, so it can be tried again.
+    const fail = (error: SignInError) =>
+      c.redirect(
+        `${returnPath}${returnPath.includes("?") ? "&" : "?"}error=${error}`,
+        302,
+      )
 
     deleteCookie(c, flowCookieName, {
+      ...getCookieSecurityOptions(c.req.url),
+      path: flowCookiePath,
+    })
+    deleteCookie(c, returnCookieName, {
       ...getCookieSecurityOptions(c.req.url),
       path: flowCookiePath,
     })
@@ -163,7 +204,7 @@ export function createOAuthRoutes(provider: OAuthProvider) {
 
     c.header("cache-control", "no-store")
 
-    return c.html(signedInPage())
+    return c.html(signedInPage(returnPath))
   })
 
   return routes
