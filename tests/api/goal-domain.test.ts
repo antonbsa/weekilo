@@ -344,12 +344,8 @@ describe("validateGoalInput", () => {
     ).toMatchObject({ ok: false, field: "startDate" })
   })
 
-  it("keeps the stored start of an earlier day, reading only what was never stored", () => {
-    const saved = goal({
-      startDate: "2026-12-01",
-      startWeightKg: 84,
-      startWaistCm: 90,
-    })
+  it("falls back to the stored start for a metric whose records were deleted", () => {
+    const saved = goal({ startWeightKg: 84, startWaistCm: 90 })
 
     expect(
       keptStartReference(
@@ -360,34 +356,6 @@ describe("validateGoalInput", () => {
           waistCm: 88,
         },
         saved,
-        TODAY,
-      ),
-    ).toEqual({
-      weightKg: 84,
-      bodyFatPercentage: 20,
-      musclePercentage: null,
-      waistCm: 90,
-    })
-  })
-
-  it("reads a goal started today again, falling back to what it stored", () => {
-    const saved = goal({
-      startDate: TODAY,
-      startWeightKg: 84,
-      startBodyFatPercentage: 22,
-      startWaistCm: 90,
-    })
-
-    expect(
-      keptStartReference(
-        {
-          weightKg: null,
-          bodyFatPercentage: 20,
-          musclePercentage: null,
-          waistCm: 88,
-        },
-        saved,
-        TODAY,
       ),
     ).toEqual({
       weightKg: 84,

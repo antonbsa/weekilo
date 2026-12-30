@@ -1,4 +1,10 @@
-import { useMemo, useState, type ReactNode, type SubmitEvent } from "react"
+import {
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from "react"
 import { Link, useLocation } from "react-router"
 import { useUnits } from "@/hooks/use-units"
 import { useLanguage } from "@/hooks/use-language"
@@ -22,7 +28,11 @@ import {
 } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 
-import { newGoalMinStart, type GoalField } from "@domain/goal"
+import {
+  isReplacedByNewGoal,
+  newGoalMinStart,
+  type GoalField,
+} from "@domain/goal"
 import { formatLoadErrorMessage, resolveErrorText } from "@/lib/error-text"
 import type {
   Goal,
@@ -117,6 +127,8 @@ export function GoalScreen({ startsNew = false }: { startsNew?: boolean }) {
   const goalQuery = useGoal()
 
   useDocumentScroll()
+  // The two forms swap within one document, which would keep the scroll of the one left
+  useLayoutEffect(() => window.scrollTo(0, 0), [])
 
   if (goalQuery.isSuccess) {
     return (
@@ -167,11 +179,9 @@ function GoalEditor({
   const location = useLocation()
   const today = getTodayIsoDate()
   // Fixed on open, so a goal arriving later can't turn this form's save into an overwrite of it
-  const [intent] = useState<GoalIntent>(() =>
-    startsNew || !loadedGoal ? "new" : "adjust",
-  )
+  const [opensAdjusting] = useState(!startsNew && loadedGoal !== null)
   const [initial] = useState<GoalFormState>(() =>
-    intent === "adjust" && loadedGoal
+    opensAdjusting && loadedGoal
       ? goalToForm(loadedGoal, units)
       : emptyGoalForm(today),
   )
@@ -205,9 +215,12 @@ function GoalEditor({
     goal: loadedGoal,
     minStart: loadedMinStart,
   }
+  // A goal ended elsewhere meanwhile leaves nothing to adjust
+  const intent: GoalIntent = opensAdjusting && goal ? "adjust" : "new"
   const adjustedGoal = intent === "adjust" ? goal : null
   const endedGoal = intent === "new" ? goal : null
-  const isReplacing = endedGoal !== null && endedGoal.startDate >= today
+  const isReplacing =
+    endedGoal !== null && isReplacedByNewGoal(endedGoal, today)
   const startBound =
     intent === "new" ? newGoalMinStart(minStart, goal, today) : minStart
   const [showErrors, setShowErrors] = useState(false)

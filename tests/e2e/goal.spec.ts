@@ -12,7 +12,7 @@ import {
   test,
 } from "./fixtures"
 import { expectHoverAnswer, expectNoHoverAnswer } from "./hover"
-import { letTimePass } from "./waits"
+import { animationsEnd, letTimePass } from "./waits"
 
 // Fixed with page.clock, so the deadline is a day of the next month
 const NOW = new Date(2026, 5, 12, 12)
@@ -47,6 +47,7 @@ async function mockGoalApi(
   const puts: GoalSaveInput[] = []
   const referenceQueries: Array<string | null> = []
   let deletes = 0
+  let heldReads: { matches: RegExp; released: Promise<void> } | null = null
 
   await page.clock.setFixedTime(NOW)
 
@@ -57,7 +58,7 @@ async function mockGoalApi(
   )
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
   // A regex, since the glob "**/api/goal" doesn't match a `?startDate=` query
-  await page.route(/\/api\/goal(\?.*)?$/, (route) => {
+  await page.route(/\/api\/goal(\?.*)?$/, async (route) => {
     const method = route.request().method()
 
     if (method === "PUT") {
@@ -117,6 +118,10 @@ async function mockGoalApi(
 
     referenceQueries.push(startDate)
 
+    if (heldReads?.matches.test(route.request().url())) {
+      await heldReads.released
+    }
+
     return json(route, {
       goal,
       minStart: options.minStart ?? null,
@@ -126,7 +131,26 @@ async function mockGoalApi(
     })
   })
 
-  return { deletes: () => deletes, puts, referenceQueries }
+  return {
+    deletes: () => deletes,
+    /** Holds the reads whose address matches until the returned function is called. */
+    holdReads: (matches: RegExp) => {
+      let release = () => {}
+
+      heldReads = {
+        matches,
+        released: new Promise((resolve) => (release = resolve)),
+      }
+
+      return () => release()
+    },
+    puts,
+    referenceQueries,
+    /** Changes the stored goal as another device would. */
+    setGoal: (next: Goal | null) => {
+      goal = next
+    },
+  }
 }
 
 const toast = (page: Page) =>
@@ -982,5 +1006,119 @@ test("moving to a new goal asks before discarding edits, and Cancel returns to S
   await expect(form(page).getByLabel("Target weight")).toHaveValue("")
 
   await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page).toHaveURL("/settings")
+})
+
+test("the new goal's form opens at its top from the end of the current one", async ({
+  page,
+}) => {
+  await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  await openGoalPage(page)
+
+  const link = page.getByRole("link", { name: "Start a new goal" })
+
+  await expect(link).toBeVisible()
+  await animationsEnd(page.locator("main"))
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await link.click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New goal" }),
+  ).toBeVisible()
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test("a goal ended on another device while its form is open is set again as a new one", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, { initial: ACTIVE_GOAL })
+
+  await page.goto("/settings")
+  await expect(goalRow(page)).toContainText("72.0 kg")
+  mock.setGoal(null)
+
+  const release = mock.holdReads(/goal$/)
+
+  await goalRow(page).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Edit goal" }),
+  ).toBeVisible()
+  release()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set goal" }),
+  ).toBeVisible()
+  await save(page).click()
+
+  await expect(page).toHaveURL("/settings")
+  expect(mock.puts).toHaveLength(1)
+  expect(mock.puts[0]).toMatchObject({ intent: "new", targetWeightKg: 72 })
+})
+
+test("a goal set on another device while the first one is typed isn't overwritten without asking", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page)
+
+  await page.goto("/settings")
+  await expect(goalRow(page)).toBeVisible()
+  mock.setGoal(ACTIVE_GOAL)
+
+  const release = mock.holdReads(/goal$/)
+
+  await goalRow(page).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Set goal" }),
+  ).toBeVisible()
+  await form(page).getByLabel("Target weight").pressSequentially("700")
+  release()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New goal" }),
+  ).toBeVisible()
+  await save(page).click()
+
+  await expect(confirmation(page)).toBeVisible()
+  expect(mock.puts).toEqual([])
+  await confirmation(page).getByRole("button", { name: "End and save" }).click()
+  await expect(page).toHaveURL("/settings")
+  expect(mock.puts[0].intent).toBe("new")
+})
+
+test("the dialog keeps naming the ended goal while the save finishes", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, { initial: ACTIVE_GOAL })
+
+  await openNewGoalPage(page)
+  await form(page).getByLabel("Target weight").pressSequentially("700")
+  await page
+    .getByRole("button", { name: "Goal start, 06/12/2026, open calendar" })
+    .click()
+  await page
+    .getByRole("dialog", { name: "Choose a date" })
+    .getByRole("button", { name: /June 5th, 2026/ })
+    .click()
+  await expect(
+    page.getByRole("button", { name: /^Goal start, 06\/05\/2026/ }),
+  ).toBeVisible()
+  await save(page).click()
+  await expect(confirmation(page)).toBeVisible()
+
+  // The save waits for this read, while the saved goal already arrived in the other one
+  const release = mock.holdReads(/startDate=/)
+  const refreshed = page.waitForResponse(
+    (response) =>
+      /\/api\/goal$/.test(response.url()) &&
+      response.request().method() === "GET",
+  )
+
+  await confirmation(page).getByRole("button", { name: "End and save" }).click()
+  await refreshed
+  await letTimePass(page, 300)
+  await expect(confirmation(page)).toHaveAccessibleDescription(
+    "Lose · 72.0 kg goes to the history and can't be reopened.",
+  )
+
+  release()
   await expect(page).toHaveURL("/settings")
 })

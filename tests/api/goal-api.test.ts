@@ -549,34 +549,21 @@ describe("adjusting the goal", () => {
     ])
   })
 
-  it("keeps the stored start of an unchanged start date, whatever the records say now", async () => {
-    const { adjustGoal, ana, request, sqlite } = await activeGoal()
+  it("reads the records of an unchanged start again when the targets change", async () => {
+    const { adjustGoal, ana, sqlite } = await activeGoal()
 
     sqlite
-      .prepare("UPDATE measurements SET weight_kg = 76, waist_cm = 80")
-      .run()
+      .prepare("UPDATE measurements SET weight_kg = 83 WHERE date = ?")
+      .run("2026-06-01")
 
-    const reference = await readBody(
-      await request(ana, "/api/goal?startDate=2026-06-01"),
-      "GET /api/goal",
-      200,
-    )
     const response = await adjustGoal(ana, {
       type: "lose",
-      targetWeightKg: 78,
+      targetWeightKg: 70,
       startDate: "2026-06-01",
     })
 
-    expect(reference.startReference).toMatchObject({
-      weightKg: 84,
-      waistCm: 90,
-    })
     expect((await readBody(response, "PUT /api/goal", 200)).goal).toMatchObject(
-      {
-        targetWeightKg: 78,
-        startWeightKg: 84,
-        startWaistCm: 90,
-      },
+      { targetWeightKg: 70, startWeightKg: 83 },
     )
   })
 

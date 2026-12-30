@@ -1,6 +1,7 @@
 import { addDays } from "@domain/date"
 import {
   hasSameTargets,
+  isReplacedByNewGoal,
   keptStartReference,
   newGoalMinStart,
   startReference,
@@ -81,12 +82,7 @@ async function adjustGoal(
     return active
   }
 
-  const reference = await loadStartReference(
-    repositories,
-    startDate,
-    active,
-    today,
-  )
+  const reference = await loadStartReference(repositories, startDate, active)
 
   return repositories.goals.overwrite(
     active.id,
@@ -109,20 +105,14 @@ async function startGoal(
     null,
   )
   const startDate = input.startDate ?? today
-  const reference = await loadStartReference(
-    repositories,
-    startDate,
-    null,
-    today,
-  )
+  const reference = await loadStartReference(repositories, startDate, null)
   const next = toNewGoal(input, reference, startDate)
 
   if (!active) {
     return repositories.goals.insert(next)
   }
 
-  // The bound leaves this only to a goal that started today
-  if (startDate <= active.startDate) {
+  if (isReplacedByNewGoal(active, today)) {
     return repositories.goals.overwrite(active.id, next)
   }
 
@@ -175,7 +165,6 @@ export async function loadStartReference(
   repositories: GoalRepositories,
   date: string,
   active: Goal | null,
-  today: string,
 ): Promise<GoalMetricValues> {
   // Every record, because the per-metric fallbacks reach back before the date and, for secondary metrics, past it
   const records = await repositories.measurements.list()
@@ -183,7 +172,7 @@ export async function loadStartReference(
   const reference = startReference(records, date)
 
   return active && date === active.startDate
-    ? keptStartReference(reference, active, today)
+    ? keptStartReference(reference, active)
     : reference
 }
 

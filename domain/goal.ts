@@ -126,27 +126,17 @@ export function startReference(
   return result
 }
 
-/** The start reference of a goal saved again at its own start: the stored values, so later changes to the records don't move it, and `reference` for what was never stored. A goal starting today is read again, since its day is still being recorded. */
+/** The start reference of a goal saved again at its own start: a value whose records were since deleted falls back to the one the goal stored, so the goal stays editable. */
 export function keptStartReference(
   reference: GoalMetricValues,
   goal: Goal,
-  today: string,
 ): GoalMetricValues {
-  const stored: GoalMetricValues = {
-    weightKg: goal.startWeightKg,
-    bodyFatPercentage: goal.startBodyFatPercentage,
-    musclePercentage: goal.startMusclePercentage,
-    waistCm: goal.startWaistCm,
-  }
-  const [preferred, fallback] =
-    goal.startDate < today ? [stored, reference] : [reference, stored]
-
   return {
-    weightKg: preferred.weightKg ?? fallback.weightKg,
+    weightKg: reference.weightKg ?? goal.startWeightKg,
     bodyFatPercentage:
-      preferred.bodyFatPercentage ?? fallback.bodyFatPercentage,
-    musclePercentage: preferred.musclePercentage ?? fallback.musclePercentage,
-    waistCm: preferred.waistCm ?? fallback.waistCm,
+      reference.bodyFatPercentage ?? goal.startBodyFatPercentage,
+    musclePercentage: reference.musclePercentage ?? goal.startMusclePercentage,
+    waistCm: reference.waistCm ?? goal.startWaistCm,
   }
 }
 
@@ -157,7 +147,15 @@ export type StartBound =
   | GoalStartBound
   | { date: string; reason: "active_goal" }
 
-/** `minStart` narrowed for a new goal, which also has to start after the active one, except that one started today is replaced by a goal starting today. */
+/** Whether a new goal takes the active one's place instead of ending it: one started today would end before it started. */
+export function isReplacedByNewGoal(
+  active: Pick<Goal, "startDate">,
+  today: string,
+): boolean {
+  return active.startDate >= today
+}
+
+/** `minStart` narrowed for a new goal, which also has to start after the active one, or today when it replaces it. */
 export function newGoalMinStart(
   minStart: GoalStartBound | null,
   active: Pick<Goal, "startDate"> | null,
@@ -167,7 +165,9 @@ export function newGoalMinStart(
     return minStart
   }
 
-  const date = active.startDate < today ? addDays(active.startDate, 1) : today
+  const date = isReplacedByNewGoal(active, today)
+    ? today
+    : addDays(active.startDate, 1)
 
   return minStart && minStart.date >= date
     ? minStart

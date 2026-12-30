@@ -31,7 +31,7 @@ goalRoutes.get("/", async (c) => {
 
   const goal = await repositories.goals.getActive()
   const [startReference, minStart] = await Promise.all([
-    loadStartReference(repositories, startDate, goal, today),
+    loadStartReference(repositories, startDate, goal),
     loadMinStart(repositories),
   ])
 
