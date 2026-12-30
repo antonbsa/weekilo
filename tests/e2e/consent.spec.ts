@@ -72,6 +72,9 @@ test("shows who is asking and where the access goes, then allows it", async ({
   await expect(
     page.getByText("It will be able to read and change your data in Weekilo."),
   ).toBeVisible()
+  await expect(
+    page.getByText("For now, the only thing it can change is your goal."),
+  ).toBeVisible()
   await expect(page.getByText("Signed in as ana@example.com.")).toBeVisible()
   await expect(page.getByText("an app on this computer")).toBeHidden()
 

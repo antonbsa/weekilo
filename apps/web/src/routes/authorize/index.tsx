@@ -69,7 +69,10 @@ function ConsentRequest({ details }: { details: ConsentDetails }) {
         </p>
       </Card>
 
-      <p className="text-base">{t("consent.access")}</p>
+      <div className="grid gap-1">
+        <p className="text-base">{t("consent.access")}</p>
+        <p className="text-sm text-muted-foreground">{t("consent.writes")}</p>
+      </div>
 
       {details.isLoopback ? (
         <p className="rounded-md bg-warning-muted px-4 py-3 text-base text-warning">
