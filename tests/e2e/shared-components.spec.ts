@@ -40,7 +40,7 @@ async function expectStacked(alert: Locator) {
   expect(Math.round(retry.x)).toBe(Math.round(message.x))
 }
 
-for (const path of ["/goal", "/entry"]) {
+for (const path of ["/goal/edit", "/entry"]) {
   test(`a failed load on ${path} stacks the message and Try again`, async ({
     page,
   }) => {
@@ -128,7 +128,7 @@ test("section titles keep 16px above and 8px below", async ({ page }) => {
   await mockSession(page)
   await page.route("**/api/goal", (route) => json(route, noGoal))
 
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
 
   for (const name of ["Objective", "Weight"]) {
     expect(
@@ -306,7 +306,7 @@ test("fields in a card row keep 8px to the divider in Entry and Goal", async ({
     expect(await rowPadding(rowOf(name)), name).toEqual(NEXT_ROW)
   }
 
-  await page.goto("/goal")
+  await page.goto("/goal/edit")
   await expect(page.locator("#goal-start-date")).toBeVisible()
   expect(
     await rowPadding(
@@ -324,7 +324,7 @@ test("fields in a card row keep 8px to the divider in Entry and Goal", async ({
   ).toEqual(NEXT_ROW)
 })
 
-for (const path of ["/entry", "/goal"]) {
+for (const path of ["/entry", "/goal/edit"]) {
   test(`${path} keeps its submit button in the fixed footer and leaves room for it`, async ({
     page,
   }) => {

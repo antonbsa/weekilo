@@ -10,6 +10,7 @@ import { createGoalStartDateError } from "../../http/request-validation"
 import { userToday } from "../../http/user-settings"
 import type { AppEnv } from "../../types"
 import { isDateOnly } from "@domain/date"
+import { deletePastGoal } from "./delete-past-goal"
 import { endGoal } from "./end-goal"
 import { listGoals } from "./list-goals"
 import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
@@ -17,7 +18,7 @@ import { loadMinStart, loadStartReference, saveGoal } from "./save-goal"
 /** The active goal: `GET`, `PUT` and `DELETE /api/goal`. */
 export const goalRoutes = new Hono<AppEnv>()
 
-/** The goal history: `GET /api/goals`. */
+/** The goal history: `GET /api/goals` and `DELETE /api/goals/:id`. */
 export const goalHistoryRoutes = new Hono<AppEnv>()
 
 goalRoutes.get("/", async (c) => {
@@ -62,4 +63,10 @@ goalHistoryRoutes.get("/", async (c) => {
   })
 
   return c.json(body satisfies GoalListResponse)
+})
+
+goalHistoryRoutes.delete("/:id", async (c) => {
+  await deletePastGoal(c.get("repositories").goals, c.req.param("id"))
+
+  return c.json({ ok: true } satisfies OkResponse)
 })

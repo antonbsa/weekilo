@@ -17,7 +17,6 @@
     "infra/**/*.ts",
     "../apps/api/src/**/*.ts",
     "../apps/web/src/lib/**/*.ts",
-    "../apps/web/src/routes/home/lib/overview.ts",
     "../apps/web/src/routes/home/lib/daily-reminder.ts",
     "../apps/web/src/routes/history/lib/history-view.ts",
     "../apps/web/src/lib/trend-metrics.ts",

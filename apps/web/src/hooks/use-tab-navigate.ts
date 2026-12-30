@@ -3,18 +3,20 @@ import { useLocation, useNavigate } from "react-router"
 
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 
-/** Location state a full-screen page (Entry, Goal) receives, so leaving it can return to where the user came from. */
+/** Location state a page opened over another (Entry, Goal) receives, so leaving it can return to where the user came from. */
 export type OriginState = {
   from: string
+  /** The origin's own state, given back to it, so a page opened over a page still knows its way back. */
+  fromState?: unknown
   /** The origin is the history entry right behind the page. */
   pushed: boolean
 }
 
-/** Reads the origin path from location state; anything but an in-app absolute path falls back to Home. */
-export function readOrigin(state: unknown): string {
+/** Reads the origin path from location state; anything but an in-app absolute path gives `fallback`, Home by default. */
+export function readOrigin(state: unknown, fallback = "/"): string {
   const from = (state as Partial<OriginState> | null)?.from
 
-  return typeof from === "string" && from.startsWith("/") ? from : "/"
+  return typeof from === "string" && from.startsWith("/") ? from : fallback
 }
 
 /**
@@ -23,10 +25,14 @@ export function readOrigin(state: unknown): string {
  */
 export function useTabNavigate() {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const isWide = useIsWideScreen()
   const replace = !isWide
-  const originState: OriginState = { from: pathname, pushed: isWide }
+  const originState: OriginState = {
+    from: pathname,
+    fromState: state,
+    pushed: isWide,
+  }
 
   return {
     navigate: (to: string) => navigate(to, { replace }),
@@ -37,11 +43,14 @@ export function useTabNavigate() {
   }
 }
 
-/** Leaves a full-screen page: back in history when its origin is right behind it, which restores that screen's scroll, else to `fallback`. */
+/** Leaves a page opened over another: back in history when its origin is right behind it, which restores that screen's scroll, else to the given path. */
 export function useLeavePage() {
   const navigate = useNavigate()
   const { state } = useLocation()
-  const isPushed = (state as Partial<OriginState> | null)?.pushed === true
+  const origin = state as Partial<OriginState> | null
+  const isPushed = origin?.pushed === true
+  const from = origin?.from
+  const fromState = origin?.fromState
   const isGoingBackRef = useRef(false)
 
   useEffect(() => {
@@ -55,9 +64,12 @@ export function useLeavePage() {
   }, [])
 
   return useCallback(
-    (fallback: string) => {
+    (to: string) => {
       if (!isPushed) {
-        navigate(fallback, { replace: true })
+        navigate(to, {
+          replace: true,
+          state: to === from ? fromState : undefined,
+        })
         return
       }
 
@@ -67,6 +79,6 @@ export function useLeavePage() {
         navigate(-1)
       }
     },
-    [isPushed, navigate],
+    [from, fromState, isPushed, navigate],
   )
 }

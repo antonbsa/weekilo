@@ -2,6 +2,7 @@
 status: Accepted
 area: web
 amends: ["0030", "0074", "0079"]
+amended-by: ["0087"]
 ---
 
 # 0081 — Put the Goal Chart Beside Its Form on Wide Screens

@@ -62,6 +62,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.                                          |                                 |
 | `OAUTH_REQUEST_INVALID`                | 400    | The consent page was opened with a request whose client or redirect address can't be trusted.            |                                 |
 | `OAUTH_CONSENT_EXPIRED`                | 400    | The consent expired, was already answered, or was opened by another browser or account.                  |                                 |
+| `PAST_GOAL_STILL_ACTIVE`               | 400    | The goal to delete is the active one, which has to be ended first.                                       |                                 |
 | `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                                                       | `max`                           |
 | `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.                                          |                                 |
 | `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                                                     |                                 |
@@ -70,6 +71,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `API_TOKEN_NOT_FOUND`                  | 404    | The token to revoke isn't the caller's or doesn't exist.                                                 |                                 |
 | `GOAL_NOT_FOUND`                       | 404    | The caller has no active goal to adjust or end.                                                          |                                 |
 | `MEASUREMENT_NOT_FOUND`                | 404    | The measurement isn't the caller's or doesn't exist.                                                     |                                 |
+| `PAST_GOAL_NOT_FOUND`                  | 404    | The past goal to delete isn't the caller's or doesn't exist.                                             |                                 |
 | `WATER_CONTAINER_NOT_FOUND`            | 404    | The container isn't the caller's or doesn't exist.                                                       |                                 |
 | `WATER_LOG_NOT_FOUND`                  | 404    | The water log isn't the caller's or doesn't exist.                                                       |                                 |
 | `CSV_FILE_REQUIRED`                    | 400    | The import request has no `file` field.                                                                  |                                 |
@@ -141,6 +143,7 @@ Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (a 
 | `PUT /api/goal`                                 | session | [`GoalSaveInput`](../../contracts/goals.ts)                | [`GoalSaveResponse`](../../contracts/goals.ts)                     |
 | `DELETE /api/goal`                              | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/goals`                                | session | query `from`, `to`                                         | [`GoalListResponse`](../../contracts/goals.ts)                     |
+| `DELETE /api/goals/:id`                         | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 | `GET /api/history/weeks`                        | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
 | `GET /api/trends`                               | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
 | `GET /api/export/csv`                           | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
@@ -291,6 +294,10 @@ Returns the goals whose validity overlaps the range, oldest start first. The MCP
 
 - A goal overlaps when `startDate <= to` and (`endDate` is `null` or `endDate >= from`), so both bounds are inclusive and the active goal always matches an open or later `to`. An omitted bound is open; with neither, every goal is returned.
 - A malformed or impossible date returns a 400 `ValidationError` with code `INVALID_DATE`, and `from` after `to` one with `INVALID_GOALS_RANGE`, unlike the collector, which returns an empty list.
+
+### DELETE /api/goals/:id
+
+Deletes one past goal for good, without touching any measurement. The active goal answers 400 `PAST_GOAL_STILL_ACTIVE`, since it has to be ended first, and an unknown id or another account's goal, past or active, answers 404 `PAST_GOAL_NOT_FOUND`. A new goal can then start in its period, unless a later goal ended after it. Personal tokens and the MCP server can't delete a goal.
 
 ## Push
 

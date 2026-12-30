@@ -13,7 +13,7 @@ import {
   signedInEnglishSession,
   test,
 } from "../fixtures"
-import { letTimePass } from "../waits"
+import { animationsEnd, letTimePass } from "../waits"
 import { openEntry } from "../open-entry"
 
 const NARROW = { height: 720, width: 1023 }
@@ -458,6 +458,7 @@ test("the water card fills the height of the overview, whatever the goal has", a
     await expect(
       overview.locator('[data-slot="overview-secondary"]'),
     ).toHaveCount(goal === GOAL ? 0 : 3)
+    await animationsEnd(page.locator("body"))
 
     const card = await water.boundingBox()
     const overviewBox = await overview.boundingBox()

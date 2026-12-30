@@ -15,7 +15,7 @@ import { usePushReminder } from "@/routes/settings/hooks/use-push-reminder"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
-import { BackLink } from "@/routes/settings/components/back-link"
+import { BackLink } from "@/components/back-link"
 import { ReminderTimeDialog } from "@/routes/settings/reminders/components/reminder-time-dialog"
 import {
   SettingsRow,

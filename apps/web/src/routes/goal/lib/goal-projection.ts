@@ -1,14 +1,13 @@
 import type { Goal, GoalStatusKind, GoalType } from "@contracts/goals"
 import type { TrendPoint } from "@contracts/trends"
+import type { PastGoal } from "@/routes/goal/lib/goal-result"
 import { addDays, daysBetween } from "@domain/date"
 import {
   effectiveDeadline,
   goalMetricStatus,
   maintainRange,
   sevenDayAverage,
-  validateGoalAgainstStart,
 } from "@domain/goal"
-import { isWithinMeasurementLimit } from "@domain/measurement"
 import { getWeekRange } from "@domain/week-range"
 import { getGoalLine, type GoalLineSegment } from "@/lib/goal-line"
 import {
@@ -19,8 +18,6 @@ import {
   type WeeklyAverage,
 } from "@/lib/trend-metrics"
 import { toDisplayValue, type Units } from "@/lib/units"
-import { goalField } from "@/routes/goal/lib/goal-fields"
-import type { GoalFormState } from "@/routes/goal/lib/goal-draft"
 
 /** Days of history shown before a goal that has just started. */
 const HISTORY_DAYS = 28
@@ -30,10 +27,10 @@ const OPEN_DAYS = 14
 export const DRAFT_GOAL_ID = "draft"
 export const BAND_TOP_ID = "band-top"
 export const BAND_BOTTOM_ID = "band-bottom"
-/** The mark the weekly line ends on, today's 7-day average. */
+/** The mark the weekly line ends on, the 7-day average of today or of a past goal's last day. */
 export const TODAY_KEY = "today"
 
-/** What the chart follows in the form. */
+/** The goal a chart draws: a stored one, or the one being edited. */
 export type GoalDraft = {
   /** The goal as saving now would define it, weight only; null while the target can't be drawn. */
   goal: Goal | null
@@ -42,78 +39,10 @@ export type GoalDraft = {
   type: GoalType
 }
 
-/** Reads the form while it is still being filled: a pace or tolerance that isn't usable yet counts as unset. */
-export function getGoalDraft({
-  saved,
-  startWeightKg: loadedStartKg,
-  state,
-  units,
-}: {
-  /** The active goal, whose stored values a field left as shown keeps. */
-  saved: Goal | null
-  /** The start reference at the form's start date, null while it loads. */
-  startWeightKg: number | null
-  state: GoalFormState
-  units: Units
-}): GoalDraft {
-  const { startDate, type } = state
-  const startWeightKg =
-    loadedStartKg ??
-    (saved?.startDate === startDate ? saved.startWeightKg : null)
-  const target = goalField("weightKg", units).stored(
-    state.weightDigits,
-    saved?.targetWeightKg,
-  )
-  const draft = { goal: null, startDate, startWeightKg, type }
+export function draftOfGoal(goal: Goal): GoalDraft {
+  const { startDate, startWeightKg, type } = goal
 
-  if (
-    target === null ||
-    startWeightKg === null ||
-    // Half-typed: "72" reads as 7.2 until the last digit.
-    !isWithinMeasurementLimit("weightKg", target)
-  ) {
-    return draft
-  }
-
-  const hasDeadline =
-    state.paceChoice === "deadline" && state.deadline > startDate
-  const goal: Goal = {
-    deadline: hasDeadline ? state.deadline : null,
-    endDate: null,
-    id: DRAFT_GOAL_ID,
-    startBodyFatPercentage: null,
-    startDate,
-    startMusclePercentage: null,
-    startWaistCm: null,
-    startWeightKg,
-    targetBodyFatPercentage: null,
-    targetMusclePercentage: null,
-    targetWaistCm: null,
-    targetWeightKg: target,
-    toleranceKg:
-      type === "maintain"
-        ? goalField("toleranceKg", units).stored(
-            state.toleranceDigits,
-            saved?.toleranceKg,
-          ) || null
-        : null,
-    type,
-    weeklyRateKg:
-      state.paceChoice === "rate"
-        ? goalField("weeklyRateKg", units).stored(
-            state.rateDigits,
-            saved?.weeklyRateKg,
-          ) || null
-        : null,
-  }
-  const start = {
-    bodyFatPercentage: null,
-    musclePercentage: null,
-    waistCm: null,
-    weightKg: startWeightKg,
-  }
-
-  return validateGoalAgainstStart(goal, start).ok ? { ...draft, goal } : draft
+  return { goal, startDate, startWeightKg, type }
 }
 
 /** The weight so far and the way to the target; values are in the account's units, except `Kg` ones. */
@@ -134,35 +63,67 @@ export type GoalProjection = {
   weeks: WeeklyAverage[]
 }
 
-export function getGoalProjection({
-  currentWeightKg,
-  draft,
-  records,
-  today,
-  units,
-}: {
+type ProjectionInput = {
   /** Today's start reference: the 7-day average, or the latest weight. */
   currentWeightKg: number | null
   draft: GoalDraft
   records: Array<TrendPoint & { pending?: true }>
   today: string
   units: Units
-}): GoalProjection {
-  const { goal, type } = draft
-  const isMaintain = type === "maintain"
-  const toShown = (kg: number) => toDisplayValue("weightKg", kg, units)
+}
+
+/** The goal in force: some history before its start, and the way ahead of today. */
+export function getGoalProjection(input: ProjectionInput): GoalProjection {
+  const { draft, today } = input
   const recent = addDays(today, -HISTORY_DAYS)
   const start = draft.startDate < recent ? draft.startDate : recent
-  const deadline = goal && effectiveDeadline(goal)
+  const deadline = draft.goal && effectiveDeadline(draft.goal)
   const openEnd = addDays(
     today,
     Math.max(OPEN_DAYS, Math.round(daysBetween(start, today) / 3)),
   )
   const end = deadline === null ? openEnd : deadline > today ? deadline : today
 
-  const stored = getStoredPoints(records, "weightKg", "%").filter(
-    ({ date }) => date >= start && date <= today,
+  return project(input, start, end)
+}
+
+/** A goal that ended, over its own days: its last one takes the place of today. */
+export function getPastProjection({
+  finalKg,
+  goal,
+  records,
+  units,
+}: {
+  /** The 7-day average on the goal's last day. */
+  finalKg: number | null
+  goal: PastGoal
+  records: ProjectionInput["records"]
+  units: Units
+}): GoalProjection {
+  return project(
+    {
+      currentWeightKg: finalKg,
+      draft: draftOfGoal(goal),
+      records,
+      today: goal.endDate,
+      units,
+    },
+    goal.startDate,
+    goal.endDate,
   )
+}
+
+function project(
+  { currentWeightKg, draft, records, today, units }: ProjectionInput,
+  start: string,
+  end: string,
+): GoalProjection {
+  const { goal, type } = draft
+  const isMaintain = type === "maintain"
+  const toShown = (kg: number) => toDisplayValue("weightKg", kg, units)
+  const deadline = goal && effectiveDeadline(goal)
+  const recorded = getStoredPoints(records, "weightKg", "%")
+  const stored = recorded.filter(({ date }) => date >= start && date <= today)
   const points = stored.map((point) => ({
     ...point,
     value: toShown(point.value),
@@ -174,7 +135,7 @@ export function getGoalProjection({
   // Without it the reference is an older weight, not today's.
   const hasAverage =
     sevenDayAverage(
-      stored
+      recorded
         .filter(({ pending }) => !pending)
         .map(({ date, value }) => ({ date, weightKg: value })),
       today,

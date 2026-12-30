@@ -61,6 +61,7 @@ describe("Spanish catalog", () => {
   // Words spelled the same in Spanish, or technical values kept as the CSV headers.
   const SAME_AS_ENGLISH = new Set([
     "settings.fields.field.alcohol",
+    "goal.past.final",
     "settings.csvFormat.requiredDate",
     "settings.csvFormat.requiredWeight",
     "settings.import.result",

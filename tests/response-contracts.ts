@@ -73,6 +73,7 @@ export const RESPONSE_CONTRACTS = {
   "PUT /api/goal": { 200: GoalSaveResponse },
   "DELETE /api/goal": { 200: OkResponse },
   "GET /api/goals": { 200: GoalListResponse },
+  "DELETE /api/goals/:id": { 200: OkResponse },
   "GET /api/history/weeks": { 200: HistoryWeeksPage },
   "GET /api/trends": { 200: TrendsResponse },
   "GET /api/export/csv": {},

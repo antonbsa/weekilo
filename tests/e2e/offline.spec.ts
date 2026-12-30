@@ -152,7 +152,7 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
     page.getByRole("button", { name: "Create token" }),
   ).toBeDisabled()
   await page.getByRole("link", { name: "Back" }).click()
-  await expect(page.getByRole("button", { name: /^Goal/ })).toBeDisabled()
+  await expect(page.getByRole("button", { name: /^Goal/ })).toBeEnabled()
   await expect(page.getByRole("link", { name: /^AI agents/ })).toContainText(
     "1 token",
   )

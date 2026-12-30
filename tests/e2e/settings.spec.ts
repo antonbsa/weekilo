@@ -79,9 +79,14 @@ test("a row that opens something fills under the mouse, unless disabled", async 
   await expectHoverAnswer(goal)
   await expectHoverAnswer(preferences)
 
+  await page.goto("/settings/data")
+
+  const exportRow = page.getByRole("button", { name: "Export CSV" })
+
+  await expect(exportRow).toBeEnabled()
   await context.setOffline(true)
-  await expect(goal).toBeDisabled()
-  await expectNoHoverAnswer(goal)
+  await expect(exportRow).toBeDisabled()
+  await expectNoHoverAnswer(exportRow)
 })
 
 test("an account in English sees Settings in English", async ({ page }) => {
@@ -1707,7 +1712,7 @@ test("coming back from the goal page restores the Settings position", async ({
 
   await button.click()
   await expect(page).toHaveURL("/goal")
-  await page.getByRole("button", { name: "Cancelar" }).click()
+  await page.getByRole("link", { name: "Voltar" }).click()
   await expect(page).toHaveURL("/settings")
   await expect.poll(() => settingsScrollTop(page)).toBe(position)
 })

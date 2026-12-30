@@ -2,6 +2,7 @@
 status: Accepted
 area: product
 amends: ["0054"]
+amended-by: ["0087"]
 ---
 
 # 0084 — Say Whether a Save Adjusts the Goal or Starts Another

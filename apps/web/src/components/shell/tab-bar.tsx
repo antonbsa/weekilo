@@ -1,9 +1,13 @@
 import { useLayoutEffect, useRef } from "react"
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple"
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus"
-import { NavLink, useLocation } from "react-router"
+import { Link, NavLink, useLocation } from "react-router"
 
-import { DESTINATIONS, useTodayEntry } from "@/components/shell/destinations"
+import {
+  DESTINATIONS,
+  isDestinationShown,
+  useTodayEntry,
+} from "@/components/shell/destinations"
 import { SyncStrip } from "@/components/shell/sync-strip"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/hooks/use-language"
@@ -12,33 +16,32 @@ import { useTabNavigate } from "@/hooks/use-tab-navigate"
 const TAB_ICON_SIZE = 24
 
 function Tab({
-  end,
   icon: Icon,
   label,
   onActiveClick,
   to,
 }: {
-  end?: boolean
   icon: (typeof DESTINATIONS)[number]["icon"]
   label: string
   onActiveClick: () => void
   to: string
 }) {
   const { replace } = useTabNavigate()
-  // Not isActive, which also covers subscreens such as /settings/fields, where the tab navigates.
-  const isCurrentScreen = useLocation().pathname === to
+  const { pathname } = useLocation()
+  // On a subscreen, such as /settings/fields, the tab is the current one but still navigates.
+  const isCurrentScreen = pathname === to
 
   return (
-    <NavLink
+    <Link
+      aria-current={isDestinationShown(to, pathname) ? "page" : undefined}
       className="flex min-h-control flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors duration-200 outline-none select-none touch-callout-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary"
-      end={end}
       onClick={isCurrentScreen ? onActiveClick : undefined}
       replace={replace}
       to={to}
     >
       <Icon aria-hidden="true" size={TAB_ICON_SIZE} />
       <span>{label}</span>
-    </NavLink>
+    </Link>
   )
 }
 
@@ -50,7 +53,6 @@ export function TabBar({ onActiveTabClick }: { onActiveTabClick: () => void }) {
   const renderTabs = (destinations: readonly (typeof DESTINATIONS)[number][]) =>
     destinations.map(({ icon, label, to }) => (
       <Tab
-        end={to === "/"}
         icon={icon}
         key={to}
         label={t(label)}

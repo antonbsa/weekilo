@@ -20,8 +20,8 @@ import {
   OVERVIEW_SLACK_KINDS,
   type OverviewLegend,
   type OverviewRow,
-} from "@/routes/home/lib/overview"
-import { TrackBar, TrackEnds } from "@/routes/home/components/overview-track"
+} from "@/lib/overview"
+import { TrackBar, TrackEnds } from "@/components/overview-track"
 import { StatusPill } from "@/components/goal-status-pill"
 import { IconButton } from "@/components/ui/icon-button"
 
@@ -128,8 +128,12 @@ export function OverviewLegendDialog({
 
   return (
     <Dialog>
+      {/* Positioned, so it stays above the card's tap area. */}
       <DialogTrigger asChild>
-        <IconButton aria-label={t("overview.legend.open")} className="-m-2">
+        <IconButton
+          aria-label={t("overview.legend.open")}
+          className="relative z-10 -m-2"
+        >
           <Info aria-hidden weight="bold" />
         </IconButton>
       </DialogTrigger>

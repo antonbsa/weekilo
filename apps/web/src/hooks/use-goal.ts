@@ -7,6 +7,7 @@ import {
 
 import type { GoalSaveInput } from "@contracts/goals"
 import {
+  deleteGoal,
   endGoal,
   getGoal,
   getGoalAtStart,
@@ -74,5 +75,21 @@ export function useEndGoal() {
     },
     onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
     onSuccess: () => toast.showSuccess(t("settings.goal.ended")),
+  })
+}
+
+/** Deletes a past goal; stays pending until the goal queries are refreshed. Says how it ended even after the user left the screen. */
+export function useDeleteGoal() {
+  const queryClient = useQueryClient()
+  const { language, t } = useLanguage()
+  const toast = useToast()
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await deleteGoal(id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.goal })
+    },
+    onError: (error) => toast.showError(formatApiErrorMessage(language, error)),
+    onSuccess: () => toast.showSuccess(t("goal.delete.done")),
   })
 }

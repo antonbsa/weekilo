@@ -6,12 +6,17 @@ import {
   type StartBound,
 } from "@domain/goal"
 import type { Goal, GoalMetricValues, GoalType } from "@contracts/goals"
+import { isWithinMeasurementLimit } from "@domain/measurement"
 import type { MessageKey } from "@domain/messages"
 import {
   goalField,
   secondaryTargets,
   type SecondaryTargetKey,
-} from "@/routes/goal/lib/goal-fields"
+} from "@/routes/goal/edit/lib/goal-fields"
+import {
+  DRAFT_GOAL_ID,
+  type GoalDraft,
+} from "@/routes/goal/lib/goal-projection"
 import { METRIC_UNITS, type Units } from "@/lib/units"
 
 export type GoalPaceChoice = "none" | "deadline" | "rate"
@@ -262,4 +267,78 @@ export function earliestStart(
   }
 
   return goal && goal.startDate < minStart.date ? goal.startDate : minStart.date
+}
+
+/** Reads the form while it is still being filled: a pace or tolerance that isn't usable yet counts as unset. */
+export function getGoalDraft({
+  saved,
+  startWeightKg: loadedStartKg,
+  state,
+  units,
+}: {
+  /** The active goal, whose stored values a field left as shown keeps. */
+  saved: Goal | null
+  /** The start reference at the form's start date, null while it loads. */
+  startWeightKg: number | null
+  state: GoalFormState
+  units: Units
+}): GoalDraft {
+  const { startDate, type } = state
+  const startWeightKg =
+    loadedStartKg ??
+    (saved?.startDate === startDate ? saved.startWeightKg : null)
+  const target = goalField("weightKg", units).stored(
+    state.weightDigits,
+    saved?.targetWeightKg,
+  )
+  const draft = { goal: null, startDate, startWeightKg, type }
+
+  if (
+    target === null ||
+    startWeightKg === null ||
+    // Half-typed: "72" reads as 7.2 until the last digit.
+    !isWithinMeasurementLimit("weightKg", target)
+  ) {
+    return draft
+  }
+
+  const hasDeadline =
+    state.paceChoice === "deadline" && state.deadline > startDate
+  const goal: Goal = {
+    deadline: hasDeadline ? state.deadline : null,
+    endDate: null,
+    id: DRAFT_GOAL_ID,
+    startBodyFatPercentage: null,
+    startDate,
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startWeightKg,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    targetWeightKg: target,
+    toleranceKg:
+      type === "maintain"
+        ? goalField("toleranceKg", units).stored(
+            state.toleranceDigits,
+            saved?.toleranceKg,
+          ) || null
+        : null,
+    type,
+    weeklyRateKg:
+      state.paceChoice === "rate"
+        ? goalField("weeklyRateKg", units).stored(
+            state.rateDigits,
+            saved?.weeklyRateKg,
+          ) || null
+        : null,
+  }
+  const start = {
+    bodyFatPercentage: null,
+    musclePercentage: null,
+    waistCm: null,
+    weightKg: startWeightKg,
+  }
+
+  return validateGoalAgainstStart(goal, start).ok ? { ...draft, goal } : draft
 }

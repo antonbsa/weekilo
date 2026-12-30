@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest"
 
 import {
   emptyGoalForm,
+  getGoalDraft,
   goalToForm,
   type GoalFormState,
-} from "../../apps/web/src/routes/goal/lib/goal-draft"
+} from "../../apps/web/src/routes/goal/edit/lib/goal-draft"
 import {
   BAND_BOTTOM_ID,
   BAND_TOP_ID,
   DRAFT_GOAL_ID,
-  getGoalDraft,
   getGoalProjection,
+  getPastProjection,
   TODAY_KEY,
 } from "../../apps/web/src/routes/goal/lib/goal-projection"
 import { METRIC_UNITS, type Units } from "../../apps/web/src/lib/units"
@@ -282,5 +283,88 @@ describe("getGoalProjection", () => {
       project({ weightDigits: "" }, { currentWeightKg: null, records: [] })
         .axis,
     ).toBeNull()
+  })
+})
+
+describe("getPastProjection", () => {
+  const past = {
+    deadline: "2026-05-20",
+    endDate: "2026-05-30",
+    id: "g1",
+    startBodyFatPercentage: null,
+    startDate: "2026-05-01",
+    startMusclePercentage: null,
+    startWaistCm: null,
+    startWeightKg: 80,
+    targetBodyFatPercentage: null,
+    targetMusclePercentage: null,
+    targetWaistCm: null,
+    targetWeightKg: 75,
+    toleranceKg: null,
+    type: "lose" as const,
+    weeklyRateKg: null,
+  }
+  const records = [
+    record("2026-04-30", 81),
+    record("2026-05-01", 80),
+    record("2026-05-29", 77),
+    record("2026-05-31", 60),
+  ]
+  const projection = getPastProjection({
+    finalKg: 77,
+    goal: past,
+    records,
+    units: METRIC_UNITS,
+  })
+
+  it("covers the goal's own days, whatever was recorded around them", () => {
+    expect(projection).toMatchObject({ end: "2026-05-30", start: "2026-05-01" })
+    expect(projection.points.map(({ date }) => date)).toEqual([
+      "2026-05-01",
+      "2026-05-29",
+    ])
+  })
+
+  it("draws the way to the target, which goes on past the deadline to the last day", () => {
+    expect(lineOf(projection, "g1")).toEqual([
+      { date: "2026-05-01", value: 80 },
+      { date: "2026-05-20", value: 75 },
+      { date: "2026-05-30", value: 75 },
+    ])
+  })
+
+  it("stops the way at the last day when the deadline was still ahead", () => {
+    const ended = getPastProjection({
+      finalKg: 77,
+      goal: { ...past, deadline: "2026-06-28" },
+      records,
+      units: METRIC_UNITS,
+    })
+
+    expect(ended.end).toBe("2026-05-30")
+    expect(lineOf(ended, "g1")?.at(-1)).toEqual({
+      date: "2026-05-30",
+      value: 77.5,
+    })
+  })
+
+  it("ends the weekly line on the final average", () => {
+    expect(projection.weeks.at(-1)).toMatchObject({
+      average: 77,
+      weekEndDate: "2026-05-30",
+      weekStartDate: TODAY_KEY,
+    })
+  })
+
+  it("keeps the final average of a goal shorter than its window", () => {
+    const short = getPastProjection({
+      finalKg: 81,
+      goal: { ...past, endDate: "2026-05-03", startDate: "2026-05-02" },
+      records: [record("2026-04-30", 81)],
+      units: METRIC_UNITS,
+    })
+
+    expect(short.points).toEqual([])
+    expect(short.weeks).toHaveLength(1)
   })
 })

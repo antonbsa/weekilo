@@ -1,5 +1,5 @@
 import { useLanguage } from "@/hooks/use-language"
-import { Flag } from "@phosphor-icons/react/dist/csr/Flag"
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight"
 import { Link } from "react-router"
 
 import { Card } from "@/components/ui/card"
@@ -7,7 +7,6 @@ import { linkClass } from "@/components/shell/auth-shell"
 import { cn } from "@/lib/utils"
 import { formatLoadErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
-import { MetricIcon } from "@/components/metric-icon"
 import { LoadError } from "@/components/load-error"
 import { Skeleton } from "@/components/skeleton"
 import { useGoal } from "@/hooks/use-goal"
@@ -16,230 +15,10 @@ import { useSevenDayRecords } from "@/hooks/use-measurements"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useLoadedFade } from "@/hooks/use-loaded-fade"
 import { useUnits } from "@/hooks/use-units"
-import {
-  buildOverview,
-  OVERVIEW_CATALOG_KEYS,
-  OVERVIEW_MISSING,
-  type OverviewRow,
-} from "@/routes/home/lib/overview"
+import { SecondaryTiles, WeightGoal } from "@/components/goal-progress"
+import { buildOverview, OVERVIEW_MISSING } from "@/lib/overview"
 import { OverviewLegendDialog } from "@/routes/home/components/overview-legend"
-import {
-  PaceGauge,
-  ProgressBar,
-  TrackBar,
-  TrackEnds,
-} from "@/routes/home/components/overview-track"
-import { StatusIcon, StatusPill } from "@/components/goal-status-pill"
-import { toneTextClass } from "@/components/tone-class"
 import { SectionTitle } from "@/components/section-title"
-
-/** Weight's bar, window and ends, or the Maintain band's caption. */
-function Track({ row }: { row: OverviewRow }) {
-  const { status, track } = row
-
-  if (!track) {
-    return null
-  }
-
-  return (
-    <div className="grid gap-2">
-      <TrackBar tone={status?.tone ?? "neutral"} track={track} />
-      {track.kind === "path" ? (
-        <TrackEnds from={track.from} to={track.to} />
-      ) : (
-        <p
-          aria-hidden
-          className="text-center text-xs text-muted-foreground tabular-nums"
-        >
-          {track.caption}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function WeightGoal({ row }: { row: OverviewRow }) {
-  const { t } = useLanguage()
-  // With a track, its end label carries the target, so the line states what's left
-  const heading =
-    row.track?.kind === "path" && row.remaining
-      ? (row.remainingIn ?? row.remaining)
-      : t("overview.goalTarget", { target: row.target ?? "" })
-
-  return (
-    <div className="grid gap-3">
-      <div className="flex min-h-tap items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {heading}
-        </span>
-        {row.status ? (
-          <StatusPill
-            kind={row.status.kind}
-            label={row.status.label}
-            tone={row.status.tone}
-          />
-        ) : row.track?.kind !== "path" && row.remaining ? (
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {row.remaining}
-          </span>
-        ) : null}
-      </div>
-      <Track row={row} />
-    </div>
-  )
-}
-
-/** The icon before the average: the row's status, a neutral flag while it only has a distance to go, or nothing. */
-function SecondaryMarker({ row }: { row: OverviewRow }) {
-  if (row.status) {
-    return (
-      <span
-        className={cn(
-          "flex h-6 shrink-0 items-center",
-          toneTextClass[row.status.tone],
-        )}
-        data-slot="overview-status"
-        data-tone={row.status.tone}
-        title={row.status.label}
-      >
-        <StatusIcon kind={row.status.kind} />
-        <span className="sr-only">{row.status.label}</span>
-      </span>
-    )
-  }
-
-  return row.remaining ? (
-    <span
-      className={cn("flex h-6 shrink-0 items-center", toneTextClass.neutral)}
-      data-slot="overview-distance"
-      title={row.remaining}
-    >
-      <Flag aria-hidden size={14} weight="bold" />
-      <span className="sr-only">{row.remaining}</span>
-    </span>
-  ) : null
-}
-
-/** A tile without a bar keeps its room, so bars and distances stay level across tiles. */
-function SecondaryOverdue({ row }: { row: OverviewRow }) {
-  const { remaining, status, track } = row
-
-  return (
-    <span className="grid content-start gap-1">
-      {track?.kind === "path" ? (
-        <ProgressBar
-          position={track.position}
-          tone={status?.tone ?? "neutral"}
-        />
-      ) : (
-        <span className="h-1" />
-      )}
-      <span className="text-xs font-medium tabular-nums">{remaining}</span>
-    </span>
-  )
-}
-
-/** The pace gauge, else the status in its tone, else nothing. Fixed height until the deadline passes, so tiles side by side stay aligned. */
-function SecondaryGauge({ row }: { row: OverviewRow }) {
-  const { pace, status } = row
-
-  if (status?.kind === "deadline_passed") {
-    return <SecondaryOverdue row={row} />
-  }
-
-  return (
-    <span className="flex h-4 items-center">
-      {pace ? (
-        <PaceGauge position={pace.position} tone={status?.tone ?? "neutral"} />
-      ) : status ? (
-        <span
-          aria-hidden
-          className={cn("grow text-xs font-medium", toneTextClass[status.tone])}
-        >
-          {status.label}
-        </span>
-      ) : null}
-    </span>
-  )
-}
-
-function SecondaryLabel({ row }: { row: OverviewRow }) {
-  return (
-    <span className="flex items-baseline gap-1 text-sm text-muted-foreground">
-      <MetricIcon metric={OVERVIEW_CATALOG_KEYS[row.metric]} />
-      {row.label}
-    </span>
-  )
-}
-
-/** The status icon and the average, with a small note after it. */
-function SecondaryAverage({
-  note,
-  row,
-}: {
-  note: string | null
-  row: OverviewRow
-}) {
-  return (
-    <span className="flex items-start gap-1">
-      <SecondaryMarker row={row} />
-      <span className="tabular-nums">
-        <span className="text-base font-medium">{row.average}</span>{" "}
-        <span className="text-xs text-muted-foreground">{note}</span>
-      </span>
-    </span>
-  )
-}
-
-/** Body fat, muscle and waist as tiles side by side, sharing their rows so a line that wraps in one keeps the gauges level; a lone goal is one wide row, its gauge filling what the text leaves, or its status at the far end. */
-function SecondaryTiles({ rows }: { rows: OverviewRow[] }) {
-  if (rows.length === 0) {
-    return null
-  }
-
-  if (rows.length === 1) {
-    const row = rows[0]!
-
-    return (
-      <div
-        className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 xs:gap-6"
-        data-slot="overview-secondary"
-      >
-        <div className="grid gap-1">
-          <SecondaryLabel row={row} />
-          <SecondaryAverage note={row.targetLabel} row={row} />
-        </div>
-        <span className="grid flex-1 text-right">
-          <SecondaryGauge row={row} />
-        </span>
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className={cn(
-        "grid gap-1 xs:gap-2",
-        rows.length === 2 ? "grid-cols-2" : "grid-cols-3",
-      )}
-    >
-      {rows.map((row) => (
-        <div
-          className="row-span-4 grid grid-rows-subgrid gap-2 rounded-lg bg-muted/40 px-1 py-2 xs:px-2"
-          data-slot="overview-secondary"
-          key={row.metric}
-        >
-          <SecondaryLabel row={row} />
-          <SecondaryAverage note={row.unit} row={row} />
-          <SecondaryGauge row={row} />
-          <span className="text-xs text-muted-foreground">
-            {row.targetLabelNoUnit}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
 
 /** `average` null while loading. */
 function WeightHero({
@@ -303,11 +82,27 @@ export function OverviewCard({ today }: { today: string }) {
       aria-busy={loading}
       aria-label={t("overview.title")}
       asChild
-      className={cn("py-4", loadedFade)}
+      className={cn("relative isolate py-4", loadedFade)}
     >
       <section>
         <div className="flex items-center justify-between">
-          <SectionTitle inCard>{t("overview.title")}</SectionTitle>
+          <SectionTitle inCard>
+            {overview && overview.weight.target !== null ? (
+              // Its `after:` layer covers the card, so a tap anywhere but the info button opens the goal.
+              // eslint-disable-next-line no-restricted-syntax -- the card's title is itself the button, at its own text size
+              <button
+                className="inline-flex items-center outline-none after:absolute after:inset-0 after:z-10 after:rounded-xl after:transition-colors hover:after:bg-foreground/3 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 active:after:bg-foreground/6"
+                onClick={() => openPage("/goal")}
+                type="button"
+              >
+                {t("overview.title")}
+                <span className="sr-only">, {t("overview.openGoal")}</span>
+                <CaretRight aria-hidden="true" size={14} weight="bold" />
+              </button>
+            ) : (
+              t("overview.title")
+            )}
+          </SectionTitle>
           {overview?.weight.slack && !overview.emptyAccount ? (
             <OverviewLegendDialog
               deadlinePassed={overview.deadlinePassed}
@@ -343,7 +138,7 @@ export function OverviewCard({ today }: { today: string }) {
               {t("overview.empty")}
             </p>
             <Button
-              className="w-full"
+              className="relative z-10 w-full"
               onClick={() => openPage(`/entry?date=${today}`)}
               type="button"
             >
@@ -356,7 +151,7 @@ export function OverviewCard({ today }: { today: string }) {
               className={cn(linkClass, "flex min-h-tap items-center text-sm")}
               replace={replace}
               state={originState}
-              to="/goal"
+              to="/goal/new"
             >
               {t("overview.setGoal")}
             </Link>

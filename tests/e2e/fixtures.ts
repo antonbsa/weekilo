@@ -23,7 +23,9 @@ import type {
   WeekSummary,
 } from "../../contracts/dashboard"
 import type { GoalResponse } from "../../contracts/goals"
+import type { TrendPoint } from "../../contracts/trends"
 import type {
+  ListedMeasurement,
   Measurement,
   MeasurementLookup,
 } from "../../contracts/measurements"
@@ -155,6 +157,49 @@ export const noGoal: GoalResponse = {
     waistCm: null,
     weightKg: null,
   },
+}
+
+/** A day of `GET /api/trends` with only a weight, unless `values` adds more. */
+export const trendPoint = (
+  date: string,
+  weightKg: number,
+  values: Partial<TrendPoint> = {},
+): TrendPoint => ({
+  alcohol: null,
+  bmi: null,
+  bodyFatPercentage: null,
+  date,
+  disposition: null,
+  energy: null,
+  jointPain: {},
+  musclePercentage: null,
+  offProtocol: null,
+  restingMetabolismKcal: null,
+  sick: null,
+  sleepHours: null,
+  waistCm: null,
+  weightKg,
+  ...values,
+})
+
+/** The same day as `GET /api/measurements` lists it. */
+export const listedMeasurement = (
+  date: string,
+  weightKg: number,
+  values: Partial<ListedMeasurement> = {},
+): ListedMeasurement => {
+  const { bmi, ...point } = trendPoint(date, weightKg)
+
+  return {
+    ...point,
+    createdAt: `${date}T10:00:00.000Z`,
+    derived: { bmi, bodyFatKg: null, muscleKg: null },
+    id: `m-${date}`,
+    notes: null,
+    updatedAt: `${date}T10:00:00.000Z`,
+    weightKg,
+    ...values,
+  }
 }
 
 /** The `GET /api/measurements/by-date/:date` body of a stored day; `item` may be a listed measurement. */

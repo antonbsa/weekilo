@@ -1,11 +1,10 @@
 import type { Language } from "@contracts/auth"
 import { bandAround } from "@domain/goal"
 import type { Translate } from "@domain/messages"
-import { formatDayMonth } from "@/lib/date-format"
 import { formatFixed, formatPreciseDisplayNumber } from "@/lib/number-format"
 import { maskedDigitsToNumber } from "@/lib/numeric-mask"
-import { goalField } from "@/routes/goal/lib/goal-fields"
-import type { GoalFormState } from "@/routes/goal/lib/goal-draft"
+import { goalField } from "@/routes/goal/edit/lib/goal-fields"
+import type { GoalFormState } from "@/routes/goal/edit/lib/goal-draft"
 import { numericField, type NumericField } from "@/lib/numeric-field"
 import {
   METRIC_UNITS,
@@ -65,18 +64,6 @@ export function currentValueHint(
   const value = field.format(stored, language)
 
   return value === "" ? "" : t("goal.current", { value })
-}
-
-/** The preview's left label: the start reference is today's ("Current") or the chosen day's ("On DD/MM"). */
-export function startReferenceLabel(
-  language: Language,
-  startDate: string,
-  today: string,
-  t: Translate,
-): string {
-  return startDate === today || startDate === ""
-    ? t("goal.preview.current")
-    : t("goal.preview.on", { date: formatDayMonth(language, startDate) })
 }
 
 export type GoalPreview = {

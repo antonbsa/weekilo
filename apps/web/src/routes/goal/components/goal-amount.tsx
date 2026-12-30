@@ -2,8 +2,8 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-/** A weight of the goal under its name, with an optional status beside it. */
-export function WeightAmount({
+/** A value of the goal under its name, with an optional status beside it. */
+export function GoalAmount({
   align = "start",
   label,
   status,
