@@ -3,6 +3,8 @@ import type { User } from "./db/repositories/users"
 
 export type AppBindings = {
   DB: D1Database
+  /** Clients, connections and tokens of the OAuth server; the library reads it by this name. */
+  OAUTH_KV: KVNamespace
   /** Optional: the address of a monitor that alerts when the cron jobs stop calling it. */
   CRON_HEARTBEAT_URL?: string
   /** Enables `POST /api/auth/dev-login`; set to "true" only in `.env.development`. */

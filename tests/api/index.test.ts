@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { app } from "../../apps/api/src/app"
 import { readBody } from "./contracts"
+import { createTestEnv } from "./test-env"
 
 const env = {
   DB: {
@@ -35,5 +36,22 @@ describe("api base", () => {
     const response = await app.request("/api/auth/session", {}, env)
 
     expect(response.headers.get("x-weekilo-api")).toBeNull()
+  })
+})
+
+describe("worker entry", () => {
+  it("keeps the scheduled handler that runs the reminders", async () => {
+    const { default: worker } = await import("../../apps/api/src/index")
+    const { env } = createTestEnv()
+    const waitUntil = vi.fn()
+
+    worker.scheduled(
+      { scheduledTime: Date.now() } as ScheduledController,
+      env,
+      { waitUntil } as unknown as ExecutionContext,
+    )
+
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await expect(waitUntil.mock.calls[0][0]).resolves.not.toThrow()
   })
 })

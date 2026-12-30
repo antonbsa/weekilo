@@ -38,6 +38,8 @@ export type ValidationErrorCode =
   | "INVALID_WATER_CONTAINER"
   | "INVALID_WATER_LOG"
   | "INVALID_WATER_WINDOW"
+  | "OAUTH_CONSENT_EXPIRED"
+  | "OAUTH_REQUEST_INVALID"
   | "VALIDATION_FAILED"
   | "WATER_CONTAINER_LIMIT_REACHED"
   | "WATER_CONTAINER_NAME_TAKEN"
@@ -61,6 +63,14 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     action: `Use a name of 1 to ${API_TOKEN_NAME_MAX_LENGTH} characters.`,
     message: "Invalid token name.",
     params: { max: API_TOKEN_NAME_MAX_LENGTH },
+  },
+  OAUTH_CONSENT_EXPIRED: {
+    action: "Start connecting again from the app.",
+    message: "This connection request expired or was already answered.",
+  },
+  OAUTH_REQUEST_INVALID: {
+    action: "Start connecting again from the app.",
+    message: "This connection request isn't valid.",
   },
   INVALID_DATE: {
     action: "Use a real calendar date in the format YYYY-MM-DD.",

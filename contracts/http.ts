@@ -25,6 +25,9 @@ export const ErrorCode = z.enum([
   "ROUTE_NOT_FOUND",
   "SESSION_INVALID",
   "API_TOKEN_INVALID",
+  // Connecting an app
+  "OAUTH_REQUEST_INVALID",
+  "OAUTH_CONSENT_EXPIRED",
   // Request validation
   "DUPLICATE_API_TOKEN_NAME",
   "INVALID_API_TOKEN_NAME",

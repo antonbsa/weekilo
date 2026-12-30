@@ -68,6 +68,8 @@ export default defineConfig(({ mode }) => {
         "/api": apiProxy(apiOrigin, webOrigin),
         "/import-format.md": apiOrigin,
         "/mcp": apiOrigin,
+        "/oauth": apiOrigin,
+        "/.well-known": apiOrigin,
       },
     },
   }

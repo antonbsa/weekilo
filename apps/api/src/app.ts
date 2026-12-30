@@ -17,6 +17,8 @@ import { goalHistoryRoutes, goalRoutes } from "./features/goals/routes"
 import { historyRoutes } from "./features/history/routes"
 import { importFormatRoutes } from "./features/import-format/routes"
 import { mcpRoutes } from "./features/mcp/routes"
+import { consentRoutes } from "./features/oauth/consent-routes"
+import { oauthRoutes } from "./features/oauth/routes"
 import { meRoutes } from "./features/me/routes"
 import { measurementRoutes } from "./features/measurements/routes"
 import { trendsRoutes } from "./features/trends/routes"
@@ -75,6 +77,8 @@ app.route("/", importFormatRoutes)
 
 app.route("/", mcpRoutes)
 
+app.route("/", oauthRoutes)
+
 app.route("/api/auth", authRoutes)
 
 app.route("/api/collector", collectorRoutes)
@@ -93,6 +97,7 @@ for (const [prefix, ...routes] of [
   ["/export", csvExportRoutes, jsonExportRoutes],
   ["/import", csvImportRoutes, jsonImportRoutes],
   ["/me", meRoutes],
+  ["/oauth", consentRoutes],
   ["/push", pushRoutes],
   ["/push-subscriptions", pushSubscriptionRoutes],
   ["/tokens", apiTokenRoutes],

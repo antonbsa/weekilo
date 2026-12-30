@@ -71,11 +71,26 @@ describe("wrangler assets config", () => {
       const section = wrangler
         .split(/^\[/m)
         .find((part) => part.startsWith(`env.${environment}.assets]`))
+      const paths = section?.match(/run_worker_first = (\[[^\]]*\])/)?.[1]
 
-      expect(section).toMatch(
-        /run_worker_first = \[[^\]]*"\/import-format\.md"/,
+      expect(JSON.parse(paths ?? "[]")).toEqual(
+        expect.arrayContaining([
+          "/import-format.md",
+          "/mcp",
+          "/oauth/*",
+          "/.well-known/*",
+        ]),
       )
-      expect(section).toMatch(/run_worker_first = \[[^\]]*"\/mcp"/)
+    },
+  )
+
+  // Named environments inherit no bindings, and a missing one only fails on the deployed Worker.
+  it.each(["", "env.production.", "env.preview.", "env.e2e."])(
+    "declares the OAuth KV namespace in %s",
+    (prefix) => {
+      expect(wrangler).toContain(
+        `[[${prefix}kv_namespaces]]\nbinding = "OAUTH_KV"`,
+      )
     },
   )
 })
