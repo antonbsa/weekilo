@@ -4,7 +4,7 @@ The HTTP surface: who may call each route, how errors look and the behavior a sc
 
 ## Base Rules
 
-All data routes require a session (see [Auth](#auth)), except `/api/collector/*` and `/mcp`, which require a personal API token instead (see [Collector](#collector) and [MCP](#mcp)), and the public pages `/api/health` and `/import-format.md` (see [Import Format](#import-format)). The API is served under `/api/*` on the same origin as the web app, so it sends no CORS headers; unknown `/api/*` routes return a JSON `NotFoundError` with status 404. The only routes outside `/api/*` are `/import-format.md` and `/mcp`.
+All data routes require a session (see [Auth](#auth)), except `/api/collector/*`, which requires a personal API token, `/mcp`, which takes a personal API token or a connected app's token (see [Collector](#collector) and [MCP](#mcp)), the public OAuth endpoints (see [OAuth](#oauth)) and the public pages `/api/health` and `/import-format.md` (see [Import Format](#import-format)). The API is served under `/api/*` on the same origin as the web app, so it sends no CORS headers (the [OAuth](#oauth) endpoints and `/mcp` do); unknown `/api/*` routes return a JSON `NotFoundError` with status 404. The only routes outside `/api/*` are `/import-format.md`, `/mcp`, `/oauth/*` and `/.well-known/*`.
 
 All data is scoped to the signed-in user: each route reads and writes only that user's rows, and another user's id answers the same 404 as an unknown one. Dates are `YYYY-MM-DD`, and "today" and a week are in the user's time zone.
 
@@ -44,7 +44,7 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `RESOURCE_NOT_FOUND`                   | 404    | Default of a `NotFoundError` raised without a more specific code.                                        |                                 |
 | `ROUTE_NOT_FOUND`                      | 404    | An unknown route, or the dev login route when it is disabled.                                            |                                 |
 | `SESSION_INVALID`                      | 401    | The session cookie is missing, unknown or expired.                                                       |                                 |
-| `API_TOKEN_INVALID`                    | 401    | The `Authorization: Bearer` API token is missing, unknown or revoked.                                    |                                 |
+| `API_TOKEN_INVALID`                    | 401    | The collector's `Authorization: Bearer` API token is missing, unknown or revoked.                        |                                 |
 | `DUPLICATE_API_TOKEN_NAME`             | 400    | The user already has a token with that name.                                                             |                                 |
 | `INVALID_API_TOKEN_NAME`               | 400    | The token name is empty, blank, not a string or too long.                                                | `max`                           |
 | `API_TOKEN_LIMIT_REACHED`              | 400    | The user already has the maximum number of tokens.                                                       | `max`                           |
@@ -60,6 +60,8 @@ Every code is in the `ErrorCode` enum of [`contracts/http.ts`](../../contracts/h
 | `INVALID_WATER_CONTAINER`              | 400    | A container body breaks a rule (name, capacity or no field to change).                                   |                                 |
 | `INVALID_WATER_LOG`                    | 400    | A water log id or body breaks a rule (id, amount or `loggedAt`).                                         |                                 |
 | `INVALID_WATER_WINDOW`                 | 400    | With Water on, the stop time is at or before the reminder time.                                          |                                 |
+| `OAUTH_REQUEST_INVALID`                | 400    | The consent page was opened with a request whose client or redirect address can't be trusted.            |                                 |
+| `OAUTH_CONSENT_EXPIRED`                | 400    | The consent expired, was already answered, or was opened by another browser or account.                  |                                 |
 | `WATER_CONTAINER_LIMIT_REACHED`        | 400    | The user already has 6 containers.                                                                       | `max`                           |
 | `WATER_CONTAINER_NAME_TAKEN`           | 400    | The user already has a container with that name, ignoring case.                                          |                                 |
 | `WATER_LAST_CONTAINER`                 | 400    | The last container can't be deleted.                                                                     |                                 |
@@ -107,56 +109,62 @@ An invalid request changes nothing.
 
 ## Endpoints
 
-Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (`Authorization: Bearer`). Success bodies are the named contracts; a route without one answers a redirect, HTML, CSV, Markdown or MCP's own protocol. Every error status is a `SerializedAppError` with a `code` from [Error Codes](#error-codes). `OkResponse` is `{ "ok": true }`.
+Auth is `none` (public), `session` (the `weekilo_session` cookie) or `token` (a personal API token in `Authorization: Bearer`) or `bearer` (a personal API token or a connected app's access token). Success bodies are the named contracts; a route without one answers a redirect, HTML, CSV, Markdown or MCP's own protocol. Every error status is a `SerializedAppError` with a `code` from [Error Codes](#error-codes). `OkResponse` is `{ "ok": true }`.
 
-| Route                                   | Auth    | Request                                                    | Response 200                                                       |
-| --------------------------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
-| `GET /api/health`                       | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /import-format.md`                 | none    |                                                            | Markdown ([Import Format](#import-format))                         |
-| `ALL /mcp`                              | token   | MCP JSON-RPC                                               | MCP ([MCP](#mcp))                                                  |
-| `GET /api/auth/github`                  | none    |                                                            | redirect                                                           |
-| `GET /api/auth/github/callback`         | none    |                                                            | HTML page or redirect                                              |
-| `GET /api/auth/google`                  | none    |                                                            | redirect                                                           |
-| `GET /api/auth/google/callback`         | none    |                                                            | HTML page or redirect                                              |
-| `GET /api/auth/session`                 | session |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `POST /api/auth/logout`                 | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `POST /api/auth/dev-login`              | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `GET /api/collector/measurements`       | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
-| `GET /api/collector/water`              | token   | query `from`, `to`                                         | [`CollectorWaterResponse`](../../contracts/water.ts)               |
-| `POST /api/client-errors`               | session | [`ClientErrorReport`](../../contracts/client-errors.ts)    | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/measurements`                 | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
-| `GET /api/measurements/by-date/:date`   | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
-| `PUT /api/measurements/by-date/:date`   | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
-| `DELETE /api/measurements/:id`          | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/dashboard/weekly`             | session |                                                            | [`WeeklyDashboard`](../../contracts/dashboard.ts)                  |
-| `GET /api/goal`                         | session | query `startDate`                                          | [`GoalResponse`](../../contracts/goals.ts)                         |
-| `PUT /api/goal`                         | session | [`GoalSaveInput`](../../contracts/goals.ts)                | [`GoalSaveResponse`](../../contracts/goals.ts)                     |
-| `DELETE /api/goal`                      | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/goals`                        | session | query `from`, `to`                                         | [`GoalListResponse`](../../contracts/goals.ts)                     |
-| `GET /api/history/weeks`                | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
-| `GET /api/trends`                       | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
-| `GET /api/export/csv`                   | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
-| `GET /api/export/json`                  | session |                                                            | [`AccountFile`](../../contracts/account-file.ts)                   |
-| `POST /api/import/csv/preview`          | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
-| `POST /api/import/csv`                  | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
-| `POST /api/import/json/preview`         | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportPreview`](../../contracts/account-file.ts)             |
-| `POST /api/import/json`                 | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportResult`](../../contracts/account-file.ts)              |
-| `PATCH /api/me`                         | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
-| `DELETE /api/me`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/push/vapid-public-key`        | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
-| `POST /api/push-subscriptions`          | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`PushSubscriptionResponse`](../../contracts/push.ts)              |
-| `DELETE /api/push-subscriptions`        | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/water/containers`             | session |                                                            | [`WaterContainerListResponse`](../../contracts/water.ts)           |
-| `POST /api/water/containers`            | session | [`WaterContainerInput`](../../contracts/water.ts)          | `201` [`WaterContainerResponse`](../../contracts/water.ts)         |
-| `PATCH /api/water/containers/:id`       | session | [`WaterContainerUpdate`](../../contracts/water.ts)         | [`WaterContainerResponse`](../../contracts/water.ts)               |
-| `DELETE /api/water/containers/:id`      | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `PUT /api/water/containers/:id/default` | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `PUT /api/water/logs/:id`               | session | [`WaterLogInput`](../../contracts/water.ts)                | [`WaterLogResponse`](../../contracts/water.ts)                     |
-| `DELETE /api/water/logs/:id`            | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
-| `GET /api/water/today`                  | session |                                                            | [`WaterTodayResponse`](../../contracts/water.ts)                   |
-| `GET /api/tokens`                       | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
-| `POST /api/tokens`                      | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
-| `DELETE /api/tokens/:id`                | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| Route                                           | Auth    | Request                                                    | Response 200                                                       |
+| ----------------------------------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `GET /api/health`                               | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /import-format.md`                         | none    |                                                            | Markdown ([Import Format](#import-format))                         |
+| `ALL /mcp`                                      | bearer  | MCP JSON-RPC                                               | MCP ([MCP](#mcp))                                                  |
+| `ALL /.well-known/oauth-protected-resource/mcp` | none    |                                                            | resource metadata ([OAuth](#oauth))                                |
+| `ALL /.well-known/oauth-authorization-server`   | none    |                                                            | authorization server metadata                                      |
+| `ALL /oauth/register`                           | none    | client metadata                                            | registered client                                                  |
+| `ALL /oauth/token`                              | none    | OAuth form                                                 | tokens                                                             |
+| `GET /api/oauth/consent`                        | session | the authorization request, as the query                    | [`ConsentResponse`](../../contracts/oauth.ts)                      |
+| `POST /api/oauth/consent`                       | session | [`ConsentDecisionRequest`](../../contracts/oauth.ts)       | [`ConsentDecisionResponse`](../../contracts/oauth.ts)              |
+| `GET /api/auth/github`                          | none    |                                                            | redirect                                                           |
+| `GET /api/auth/github/callback`                 | none    |                                                            | HTML page or redirect                                              |
+| `GET /api/auth/google`                          | none    |                                                            | redirect                                                           |
+| `GET /api/auth/google/callback`                 | none    |                                                            | HTML page or redirect                                              |
+| `GET /api/auth/session`                         | session |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `POST /api/auth/logout`                         | none    |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `POST /api/auth/dev-login`                      | none    |                                                            | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `GET /api/collector/measurements`               | token   | query `from`, `to`                                         | [`CollectorMeasurementsResponse`](../../contracts/measurements.ts) |
+| `GET /api/collector/water`                      | token   | query `from`, `to`                                         | [`CollectorWaterResponse`](../../contracts/water.ts)               |
+| `POST /api/client-errors`                       | session | [`ClientErrorReport`](../../contracts/client-errors.ts)    | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/measurements`                         | session | [`MeasurementListQuery`](../../contracts/measurements.ts)  | [`MeasurementListResponse`](../../contracts/measurements.ts)       |
+| `GET /api/measurements/by-date/:date`           | session |                                                            | [`MeasurementLookup`](../../contracts/measurements.ts)             |
+| `PUT /api/measurements/by-date/:date`           | session | [`MeasurementInput`](../../contracts/measurements.ts)      | [`MeasurementSaveResponse`](../../contracts/measurements.ts)       |
+| `DELETE /api/measurements/:id`                  | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/dashboard/weekly`                     | session |                                                            | [`WeeklyDashboard`](../../contracts/dashboard.ts)                  |
+| `GET /api/goal`                                 | session | query `startDate`                                          | [`GoalResponse`](../../contracts/goals.ts)                         |
+| `PUT /api/goal`                                 | session | [`GoalSaveInput`](../../contracts/goals.ts)                | [`GoalSaveResponse`](../../contracts/goals.ts)                     |
+| `DELETE /api/goal`                              | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/goals`                                | session | query `from`, `to`                                         | [`GoalListResponse`](../../contracts/goals.ts)                     |
+| `GET /api/history/weeks`                        | session | query `before`                                             | [`HistoryWeeksPage`](../../contracts/history.ts)                   |
+| `GET /api/trends`                               | session |                                                            | [`TrendsResponse`](../../contracts/trends.ts)                      |
+| `GET /api/export/csv`                           | session |                                                            | CSV ([CSV Export](#csv-export))                                    |
+| `GET /api/export/json`                          | session |                                                            | [`AccountFile`](../../contracts/account-file.ts)                   |
+| `POST /api/import/csv/preview`                  | session | multipart `file`                                           | [`CsvImportPreview`](../../contracts/measurements.ts)              |
+| `POST /api/import/csv`                          | session | multipart `file`, `skipInvalid`                            | [`CsvImportResult`](../../contracts/measurements.ts)               |
+| `POST /api/import/json/preview`                 | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportPreview`](../../contracts/account-file.ts)             |
+| `POST /api/import/json`                         | session | [`AccountFile`](../../contracts/account-file.ts)           | [`JsonImportResult`](../../contracts/account-file.ts)              |
+| `PATCH /api/me`                                 | session | [`UpdateProfileRequest`](../../contracts/auth.ts)          | [`SessionResponse`](../../contracts/auth.ts)                       |
+| `DELETE /api/me`                                | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/push/vapid-public-key`                | session |                                                            | [`VapidPublicKeyResponse`](../../contracts/push.ts)                |
+| `POST /api/push-subscriptions`                  | session | [`PushSubscriptionRequest`](../../contracts/push.ts)       | [`PushSubscriptionResponse`](../../contracts/push.ts)              |
+| `DELETE /api/push-subscriptions`                | session | [`DeletePushSubscriptionRequest`](../../contracts/push.ts) | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/water/containers`                     | session |                                                            | [`WaterContainerListResponse`](../../contracts/water.ts)           |
+| `POST /api/water/containers`                    | session | [`WaterContainerInput`](../../contracts/water.ts)          | `201` [`WaterContainerResponse`](../../contracts/water.ts)         |
+| `PATCH /api/water/containers/:id`               | session | [`WaterContainerUpdate`](../../contracts/water.ts)         | [`WaterContainerResponse`](../../contracts/water.ts)               |
+| `DELETE /api/water/containers/:id`              | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `PUT /api/water/containers/:id/default`         | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `PUT /api/water/logs/:id`                       | session | [`WaterLogInput`](../../contracts/water.ts)                | [`WaterLogResponse`](../../contracts/water.ts)                     |
+| `DELETE /api/water/logs/:id`                    | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
+| `GET /api/water/today`                          | session |                                                            | [`WaterTodayResponse`](../../contracts/water.ts)                   |
+| `GET /api/tokens`                               | session |                                                            | [`ApiTokenListResponse`](../../contracts/api-tokens.ts)            |
+| `POST /api/tokens`                              | session | [`CreateApiTokenRequest`](../../contracts/api-tokens.ts)   | `201` [`CreateApiTokenResponse`](../../contracts/api-tokens.ts)    |
+| `DELETE /api/tokens/:id`                        | session |                                                            | [`OkResponse`](../../contracts/http.ts)                            |
 
 ## Client Errors
 
@@ -172,20 +180,20 @@ The response is `200` with `content-type: text/markdown; charset=utf-8` and no e
 
 ## Auth
 
-Every route outside `/api/auth/*`, `/api/health` and `/import-format.md` needs the `weekilo_session` cookie and answers a missing, unknown or expired session with the 401 above. A session lasts 30 days, is renewed (and its cookie re-sent) on a request in its last 7 days, and ends at most 180 days after sign-in.
+Every route outside `/api/auth/*`, `/api/health`, `/import-format.md`, the collector, `/mcp` and the [OAuth](#oauth) endpoints needs the `weekilo_session` cookie and answers a missing, unknown or expired session with the 401 above. A session lasts 30 days, is renewed (and its cookie re-sent) on a request in its last 7 days, and ends at most 180 days after sign-in.
 
 A write (`POST`, `PUT`, `PATCH`, `DELETE`) to a session route, and `POST /api/auth/logout`, answers 403 with a plain `Forbidden` body when it is form-encoded or `text/plain` (or has no `Content-Type`) and the browser marks it neither `Sec-Fetch-Site: same-origin` nor `Origin:` the app's own origin (Hono's `csrf` middleware). A JSON write needs a CORS preflight, which the API never grants, so it isn't checked. The session check runs first, so a write without a session still answers 401.
 
 ### GET /api/auth/github
 
-Starts the GitHub sign-in. Takes an optional `language` query parameter (`en`, `pt-BR` or `es`): the device language the web resolved, which a new account is created with. An absent or unknown value means `en`, and an existing account keeps its stored language. Sets a 10-minute `weekilo_github_oauth` cookie on `Path=/api/auth/github` holding the `state`, PKCE `code_verifier` and that language, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
+Starts the GitHub sign-in. Takes an optional `language` query parameter (`en`, `pt-BR` or `es`): the device language the web resolved, which a new account is created with. An absent or unknown value means `en`, and an existing account keeps its stored language. An optional `return` parameter names where to go after signing in: only the consent page, `/authorize` with its query, on the app's own origin is accepted, and anything else is ignored. It is kept in a `weekilo_github_oauth_return` cookie like the flow cookie, and checked again at the callback. Sets a 10-minute `weekilo_github_oauth` cookie on `Path=/api/auth/github` holding the `state`, PKCE `code_verifier` and that language, then answers 302 to `https://github.com/login/oauth/authorize` with `client_id`, `redirect_uri` (`<origin>/api/auth/github/callback`), `scope=read:user user:email`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/github/callback
 
 GitHub's redirect target. Clears the flow cookie in every case.
 
-- **Success:** creates the GitHub identity on the first sign-in, joined to an existing user by verified email ([Account linking](#account-linking)) or with a new user, or refreshes the display name (`name`, else `login`) and the email (the primary one when verified; an unverified one keeps the user's current email) on later ones. Sets the session cookie and answers 200 with an HTML page that redirects to `/`.
-- **Failure:** sets no session and answers 302 to the login screen with an error code:
+- **Success:** creates the GitHub identity on the first sign-in, joined to an existing user by verified email ([Account linking](#account-linking)) or with a new user, or refreshes the display name (`name`, else `login`) and the email (the primary one when verified; an unverified one keeps the user's current email) on later ones. Sets the session cookie and answers 200 with an HTML page that redirects to the return path, or `/`.
+- **Failure:** sets no session and answers 302 to the login screen with an error code, on the return path when there is one:
 
 | Redirect           | When                                                          |
 | ------------------ | ------------------------------------------------------------- |
@@ -195,7 +203,7 @@ GitHub's redirect target. Clears the flow cookie in every case.
 
 ### GET /api/auth/google
 
-Starts the Google sign-in like `GET /api/auth/github`, with the same `language` parameter: a 10-minute `weekilo_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
+Starts the Google sign-in like `GET /api/auth/github`, with the same `language` and `return` parameters: a 10-minute `weekilo_google_oauth` cookie on `Path=/api/auth/google`, then a 302 to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri` (`<origin>/api/auth/google/callback`), `response_type=code`, `scope=openid email profile`, `state` and an `S256` `code_challenge`.
 
 ### GET /api/auth/google/callback
 
@@ -247,6 +255,8 @@ Updates the signed-in user's height, time zone, reminder time, enabled measureme
 ### DELETE /api/me
 
 Deletes the signed-in account and every row it owns, and clears the session cookie. Its other sessions and its API tokens answer 401 from the next request, and nothing can be restored ([ADR 0071](../decisions/0071-delete-accounts-for-real.md)).
+
+The account's connected apps are revoked after its rows are deleted. A failure there is logged and does not fail the request: a connection of a deleted account is refused anyway ([ADR 0085](../decisions/0085-connect-mcp-clients-by-signing-in.md)).
 
 ## Goals
 
@@ -491,6 +501,24 @@ Returns the token owner's water total per date ([ADR 0064](../decisions/0064-wat
 - Items are ordered by date ascending, with no pagination. A date with no log is absent; a date whose removals cancel out its drinks is present with `totalMl` 0.
 - Totals are returned whether Water is on or off. Single logs and containers are not exposed.
 
+## OAuth
+
+How a client given only the `/mcp` address connects ([ADR 0085](../decisions/0085-connect-mcp-clients-by-signing-in.md)), following the MCP authorization specification. `@cloudflare/workers-oauth-provider` answers the discovery, registration and token endpoints, so their bodies and errors are OAuth's, not the app's. The issuer is the origin the request arrived on, always `https` except on loopback.
+
+- **Discovery.** `/.well-known/oauth-protected-resource/mcp` names the resource (`<origin>/mcp`) and its authorization server; `/.well-known/oauth-authorization-server` lists the endpoints.
+- **Clients.** A `client_id` that is the HTTPS address of a metadata document (CIMD), or one from `POST /oauth/register` (dynamic registration). PKCE with `S256` is required.
+- **Token.** `POST /oauth/token` exchanges a code or a refresh token, and revokes a token. An access token lasts an hour; a connection ends after 30 days without a refresh.
+- **CORS.** The library lets any origin read `/mcp`, the token and registration endpoints and the metadata, for clients that run in a browser. None of them reads the session cookie.
+- **Limits.** Registration and token bodies over 16 KB answer 413. Neither endpoint is rate limited.
+
+### GET /api/oauth/consent
+
+The consent page sends the client's authorization request as the query. A valid one is stored for 10 minutes, bound to this browser by a cookie, and answered with what to show: `handle`, `clientName` (the client's own claim, `null` when it gave none), `verifiedDomain` (only for a metadata document), `redirectHost` and `isLoopback`. A request the client has to fix, with a trusted client and redirect address, answers `{ "redirectTo": … }` with the OAuth error instead. Otherwise 400 `OAUTH_REQUEST_INVALID`.
+
+### POST /api/oauth/consent
+
+`handle`, the `accountId` the page showed and `decision` (`allow` or `deny`). Answers `redirectTo`: the client's redirect address with a `code`, or with `error=access_denied`, and the request's `state` in both. A consent is answered once, by the browser and account that opened it; anything else is 400 `OAUTH_CONSENT_EXPIRED`.
+
 ## MCP
 
 ### /mcp
@@ -499,7 +527,7 @@ Model Context Protocol server over Streamable HTTP for AI chat clients, read-onl
 
 #### Authentication
 
-The same personal API token as the [collector](#collector), checked for every method before MCP handling, with the same 401 `UnauthorizedError` body and no `WWW-Authenticate` header. Every MCP message counts as one authorized call and updates the token's `lastUsedAt`.
+`Authorization: Bearer` with a personal API token, the one of the [collector](#collector), or a connected app's access token ([OAuth](#oauth)), checked for every method before MCP handling. A missing, malformed, unknown, expired or revoked credential answers 401 with an empty body and `WWW-Authenticate: Bearer …, resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`, adding `error="invalid_token"` when a credential was sent. It is the same answer for every case. With a personal token, every MCP message counts as one authorized call and updates its `lastUsedAt`.
 
 #### Transport
 

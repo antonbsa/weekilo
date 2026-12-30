@@ -56,6 +56,12 @@ export function PrivacyScreen() {
             </strong>{" "}
             {t("privacy.data.errors.text")}
           </li>
+          <li>
+            <strong className="font-semibold text-foreground">
+              {t("privacy.data.apps.label")}
+            </strong>{" "}
+            {t("privacy.data.apps.text")}
+          </li>
         </ul>
 
         <h2 className={headingClass}>{t("privacy.use.heading")}</h2>
@@ -70,6 +76,7 @@ export function PrivacyScreen() {
           <li>{t("privacy.controls.edit")}</li>
           <li>{t("privacy.controls.export")}</li>
           <li>{t("privacy.controls.delete")}</li>
+          <li>{t("privacy.controls.apps")}</li>
         </ul>
 
         <h2 className={headingClass}>{t("privacy.contact.heading")}</h2>

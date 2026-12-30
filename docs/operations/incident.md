@@ -15,7 +15,19 @@ Stop the damage first; find the cause afterwards.
 2. **The daily reminder misfires.** Disable the cron: set `crons = []` under `[env.production.triggers]` in `apps/api/wrangler.toml` and deploy by hand ([Deploy manually](deploy-manually.md)). Restore the line afterwards.
 3. **Data is wrong or missing.** Restore the database to just before the damage: [Restore to a point in time](restore-to-a-point-in-time.md) within 30 days, [Undo a bad migration](undo-a-bad-migration.md) after a bad release, or [Restore from the off-site dump](restore-from-the-off-site-dump.md) when the database or the account is gone. Each one has a step that removes the sessions and API tokens revoked since the restore point; don't skip it, or a leaked token the owner revoked works again.
 4. **A secret leaked.** Create a new value at the provider, then set it with `npx wrangler secret put <NAME> --env production` ([Set an environment's secrets](set-secrets.md)). What each rotation affects is in the Check of that page.
-5. **Look where it broke.**
+5. **A connected app must lose access now.** Connections are in KV, not D1. Find the account's id (`SELECT id FROM users WHERE email = '…'`), then delete its token and connection keys. **Writes to production:** the account's apps have to be connected again.
+
+   ```sh
+   npx wrangler kv key list --binding OAUTH_KV --env production --remote --prefix "token:<user id>:" | jq '[.[].name]' > keys.json
+   npx wrangler kv key list --binding OAUTH_KV --env production --remote --prefix "grant:<user id>:" | jq '[.[].name]' >> keys.json
+   jq -s add keys.json > all-keys.json
+   npx wrangler kv bulk delete all-keys.json --binding OAUTH_KV --env production --remote
+   rm keys.json all-keys.json
+   ```
+
+   To disconnect every account, use the prefixes `token:` and `grant:`. It takes about a minute to be seen everywhere.
+
+6. **Look where it broke.**
 
    | Look at                                                                            | Shows                                                                                                                                                         |
    | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

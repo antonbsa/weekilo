@@ -1,14 +1,14 @@
 ---
 status: Accepted
 area: platform
-amended-by: ["0048"]
+amended-by: ["0048", "0085"]
 ---
 
 # 0047 — Read-only Collector Endpoint Authorized by Personal Tokens
 
 ## Status
 
-Accepted
+Accepted, amended by `0085-connect-mcp-clients-by-signing-in.md`
 
 ## Context
 

@@ -5,11 +5,13 @@ import {
 } from "react-router"
 import { RouterProvider } from "react-router/dom"
 
+import { AUTHORIZE_PATH } from "@domain/consent"
 import { AuthGate } from "@/components/shell/auth-gate"
 import { CrashScreen } from "@/components/shell/crash-screen"
 import { FormPageLayout } from "@/components/shell/form-page-layout"
 import { TabLayout } from "@/components/shell/tab-layout"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
+import { AuthorizeScreen } from "@/routes/authorize"
 import { GoalScreen } from "@/routes/goal"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
@@ -67,6 +69,7 @@ const router = createBrowserRouter(
           <Route path="goal" element={<GoalScreen key="adjust" />} />
           <Route path="goal/new" element={<GoalScreen key="new" startsNew />} />
         </Route>
+        <Route path={AUTHORIZE_PATH} element={<AuthorizeScreen />} />
       </Route>
       <Route path="privacy" element={<PrivacyScreen />} />
       <Route path="*" element={<NotFoundScreen />} />

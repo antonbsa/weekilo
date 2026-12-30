@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 
 import { SESSION_COOKIE_NAME } from "../../apps/api/src/features/auth/session"
+import { createMemoryKv } from "./memory-kv"
 import { createSqliteD1 } from "./sqlite-d1"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -29,6 +30,7 @@ export function createTestEnv(overrides: Record<string, string> = {}) {
   const { d1, sqlite } = createSqliteD1()
   const env = {
     DB: d1,
+    OAUTH_KV: createMemoryKv(),
     GITHUB_CLIENT_ID: "test-client-id",
     GITHUB_CLIENT_SECRET: "test-client-secret",
     GOOGLE_CLIENT_ID: "test-google-client-id",

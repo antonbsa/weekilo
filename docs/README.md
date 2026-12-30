@@ -14,7 +14,7 @@ The [case study](case-study.md) covers Weekilo on one page; every page below goe
   - **[Daily reminder](architecture/daily-reminder.md)**: the scheduled job and the Web Push path.
   - **[Water reminder](architecture/water-reminder.md)**: the water checks, how logs move them and when one notifies.
   - **[Weekly summary](architecture/weekly-summary.md)**: the Sunday notification on the goal and how its text is chosen.
-  - **[Agent access](architecture/agent-access.md)**: personal tokens, the collector route and the MCP server.
+  - **[Agent access](architecture/agent-access.md)**: personal tokens, connected apps, the collector route and the MCP server.
   - **[Delivery](architecture/delivery.md)**: checks, preview and production deploys, migrations and backups.
   - **[Patterns](architecture/patterns.md)**: where code goes and what may depend on what, with the check that guards each rule and its accepted exceptions.
   - **[How the project is run](architecture/project-process.md)**: issues, reviews, releases and coding agents.
@@ -26,7 +26,7 @@ The [case study](case-study.md) covers Weekilo on one page; every page below goe
 - **[Seed and reset local data](guides/seed-and-reset-local-data.md)**: reseeding, wiping and querying the local database.
 - **[Sign in with GitHub or Google locally](guides/sign-in-with-oauth-locally.md)**: registering a local OAuth app to try the real sign-in.
 - **[Test the reminders locally](guides/test-the-daily-reminder-locally.md)**: subscribing a browser and firing the scheduled jobs.
-- **[Try the MCP server](guides/try-the-mcp-server.md)**: connecting an MCP client to the local server with a personal token.
+- **[Try the MCP server](guides/try-the-mcp-server.md)**: connecting an MCP client to the local server, with a personal token or by signing in.
 - **[See loading states](guides/see-loading-states.md)**: delaying API calls so spinners and skeletons show.
 
 ## Operate

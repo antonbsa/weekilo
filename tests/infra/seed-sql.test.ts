@@ -50,10 +50,10 @@ describe("local seed SQL", () => {
         )
         .all(),
     ).toEqual([
-      { provider: "dev", provider_user_id: "dev", user_id: "dev-seed:user" },
+      { provider: "dev", provider_user_id: "dev", user_id: "dev-seed-user" },
     ])
     expect(countByOwner(sqlite)).toEqual([
-      { count: expect.any(Number), user_id: "dev-seed:user" },
+      { count: expect.any(Number), user_id: "dev-seed-user" },
     ])
   })
 
@@ -144,7 +144,7 @@ describe("local seed SQL", () => {
 })
 
 describe("dev user settings", () => {
-  const getUser = (d1: D1Database, id = "dev-seed:user") =>
+  const getUser = (d1: D1Database, id = "dev-seed-user") =>
     new UserRepository(d1).getById(id)
 
   it("turns on every measurement field and Water with its containers", async () => {
@@ -160,7 +160,7 @@ describe("dev user settings", () => {
       waterStopTime: "21:00",
     })
     expect(
-      await new WaterContainerRepository(d1, "dev-seed:user").list(),
+      await new WaterContainerRepository(d1, "dev-seed-user").list(),
     ).toEqual([
       {
         id: "dev-seed:container",
@@ -206,7 +206,7 @@ describe("dev user settings", () => {
     const { d1, sqlite } = createSqliteD1()
 
     sqlite.exec(seedSql)
-    await new UserRepository(d1).updateProfile("dev-seed:user", {
+    await new UserRepository(d1).updateProfile("dev-seed-user", {
       measurementFields: ["waistCm"],
       waterEnabled: false,
     })
@@ -225,7 +225,7 @@ describe("seeded events", () => {
 
     sqlite.exec(seedSql)
 
-    return new MeasurementRepository(d1, "dev-seed:user").list()
+    return new MeasurementRepository(d1, "dev-seed-user").list()
   }
 
   it("records alcohol, joint pain, off-protocol weigh-ins and notes", async () => {
@@ -257,7 +257,7 @@ describe("seeded events", () => {
     fresh.sqlite.exec(nextWeek)
 
     const jointPain = async (db: D1Database) =>
-      (await new MeasurementRepository(db, "dev-seed:user").list())
+      (await new MeasurementRepository(db, "dev-seed-user").list())
         .filter(({ date }) => date >= "2026-03-16")
         .map(({ date, jointPain }) => ({ date, jointPain }))
 
@@ -277,10 +277,10 @@ describe("seeded goals", () => {
 
     sqlite.exec(seedSqlFor(today))
 
-    const goal = await new GoalRepository(d1, "dev-seed:user").getActive()
+    const goal = await new GoalRepository(d1, "dev-seed-user").getActive()
     const measurements = await new MeasurementRepository(
       d1,
-      "dev-seed:user",
+      "dev-seed-user",
     ).list()
     const { secondary, weight } = goalProgress(
       measurements,
@@ -305,7 +305,7 @@ describe("seeded goals", () => {
 
     const [previous, active, ...others] = await new GoalRepository(
       d1,
-      "dev-seed:user",
+      "dev-seed-user",
     ).list()
 
     expect(others).toEqual([])
@@ -342,7 +342,7 @@ describe("seeded goals", () => {
     sqlite.exec("DELETE FROM goals WHERE end_date IS NULL")
     sqlite.exec(seedSql)
 
-    expect(await new GoalRepository(d1, "dev-seed:user").getActive()).toBeNull()
+    expect(await new GoalRepository(d1, "dev-seed-user").getActive()).toBeNull()
   })
 })
 
@@ -354,7 +354,7 @@ describe("seeded water", () => {
 
     const totals = await new WaterLogRepository(
       d1,
-      "dev-seed:user",
+      "dev-seed-user",
     ).totalsPerDate()
 
     expect(totals).toHaveLength(13 * 7 + 4)
@@ -368,7 +368,7 @@ describe("seeded water", () => {
 
   it("adds nothing to a day that already has a log", async () => {
     const { d1, sqlite } = createSqliteD1()
-    const logs = new WaterLogRepository(d1, "dev-seed:user")
+    const logs = new WaterLogRepository(d1, "dev-seed-user")
 
     sqlite.exec(seedSql)
     sqlite.exec("DELETE FROM water_logs WHERE date = '2026-06-11'")
@@ -390,16 +390,16 @@ describe("reset", () => {
     const users = new UserRepository(d1)
 
     sqlite.exec(seedSql)
-    const seeded = await users.getById("dev-seed:user")
+    const seeded = await users.getById("dev-seed-user")
 
     sqlite.exec(`
       INSERT INTO users (id, display_name, height_cm, water_enabled, water_target_ml, created_at, updated_at) VALUES ('ana', 'Ana', 165, 1, 2000, 't', 't');
-      INSERT INTO sessions (id_hash, user_id, expires_at, max_expires_at, created_at) VALUES ('hash', 'dev-seed:user', 't', 't', 't');
+      INSERT INTO sessions (id_hash, user_id, expires_at, max_expires_at, created_at) VALUES ('hash', 'dev-seed-user', 't', 't', 't');
       DELETE FROM water_containers WHERE is_default = 0;
       DELETE FROM water_logs;
       UPDATE goals SET target_weight_kg = 60;
     `)
-    await users.updateProfile("dev-seed:user", {
+    await users.updateProfile("dev-seed-user", {
       heightCm: 170,
       measurementFields: ["waistCm"],
       waterEnabled: false,
@@ -408,15 +408,15 @@ describe("reset", () => {
     sqlite.exec(buildResetSql())
     sqlite.exec(seedSql)
 
-    expect(await users.getById("dev-seed:user")).toEqual(seeded)
+    expect(await users.getById("dev-seed-user")).toEqual(seeded)
     expect(
-      await new GoalRepository(d1, "dev-seed:user").getActive(),
+      await new GoalRepository(d1, "dev-seed-user").getActive(),
     ).toMatchObject({ targetWeightKg: 70 })
     expect(
-      await new WaterContainerRepository(d1, "dev-seed:user").list(),
+      await new WaterContainerRepository(d1, "dev-seed-user").list(),
     ).toHaveLength(3)
     expect(
-      await new WaterLogRepository(d1, "dev-seed:user").summaryByDate(
+      await new WaterLogRepository(d1, "dev-seed-user").summaryByDate(
         "2026-06-11",
       ),
     ).toMatchObject({ totalMl: 1000 })

@@ -18,6 +18,7 @@ import {
 } from "../contracts/goals"
 import { HistoryWeeksPage } from "../contracts/history"
 import { OkResponse, SerializedAppError } from "../contracts/http"
+import { ConsentDecisionResponse, ConsentResponse } from "../contracts/oauth"
 import {
   CollectorMeasurementsResponse,
   CsvImportPreview,
@@ -47,6 +48,12 @@ export const RESPONSE_CONTRACTS = {
   "GET /api/health": { 200: OkResponse },
   "GET /import-format.md": {},
   "ALL /mcp": {},
+  "ALL /.well-known/oauth-protected-resource/mcp": {},
+  "ALL /.well-known/oauth-authorization-server": {},
+  "ALL /oauth/token": {},
+  "ALL /oauth/register": {},
+  "GET /api/oauth/consent": { 200: ConsentResponse },
+  "POST /api/oauth/consent": { 200: ConsentDecisionResponse },
   "GET /api/auth/github": {},
   "GET /api/auth/github/callback": {},
   "GET /api/auth/google": {},

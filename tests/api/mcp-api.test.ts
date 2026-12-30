@@ -476,7 +476,7 @@ describe("POST /mcp", () => {
     ).toBe(true)
   })
 
-  it("rejects a wrong, missing or non-bearer token with the standard 401 body", async () => {
+  it("challenges a wrong, missing or non-bearer token with an empty 401", async () => {
     const { anaToken, rpc } = await setup()
 
     for (const headers of [
@@ -486,11 +486,11 @@ describe("POST /mcp", () => {
     ]) {
       const response = await rpc(headers, "tools/list")
 
-      expect(response.headers.get("www-authenticate")).toBeNull()
-      expect(await readBody(response, "ALL /mcp", 401)).toMatchObject({
-        code: "API_TOKEN_INVALID",
-        name: "UnauthorizedError",
-      })
+      expect(response.status).toBe(401)
+      expect(response.headers.get("www-authenticate")).toContain(
+        'resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"',
+      )
+      expect(await response.text()).toBe("")
     }
   })
 

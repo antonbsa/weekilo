@@ -5,6 +5,8 @@ import { getTrends } from "@/api/trends"
 // Every measurement query shares the "measurements" prefix so one invalidation covers lists and by-date lookups.
 export const queryKeys = {
   apiTokens: ["api-tokens"] as const,
+  // Never persisted: it holds a single-use handle.
+  consent: (search: string) => ["consent", search] as const,
   dashboard: ["dashboard"] as const,
   goal: ["goal"] as const,
   // Under the goal key so invalidating the goal also refreshes it.

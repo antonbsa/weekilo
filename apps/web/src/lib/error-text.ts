@@ -9,6 +9,8 @@ type ErrorText = { action: string; message: string }
 
 /** What a request shows when the server sent no structured error; a typo here fails typecheck instead of showing the generic text. */
 export type FallbackErrorCode =
+  | "LOAD_CONSENT_FAILED"
+  | "SAVE_CONSENT_FAILED"
   | "LOAD_DASHBOARD_FAILED"
   | "LOAD_HISTORY_FAILED"
   | "LOAD_MEASUREMENT_FAILED"

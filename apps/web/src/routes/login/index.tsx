@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { GithubLogo } from "@phosphor-icons/react/dist/csr/GithubLogo"
 import { GoogleLogo } from "@phosphor-icons/react/dist/csr/GoogleLogo"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { formatApiErrorMessage } from "@/lib/error-text"
 import { Button } from "@/components/busy-button"
@@ -29,6 +29,7 @@ export function LoginScreen() {
 
     return key ? t(key) : ""
   })
+  const location = useLocation()
   const queuedChanges = useQueuedChangeCount()
   const devLoginMutation = useDevLogin()
   const isSubmitting = devLoginMutation.isPending
@@ -83,14 +84,14 @@ export function LoginScreen() {
           ) : null}
 
           <Button asChild>
-            <a href={getSignInUrl("github", language)}>
+            <a href={getSignInUrl("github", language, location)}>
               <GithubLogo aria-hidden size={18} weight="fill" />
               {t("login.github")}
             </a>
           </Button>
 
           <Button asChild>
-            <a href={getSignInUrl("google", language)}>
+            <a href={getSignInUrl("google", language, location)}>
               <GoogleLogo aria-hidden size={18} weight="bold" />
               {t("login.google")}
             </a>

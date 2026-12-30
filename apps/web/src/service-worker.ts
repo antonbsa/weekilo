@@ -26,8 +26,14 @@ const HOME_TAGS: Record<Exclude<PushPayload["type"], "daily">, string> = {
 const opensHome = (type: unknown): type is keyof typeof HOME_TAGS =>
   typeof type === "string" && Object.hasOwn(HOME_TAGS, type)
 
-// Everything the Worker answers itself (API, MCP, the import format) must reach the network, never the app shell.
-const SERVER_PATHS = [/^\/api\//, /^\/mcp/, /^\/import-format\.md$/]
+// Everything the Worker answers itself (API, MCP, OAuth, the import format) must reach the network, never the app shell.
+const SERVER_PATHS = [
+  /^\/api\//,
+  /^\/mcp/,
+  /^\/oauth\//,
+  /^\/\.well-known\//,
+  /^\/import-format\.md$/,
+]
 
 // The build lists every hashed asset here; a new deploy changes the list, so the browser installs a new worker.
 precacheAndRoute(self.__WB_MANIFEST)

@@ -12,7 +12,7 @@ Coding agents are blocked from the deploy commands below, so run them yourself.
 
 ## Steps
 
-1. Check the configuration without deploying. The dry run lists the static assets and the `DB` binding.
+1. Check the configuration without deploying. The dry run lists the static assets and the `DB` and `OAUTH_KV` bindings.
 
    ```sh
    npm run build
@@ -25,6 +25,8 @@ Coding agents are blocked from the deploy commands below, so run them yourself.
    npm run deploy           # production: wrangler deploy --env production
    npm run deploy:preview   # preview: --env preview
    ```
+
+A first manual deploy of an environment creates its KV namespace and may write its `id` into `apps/api/wrangler.toml`: commit that line.
 
 ## Check
 
