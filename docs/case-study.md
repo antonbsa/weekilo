@@ -28,13 +28,13 @@ Daily scale readings lived in a spreadsheet that was slow to fill on a phone and
 flowchart LR
     user([User on a phone]) -->|loads the app, session cookie| worker[One Cloudflare Worker: web app, API, MCP, scheduled notifications]
     worker --> d1[(D1 database)]
-    agent([AI agent]) -->|personal token| worker
+    agent([AI agent]) -->|sign-in or personal token| worker
     worker -->|Web Push| user
     ci[GitHub Actions] -->|deploys| worker
     ci -->|daily encrypted export| b2[(Off-site backup)]
 ```
 
-The phone loads the app and talks to the API on the same origin, signed in through GitHub or Google. The API stores one row per account and date in D1, and the weekly comparison is computed from those rows when Home is opened. An agent reads the same data through a personal token, a scheduled job sends the daily and water reminders and the weekly goal summary, and a daily encrypted export leaves the provider. The full map is the [architecture overview](architecture/overview.md#paths-through-the-system).
+The phone loads the app and talks to the API on the same origin, signed in through GitHub or Google. The API stores one row per account and date in D1, and the weekly comparison is computed from those rows when Home is opened. An agent the user connects by signing in reads the same data and can change the goal, a personal token only reads, a scheduled job sends the daily and water reminders and the weekly goal summary, and a daily encrypted export leaves the provider. The full map is the [architecture overview](architecture/overview.md#paths-through-the-system).
 
 ## Key Decisions
 
@@ -43,7 +43,7 @@ The phone loads the app and talks to the API on the same origin, signed in throu
 - **Weekly numbers are computed, never stored, and never judged.** The partial current week is compared with the previous full week, with variations neutral in color unless an active goal targets the metric, at the cost of recomputing them on every read ([ADR 0011](decisions/0011-compare-partial-current-week-to-previous-full-week.md), [ADR 0031](decisions/0031-use-neutral-variation-color.md), [ADR 0054](decisions/0054-weight-goal-with-optional-secondary-targets.md)).
 - **Releases gate production, with a preview environment.** A merge never changes production by itself, at the cost of a second set of secrets and OAuth apps ([ADR 0041](decisions/0041-release-gated-production-deploys-with-a-preview-environment.md)).
 - **A daily encrypted export to another provider.** A copy survives the loss of the Cloudflare account, at most a day old ([ADR 0042](decisions/0042-scheduled-encrypted-d1-exports-to-backblaze-b2.md)).
-- **Read-only doors for agents, behind personal tokens.** Chat clients speak MCP and scripts speak JSON; tokens have no scopes or expiry ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0048](decisions/0048-read-only-mcp-server-authorized-by-personal-tokens.md)).
+- **Agents connect by signing in, and scripts use personal tokens.** A connected app reads the data over MCP and can change the goal, with no approval step in Weekilo; a personal token only reads, over MCP or JSON, and neither has scopes ([ADR 0047](decisions/0047-read-only-collector-endpoint-authorized-by-personal-tokens.md), [ADR 0085](decisions/0085-connect-mcp-clients-by-signing-in.md), [ADR 0086](decisions/0086-let-connected-apps-change-the-goal.md)).
 - **SQL stays in one layer.** The database is expected to move from D1 to Postgres, so queries live only in per-account repositories, at the cost of no database-specific shortcuts outside them ([ADR 0017](decisions/0017-plan-serverless-postgres-migration-v2.md), [ADR 0060](decisions/0060-drizzle-for-d1-queries-and-generated-migrations.md)).
 - **Offline-first logging with a persisted cache and an outbox.** The installed app opens without a network and queues changes, which sync only while it is open, because iOS lacks Background Sync ([ADR 0063](decisions/0063-offline-first-logging-with-a-persisted-cache-and-an-outbox.md)).
 - **Web Push from a cron trigger for the notifications.** A browser cannot schedule a notification itself, and the sender is hand-written, so the project owns the encryption and signing code ([ADR 0050](decisions/0050-daily-logging-reminder-via-web-push.md)).
