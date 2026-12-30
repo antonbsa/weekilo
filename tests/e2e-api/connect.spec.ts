@@ -5,7 +5,7 @@ import { expect, signInFreshUser, test } from "./fixtures"
 const CALLBACK = "https://client.example/callback"
 
 // Only the real Worker proves the consent cookie survives on http and the assets blocks route these paths.
-test("an app connects through the consent page and reads the measurements", async ({
+test("an app connects through the consent page, reads, sets the goal and is revoked", async ({
   baseURL,
   context,
   page,
@@ -62,18 +62,43 @@ test("an app connects through the consent page and reads the measurements", asyn
   const { access_token: accessToken } = (await exchange.json()) as {
     access_token: string
   }
-  const listed = await context.request.post("/mcp", {
-    data: {
-      id: 1,
-      jsonrpc: "2.0",
-      method: "tools/call",
-      params: { arguments: {}, name: "list_measurements" },
-    },
-    headers: {
-      accept: "application/json, text/event-stream",
-      authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const callTool = (name: string, args: object = {}) =>
+    context.request.post("/mcp", {
+      data: {
+        id: 1,
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: { arguments: args, name },
+      },
+      headers: {
+        accept: "application/json, text/event-stream",
+        authorization: `Bearer ${accessToken}`,
+      },
+    })
 
-  expect(await listed.text()).toContain("2026-06-09")
+  expect(await (await callTool("list_measurements")).text()).toContain(
+    "2026-06-09",
+  )
+
+  await callTool("save_goal", {
+    intent: "new",
+    targetWeightKg: 68,
+    type: "lose",
+  })
+  await page.goto("/settings")
+  await expect(page.getByRole("button", { name: /^Meta/ })).toContainText(
+    "Perder · 68,0 kg",
+  )
+
+  await page.getByRole("link", { name: /^Agentes de IA/ }).click()
+
+  const apps = page.getByRole("region", { name: "Apps conectados" })
+
+  await apps.getByRole("button", { name: /^Revogar Test client/ }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Revogar" })
+    .click()
+  await expect(apps.getByText("Nenhum app conectado.")).toBeVisible()
+  expect((await callTool("list_measurements")).status()).toBe(401)
 })

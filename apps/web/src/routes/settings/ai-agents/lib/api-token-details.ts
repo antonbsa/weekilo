@@ -1,7 +1,7 @@
 import type { ApiTokenSummary } from "@contracts/api-tokens"
 import type { Language } from "@contracts/auth"
 import type { Translate } from "@domain/messages"
-import { formatDisplayDateFromIso, toIsoDate } from "@/lib/date-format"
+import { formatLocalDate } from "@/routes/settings/ai-agents/lib/local-date"
 
 /** The secondary line of a token row: last four characters, creation and last use, as local dates. */
 export function formatApiTokenDetails(
@@ -20,8 +20,4 @@ export function formatApiTokenDetails(
     lastFour: token.lastFour,
     lastUse,
   })
-}
-
-function formatLocalDate(language: Language, timestamp: string): string {
-  return formatDisplayDateFromIso(language, toIsoDate(new Date(timestamp)))
 }

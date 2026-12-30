@@ -122,6 +122,21 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
           contentType: "application/json",
         }),
   )
+  await page.route("**/api/connected-apps", (route) =>
+    net.offline
+      ? route.abort("internetdisconnected")
+      : route.fulfill({
+          json: {
+            items: [
+              {
+                connectedAt: "2026-12-01T12:00:00.000Z",
+                id: "c1",
+                name: "Claude",
+              },
+            ],
+          },
+        }),
+  )
   await page.route("**/api/me", (route) => {
     if (net.offline) {
       return route.abort("internetdisconnected")
@@ -139,6 +154,7 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
 
   await page.goto("/settings/ai-agents")
   await expect(page.getByText("Laptop")).toBeVisible()
+  await expect(page.getByText("Claude", { exact: true })).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.ready)
   await cacheStored(page)
 
@@ -147,7 +163,11 @@ test("Settings offline keeps its info, disables server actions and syncs a profi
   await page.reload()
 
   await expect(page.getByText("Laptop")).toBeVisible()
+  await expect(page.getByText("Claude", { exact: true })).toBeVisible()
   await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: /^Revoke Claude/ }),
+  ).toBeDisabled()
   await expect(
     page.getByRole("button", { name: "Create token" }),
   ).toBeDisabled()

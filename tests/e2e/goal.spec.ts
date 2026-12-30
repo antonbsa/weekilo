@@ -858,3 +858,42 @@ test("leaving the form works where scrolling returns a promise", async ({
 
   await expect(activeGoal(page)).toBeVisible()
 })
+
+test("a goal changed by an agent refreshes a form not yet edited, and never typed values", async ({
+  page,
+}) => {
+  const mock = await mockGoalApi(page, { initial: ACTIVE_GOAL })
+  const target = form(page).getByLabel("Target weight")
+
+  await page.goto("/settings")
+  await expect(goalRow(page)).toContainText("72.0 kg")
+  mock.setGoal({ ...ACTIVE_GOAL, targetWeightKg: 70 })
+
+  const release = mock.holdReads(/goal$/)
+
+  await goalRow(page).click()
+  await openForm(page)
+  await expect(target).toHaveValue("72.0")
+  release()
+  await expect(target).toHaveValue("70.0")
+
+  // The refreshed values are the saved ones, so there is nothing to discard
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page).toHaveURL("/goal")
+  await expect(activeGoal(page)).toContainText("70.0 kg")
+
+  mock.setGoal({ ...ACTIVE_GOAL, targetWeightKg: 68 })
+
+  const releaseTyped = mock.holdReads(/goal$/)
+
+  await openForm(page)
+  await target.fill("")
+  await target.pressSequentially("710")
+
+  const refreshed = page.waitForResponse(/\/api\/goal$/)
+
+  releaseTyped()
+  await refreshed
+  await letTimePass(page, 300)
+  await expect(target).toHaveValue("71.0")
+})

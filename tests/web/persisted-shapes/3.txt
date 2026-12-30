@@ -3,6 +3,9 @@ api-tokens[].name: string
 api-tokens[].lastFour: string
 api-tokens[].createdAt: string
 api-tokens[].lastUsedAt: null | string
+connected-apps[].id: string
+connected-apps[].name: null | string
+connected-apps[].connectedAt: string
 dashboard.current.weekStartDate: string
 dashboard.current.weekEndDate: string
 dashboard.current.measurementCount: number

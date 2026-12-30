@@ -73,11 +73,12 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0045 — Timestamp-Prefixed D1 Migrations](0045-timestamp-prefixed-d1-migrations.md) · Accepted · amended by 0060
 - [0046 — Per-user Height and Device Time Zone](0046-per-user-height-and-device-time-zone.md) · Accepted · supersedes 0025, 0027 · amended by 0050
 - [0047 — Read-only Collector Endpoint Authorized by Personal Tokens](0047-read-only-collector-endpoint-authorized-by-personal-tokens.md) · Accepted · amended by 0048, 0085
-- [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056, 0085
+- [0048 — Read-only MCP Server Authorized by Personal Tokens](0048-read-only-mcp-server-authorized-by-personal-tokens.md) · Accepted · amends 0047 · amended by 0056, 0085, 0088
 - [0060 — Drizzle for D1 Queries and Generated Migrations](0060-drizzle-for-d1-queries-and-generated-migrations.md) · Accepted · amends 0045
 - [0078 — Keep API Responses Readable by the Previous Web Build](0078-keep-api-responses-readable-by-the-previous-web-build.md) · Accepted
 - [0080 — Report Where the App Breaks, Without Data](0080-report-where-the-app-breaks-without-data.md) · Accepted
 - [0085 — Connect MCP Clients by Signing In](0085-connect-mcp-clients-by-signing-in.md) · Accepted · amends 0047, 0048
+- [0088 — Let Connected Apps Change the Goal](0088-let-connected-apps-change-the-goal.md) · Accepted · amends 0048
 
 ### Web
 

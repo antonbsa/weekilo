@@ -17,6 +17,7 @@ import { goalHistoryRoutes, goalRoutes } from "./features/goals/routes"
 import { historyRoutes } from "./features/history/routes"
 import { importFormatRoutes } from "./features/import-format/routes"
 import { mcpRoutes } from "./features/mcp/routes"
+import { connectedAppRoutes } from "./features/oauth/connected-app-routes"
 import { consentRoutes } from "./features/oauth/consent-routes"
 import { oauthRoutes } from "./features/oauth/routes"
 import { meRoutes } from "./features/me/routes"
@@ -88,6 +89,7 @@ const protectedApi = new Hono<AppEnv>()
 
 for (const [prefix, ...routes] of [
   ["/client-errors", clientErrorRoutes],
+  ["/connected-apps", connectedAppRoutes],
   ["/measurements", measurementRoutes],
   ["/dashboard", dashboardRoutes],
   ["/goal", goalRoutes],

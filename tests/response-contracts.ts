@@ -16,6 +16,7 @@ import {
   GoalResponse,
   GoalSaveResponse,
 } from "../contracts/goals"
+import { ConnectedAppListResponse } from "../contracts/connected-apps"
 import { HistoryWeeksPage } from "../contracts/history"
 import { OkResponse, SerializedAppError } from "../contracts/http"
 import { ConsentDecisionResponse, ConsentResponse } from "../contracts/oauth"
@@ -95,6 +96,8 @@ export const RESPONSE_CONTRACTS = {
   "PUT /api/water/logs/:id": { 200: WaterLogResponse },
   "DELETE /api/water/logs/:id": { 200: OkResponse },
   "GET /api/water/today": { 200: WaterTodayResponse },
+  "GET /api/connected-apps": { 200: ConnectedAppListResponse },
+  "DELETE /api/connected-apps/:id": { 200: OkResponse },
   "GET /api/tokens": { 200: ApiTokenListResponse },
   "POST /api/tokens": { 201: CreateApiTokenResponse },
   "DELETE /api/tokens/:id": { 200: OkResponse },

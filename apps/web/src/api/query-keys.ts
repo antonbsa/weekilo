@@ -5,6 +5,7 @@ import { getTrends } from "@/api/trends"
 // Every measurement query shares the "measurements" prefix so one invalidation covers lists and by-date lookups.
 export const queryKeys = {
   apiTokens: ["api-tokens"] as const,
+  connectedApps: ["connected-apps"] as const,
   // Never persisted: it holds a single-use handle.
   consent: (search: string) => ["consent", search] as const,
   dashboard: ["dashboard"] as const,
@@ -94,6 +95,7 @@ export function isPersistedQueryKey(queryKey: readonly unknown[]): boolean {
 
   return (
     root === queryKeys.apiTokens[0] ||
+    root === queryKeys.connectedApps[0] ||
     root === queryKeys.dashboard[0] ||
     root === queryKeys.goal[0] ||
     root === queryKeys.sessionUser[0]

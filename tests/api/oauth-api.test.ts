@@ -530,6 +530,164 @@ describe("credentials", () => {
   })
 })
 
+describe("connected apps", () => {
+  const listApps = async (
+    send: ReturnType<typeof setup>["send"],
+    cookie: string,
+  ) =>
+    (
+      await readBody(
+        await send("/api/connected-apps", { headers: { cookie } }),
+        "GET /api/connected-apps",
+        200,
+      )
+    ).items
+  const revokeApp = (
+    send: ReturnType<typeof setup>["send"],
+    cookie: string,
+    id: string,
+  ) =>
+    send(`/api/connected-apps/${id}`, {
+      headers: { cookie, origin: OAUTH_ORIGIN },
+      method: "DELETE",
+    })
+
+  it("lists each connection with its app's name and date, the same app twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-01T10:00:00.000Z"))
+
+    const { ana, connect, register, refresh, send } = setup()
+    const { document, redirectUri } = CLIENT_DOCUMENTS["Claude.ai"]
+    const connectClaude = () =>
+      connect("ana", ana, document.client_id, { redirect_uri: redirectUri })
+
+    expect(await listApps(send, ana)).toEqual([])
+
+    serveClientDocument(document)
+
+    const first = await connectClaude()
+
+    vi.setSystemTime(new Date("2026-12-05T10:00:00.000Z"))
+    await connectClaude()
+    vi.setSystemTime(new Date("2026-12-09T10:00:00.000Z"))
+    await connect("ana", ana, await register({ client_name: undefined }))
+    // Using a connection doesn't move the date it was made.
+    await refresh(document.client_id, first.refresh_token)
+
+    const apps = await listApps(send, ana)
+
+    expect(apps).toEqual([
+      {
+        connectedAt: "2026-12-01T10:00:00.000Z",
+        id: expect.any(String),
+        name: "Claude",
+      },
+      {
+        connectedAt: "2026-12-05T10:00:00.000Z",
+        id: expect.any(String),
+        name: "Claude",
+      },
+      {
+        connectedAt: "2026-12-09T10:00:00.000Z",
+        id: expect.any(String),
+        name: null,
+      },
+    ])
+    expect(new Set(apps.map(({ id }) => id)).size).toBe(3)
+  })
+
+  it("ends only the revoked connection", async () => {
+    const { ana, connect, listDates, mcp, refresh, register, send } = setup()
+    const createToken = (name: string) =>
+      send("/api/tokens", {
+        body: JSON.stringify({ name }),
+        headers: {
+          cookie: ana,
+          "content-type": "application/json",
+          origin: OAUTH_ORIGIN,
+        },
+        method: "POST",
+      })
+    const revokedClient = await register({ client_name: "Revoked" })
+    const revoked = await connect("ana", ana, revokedClient)
+    const kept = await connect(
+      "ana",
+      ana,
+      await register({ client_name: "Kept" }),
+    )
+    const { token: personal } = await readBody(
+      await createToken("Script"),
+      "POST /api/tokens",
+      201,
+    )
+    const app = (await listApps(send, ana)).find(
+      ({ name }) => name === "Revoked",
+    )!
+
+    expect(
+      await readBody(
+        await revokeApp(send, ana, app.id),
+        "DELETE /api/connected-apps/:id",
+        200,
+      ),
+    ).toEqual({ ok: true })
+
+    expect((await listApps(send, ana)).map(({ name }) => name)).toEqual([
+      "Kept",
+    ])
+    expect((await mcp(revoked.access_token)).status).toBe(401)
+    expect((await refresh(revokedClient, revoked.refresh_token)).status).toBe(
+      400,
+    )
+    expect(await listDates(kept.access_token)).toEqual(["2026-06-10"])
+    expect(await listDates(personal)).toEqual(["2026-06-10"])
+  })
+
+  it("leaves the token limit to the tokens", async () => {
+    const { ana, connect, register, send } = setup()
+
+    await connect("ana", ana, await register())
+
+    for (const name of ["one", "two", "three"]) {
+      const created = await send("/api/tokens", {
+        body: JSON.stringify({ name }),
+        headers: {
+          cookie: ana,
+          "content-type": "application/json",
+          origin: OAUTH_ORIGIN,
+        },
+        method: "POST",
+      })
+
+      expect(created.status).toBe(201)
+    }
+
+    await connect("ana", ana, await register())
+
+    expect(await listApps(send, ana)).toHaveLength(2)
+  })
+
+  it("never shows or revokes another account's connection", async () => {
+    const { ana, bia, connect, listDates, register, send } = setup()
+    const tokens = await connect("ana", ana, await register())
+    const [app] = await listApps(send, ana)
+
+    expect(await listApps(send, bia)).toEqual([])
+
+    for (const id of [app.id, `ana:${app.id}`, "unknown"]) {
+      const refused = await readBody(
+        await revokeApp(send, bia, encodeURIComponent(id)),
+        "DELETE /api/connected-apps/:id",
+        404,
+      )
+
+      expect(refused.code).toBe("CONNECTED_APP_NOT_FOUND")
+    }
+
+    expect(await listDates(tokens.access_token)).toEqual(["2026-06-10"])
+  })
+})
+
 describe("deleting the account", () => {
   async function connected() {
     const setUp = setup()

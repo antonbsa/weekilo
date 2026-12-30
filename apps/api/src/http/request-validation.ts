@@ -50,6 +50,7 @@ export type ValidationErrorCode =
 
 type NotFoundErrorCode =
   | "API_TOKEN_NOT_FOUND"
+  | "CONNECTED_APP_NOT_FOUND"
   | "GOAL_NOT_FOUND"
   | "MEASUREMENT_NOT_FOUND"
   | "PAST_GOAL_NOT_FOUND"
@@ -162,6 +163,10 @@ const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
   API_TOKEN_NOT_FOUND: {
     action: "Refresh the token list and try again.",
     message: "Token not found.",
+  },
+  CONNECTED_APP_NOT_FOUND: {
+    action: "Refresh the list of connected apps and try again.",
+    message: "Connected app not found.",
   },
   GOAL_NOT_FOUND: {
     action: "Set a goal and try again.",

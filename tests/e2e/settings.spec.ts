@@ -35,6 +35,9 @@ async function mockApi(page: Page) {
   )
   await page.route("**/api/auth/logout", (route) => json(route, { ok: true }))
   await page.route("**/api/tokens", (route) => json(route, { items: [] }))
+  await page.route("**/api/connected-apps", (route) =>
+    json(route, { items: [] }),
+  )
   await page.route("**/api/goal", (route) => json(route, noGoal))
   await page.route("**/api/dashboard/weekly", (route) => {
     return json(route, {
@@ -1521,17 +1524,24 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
 
   const guide = page.getByRole("dialog", { name: "Como conectar" })
   const mcpUrl = `${webOrigin(page)}/mcp`
-  const command = `claude mcp add --transport http weekilo ${mcpUrl} --header "Authorization: Bearer <token>"`
+  const command = `claude mcp add --transport http weekilo ${mcpUrl}`
 
   await expect(guide.getByRole("radio", { name: "Claude.ai" })).toHaveAttribute(
     "aria-checked",
     "true",
   )
   await expect(guide).toContainText(`Em URL, use ${mcpUrl}.`)
+  await expect(guide).toContainText("entre no Weekilo e permita o acesso")
   await expect(guide).toContainText("Team e Enterprise")
+
+  await guide.getByRole("radio", { name: "ChatGPT" }).click()
+  await expect(guide).toContainText(`Em URL do servidor, use ${mcpUrl}`)
+  await expect(guide).toContainText("entre no Weekilo e permita o acesso")
+  await expect(guide).not.toContainText("Team e Enterprise")
 
   await guide.getByRole("radio", { name: "Claude Code" }).click()
   await expect(guide).toContainText(command)
+  await expect(guide).toContainText("entre no Weekilo e permita o acesso")
   await guide.getByRole("button", { name: "Copiar comando" }).click()
   await expect(guide.getByRole("status")).toHaveText("Comando copiado.")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -1543,6 +1553,27 @@ test("Como conectar shows the steps per client and copies the Claude Code comman
   await expect(
     aiAgentsSection(page).getByRole("button", { name: "Como conectar" }),
   ).toBeFocused()
+})
+
+test("Como conectar leaves tokens to scripts and clients without sign-in", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await page.goto("/settings/ai-agents")
+  await aiAgentsSection(page)
+    .getByRole("button", { name: "Como conectar" })
+    .click()
+
+  const guide = page.getByRole("dialog", { name: "Como conectar" })
+
+  for (const name of ["Claude.ai", "Claude Code", "ChatGPT"]) {
+    await guide.getByRole("radio", { exact: true, name }).click()
+
+    await expect(guide.locator("p", { hasText: /token/i })).toHaveText([
+      "Para um script ou um cliente sem login, crie um token e envie no cabeçalho Authorization: Bearer <token>.",
+    ])
+    await expect(guide.locator("ol, pre", { hasText: /token/i })).toHaveCount(0)
+  }
 })
 
 test("switching clients in Como conectar clears a failed command copy", async ({

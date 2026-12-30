@@ -20,7 +20,7 @@ _Avoid_: token (that's the cookie's value, not the session)
 
 _Avoid_: API key, access token, session token
 
-**Connected app**: An MCP client, such as Claude.ai or ChatGPT, that a User allowed on the consent page to read and change their data through the MCP server only. Its connection ends after 30 days without use or with the account. It is not a **Session** or a **Personal API token** (ADR 0085).
+**Connected app**: An MCP client, such as Claude.ai or ChatGPT, that a User allowed on the consent page to read and change their data through the MCP server only; for now it changes only the **Goal**. Its connection ends after 30 days without use or with the account, or when the User revokes it in Settings. It is not a **Session** or a **Personal API token** (ADR 0085, ADR 0088).
 
 _Avoid_: integration, connector (the client's own name for it), authorized app, grant (the library's word, in code only)
 
