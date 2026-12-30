@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lte, max, or, sql } from "drizzle-orm"
+import { and, eq, gte, isNotNull, isNull, lte, max, or, sql } from "drizzle-orm"
 
 import type { Goal } from "@contracts/goals"
 import { columnsWithout, createDb, type Db } from "../client"
@@ -111,6 +111,21 @@ export class GoalRepository {
     const result = await this.db
       .delete(goals)
       .where(and(eq(goals.id, id), eq(goals.userId, this.userId)))
+
+    return result.meta.changes > 0
+  }
+
+  /** Returns false when the user has no goal with this id that ended. */
+  async deletePast(id: string): Promise<boolean> {
+    const result = await this.db
+      .delete(goals)
+      .where(
+        and(
+          eq(goals.id, id),
+          eq(goals.userId, this.userId),
+          isNotNull(goals.endDate),
+        ),
+      )
 
     return result.meta.changes > 0
   }

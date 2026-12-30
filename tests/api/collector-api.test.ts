@@ -342,6 +342,7 @@ describe("GET /api/collector/measurements", () => {
       ["GET", "/api/dashboard/weekly"],
       ["GET", "/api/history/weeks"],
       ["GET", "/api/trends"],
+      ["DELETE", "/api/goals/ana-goal"],
       ["POST", "/api/import/csv"],
       ["POST", "/api/import/json"],
       ["POST", "/api/import/json/preview"],

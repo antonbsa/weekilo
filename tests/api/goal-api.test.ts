@@ -95,6 +95,9 @@ describe("authentication", () => {
       (await app.request("/api/goal", { method: "DELETE" }, env)).status,
     ).toBe(401)
     expect((await app.request("/api/goals", {}, env)).status).toBe(401)
+    expect(
+      (await app.request("/api/goals/g1", { method: "DELETE" }, env)).status,
+    ).toBe(401)
   })
 })
 
@@ -1100,6 +1103,91 @@ describe("DELETE /api/goal", () => {
     expect(await readBody(response, "DELETE /api/goal", 404)).toMatchObject({
       code: "GOAL_NOT_FOUND",
     })
+  })
+})
+
+describe("DELETE /api/goals/:id", () => {
+  const remove = (
+    { request }: ReturnType<typeof setup>,
+    cookie: string,
+    id: string,
+  ) => request(cookie, `/api/goals/${id}`, { method: "DELETE" })
+
+  it("deletes one past goal and nothing else", async () => {
+    const api = setup()
+    const { ana, goalRows, insertMeasurement, request, sqlite } = api
+
+    insertMeasurement("ana", { date: "2026-02-10", weight_kg: 80 })
+    seedGoal(sqlite, "ana", "old", "2026-01-01", "2026-02-28")
+    seedGoal(sqlite, "ana", "mid", "2026-03-01", "2026-04-30")
+    seedGoal(sqlite, "ana", "now", "2026-05-01", null)
+
+    const measurements = () =>
+      sqlite.prepare("SELECT * FROM measurements").all()
+    const before = measurements()
+    const response = await remove(api, ana, "old")
+
+    expect(await readBody(response, "DELETE /api/goals/:id", 200)).toEqual({
+      ok: true,
+    })
+    expect(goalRows("ana")).toMatchObject([{ id: "mid" }, { id: "now" }])
+    expect(measurements()).toEqual(before)
+    expect((await request(ana, "/api/goal")).status).toBe(200)
+  })
+
+  it("refuses the active goal, which has to be ended first", async () => {
+    const api = setup()
+    const { ana, goalRows, sqlite } = api
+
+    seedGoal(sqlite, "ana", "now", "2026-05-01", null)
+
+    const response = await remove(api, ana, "now")
+
+    expect(
+      await readBody(response, "DELETE /api/goals/:id", 400),
+    ).toMatchObject({ code: "PAST_GOAL_STILL_ACTIVE" })
+    expect(goalRows("ana")).toMatchObject([{ id: "now", end_date: null }])
+  })
+
+  it("answers another account's goal, past or active, like an unknown one", async () => {
+    const api = setup()
+    const { ana, goalRows, sqlite } = api
+
+    seedGoal(sqlite, "bia", "bia-past", "2026-01-01", "2026-02-28")
+    seedGoal(sqlite, "bia", "bia-now", "2026-05-01", null)
+
+    const bodies = []
+
+    for (const id of ["bia-past", "bia-now", "nope"]) {
+      bodies.push(
+        await readBody(
+          await remove(api, ana, id),
+          "DELETE /api/goals/:id",
+          404,
+        ),
+      )
+    }
+
+    expect(bodies[2]).toMatchObject({ code: "PAST_GOAL_NOT_FOUND" })
+    expect(bodies[0]).toEqual(bodies[2])
+    expect(bodies[1]).toEqual(bodies[2])
+    expect(goalRows("bia")).toHaveLength(2)
+  })
+
+  it("frees the deleted goal's period for a new goal, down to the goal before it", async () => {
+    const api = setup()
+    const { ana, insertMeasurement, sqlite, startGoal } = api
+
+    insertMeasurement("ana", { date: "2026-01-01", weight_kg: 90 })
+    seedGoal(sqlite, "ana", "old", "2026-01-01", "2026-02-28")
+    seedGoal(sqlite, "ana", "mid", "2026-03-01", "2026-04-30")
+    await remove(api, ana, "mid")
+
+    const goal = (startDate: string) =>
+      startGoal(ana, { startDate, targetWeightKg: 70, type: "lose" })
+
+    expect((await goal("2026-02-28")).status).toBe(400)
+    expect((await goal("2026-03-01")).status).toBe(200)
   })
 })
 

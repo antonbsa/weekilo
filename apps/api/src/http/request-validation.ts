@@ -40,6 +40,7 @@ export type ValidationErrorCode =
   | "INVALID_WATER_WINDOW"
   | "OAUTH_CONSENT_EXPIRED"
   | "OAUTH_REQUEST_INVALID"
+  | "PAST_GOAL_STILL_ACTIVE"
   | "VALIDATION_FAILED"
   | "WATER_CONTAINER_LIMIT_REACHED"
   | "WATER_CONTAINER_NAME_TAKEN"
@@ -51,6 +52,7 @@ type NotFoundErrorCode =
   | "API_TOKEN_NOT_FOUND"
   | "GOAL_NOT_FOUND"
   | "MEASUREMENT_NOT_FOUND"
+  | "PAST_GOAL_NOT_FOUND"
   | "WATER_CONTAINER_NOT_FOUND"
   | "WATER_LOG_NOT_FOUND"
 
@@ -121,6 +123,10 @@ const VALIDATION_ERROR_DETAILS: Record<ValidationErrorCode, ErrorDetails> = {
     action: "Set the stop time after the reminder time.",
     message: "The stop time must be after the reminder time.",
   },
+  PAST_GOAL_STILL_ACTIVE: {
+    action: "End the goal first.",
+    message: "The active goal can't be deleted.",
+  },
   VALIDATION_FAILED: {
     action: "Check the data and try again.",
     message: "Invalid data.",
@@ -164,6 +170,10 @@ const NOT_FOUND_ERROR_DETAILS: Record<NotFoundErrorCode, ErrorDetails> = {
   MEASUREMENT_NOT_FOUND: {
     action: "Refresh the history and try again.",
     message: "Measurement not found.",
+  },
+  PAST_GOAL_NOT_FOUND: {
+    action: "Refresh your goals and try again.",
+    message: "Goal not found.",
   },
   WATER_CONTAINER_NOT_FOUND: {
     action: "Refresh the containers and try again.",

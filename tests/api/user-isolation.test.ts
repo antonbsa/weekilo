@@ -791,6 +791,9 @@ describe("per-user data", () => {
 
     expect(await biaGoals.end(goal.id, "2026-06-10")).toBe(false)
     expect(await biaGoals.delete(goal.id)).toBe(false)
+    sqlite.prepare("UPDATE goals SET end_date = '2026-06-10'").run()
+    expect(await biaGoals.deletePast(goal.id)).toBe(false)
+    sqlite.prepare("UPDATE goals SET end_date = NULL").run()
     expect(goalRows()).toEqual(before)
   })
 
