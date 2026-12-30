@@ -12,7 +12,7 @@ import { useSession } from "@/hooks/use-session"
 import { useTabNavigate } from "@/hooks/use-tab-navigate"
 import { useToast } from "@/hooks/use-toast"
 import { formatApiErrorMessage } from "@/lib/error-text"
-import { BackLink } from "@/routes/settings/components/back-link"
+import { BackLink } from "@/components/back-link"
 import { ExportRow } from "@/routes/settings/components/export-row"
 
 /** Settings subscreen that says what deleting the account removes, offers the JSON export and deletes it after a confirmation. */

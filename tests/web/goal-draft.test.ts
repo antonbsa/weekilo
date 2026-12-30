@@ -15,8 +15,8 @@ import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
-  startReferenceLabel,
 } from "../../apps/web/src/routes/goal/lib/goal-preview"
+import { startReferenceLabel } from "../../apps/web/src/routes/goal/lib/goal-labels"
 import { goalTargetSummary } from "../../apps/web/src/lib/goal-summary"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 import { translate, type Translate } from "../../domain/messages"

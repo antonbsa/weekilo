@@ -25,7 +25,7 @@ import {
   heightToSave,
   validateHeightDigits,
 } from "../../apps/web/src/routes/settings/preferences/lib/height"
-import { buildOverview } from "../../apps/web/src/routes/home/lib/overview"
+import { buildOverview } from "../../apps/web/src/lib/overview"
 import {
   getMetricPoints,
   getTrendMetric,

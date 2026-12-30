@@ -64,6 +64,7 @@ import {
   GOAL_TYPE_OPTIONS,
   earliestStart,
   emptyGoalForm,
+  getGoalDraft,
   goalToForm,
   isGoalDirty,
   resolveStartReference,
@@ -78,8 +79,9 @@ import {
   currentValueHint,
   goalPreview,
   maintainBandHint,
-  startReferenceLabel,
 } from "@/routes/goal/lib/goal-preview"
+import { startReferenceLabel } from "@/routes/goal/lib/goal-labels"
+import { useSettled } from "@/routes/goal/hooks/use-settled"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import {
   CalendarSheet,
@@ -93,11 +95,12 @@ import { ScreenHeader } from "@/components/screen-header"
 import { WideHeader } from "@/components/wide-header"
 import { GoalChart } from "@/routes/goal/components/goal-chart"
 import { WeightAmount } from "@/routes/goal/components/weight-amount"
-import { getGoalDraft } from "@/routes/goal/lib/goal-projection"
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount"
 import { SectionTitle } from "@/components/section-title"
 
 const SETTINGS_PATH = "/settings"
+/** How long the form rests before the chart follows it: a pace of "0.50" passes through "0.05", ten times as long. */
+const SETTLE_MS = 350
 
 const GOAL_TYPE_ICONS = {
   gain: TrendUp,
@@ -121,7 +124,7 @@ const FIELD_INPUT_ID: Partial<Record<GoalField, string>> = {
  * Sets or adjusts the weight goal (ADR 0054); it loads the goal and start reference first, so the form starts from them.
  * @param startsNew opens an empty form whose save ends the active goal
  */
-export function GoalScreen({ startsNew = false }: { startsNew?: boolean }) {
+export function GoalFormScreen({ startsNew = false }: { startsNew?: boolean }) {
   const leavePage = useLeavePage()
   const { language, t } = useLanguage()
   const goalQuery = useGoal()
@@ -259,6 +262,7 @@ function GoalEditor({
       }),
     [adjustedGoal, currentWeightKg, isUnchangedEdit, state, units],
   )
+  const settledDraft = useSettled(chartDraft, SETTLE_MS)
 
   const discardGuard = useDiscardGuard(isDirty && !isEnding)
   useUnsavedEditsFlag(isDirty)
@@ -604,7 +608,7 @@ function GoalEditor({
             <SectionTitle>{t("goal.preview.label")}</SectionTitle>
             <GoalChart
               currentWeightKg={todayReference.weightKg}
-              draft={chartDraft}
+              draft={settledDraft}
               today={today}
             />
           </div>

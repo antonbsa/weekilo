@@ -12,7 +12,7 @@ import { FormPageLayout } from "@/components/shell/form-page-layout"
 import { TabLayout } from "@/components/shell/tab-layout"
 import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { AuthorizeScreen } from "@/routes/authorize"
-import { GoalScreen } from "@/routes/goal"
+import { GoalFormScreen } from "@/routes/goal"
 import { HistoryScreen } from "@/routes/history"
 import { HomeScreen } from "@/routes/home"
 import { MeasurementFieldsScreen } from "@/routes/settings/fields"
@@ -66,8 +66,11 @@ const router = createBrowserRouter(
         <Route element={<FormPageLayout />}>
           <Route path="entry" element={<RegistrationScreen />} />
           {/* Keyed, so moving between the two forms starts over */}
-          <Route path="goal" element={<GoalScreen key="adjust" />} />
-          <Route path="goal/new" element={<GoalScreen key="new" startsNew />} />
+          <Route path="goal" element={<GoalFormScreen key="adjust" />} />
+          <Route
+            path="goal/new"
+            element={<GoalFormScreen key="new" startsNew />}
+          />
         </Route>
         <Route path={AUTHORIZE_PATH} element={<AuthorizeScreen />} />
       </Route>

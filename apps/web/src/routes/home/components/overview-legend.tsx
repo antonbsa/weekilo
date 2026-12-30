@@ -20,8 +20,8 @@ import {
   OVERVIEW_SLACK_KINDS,
   type OverviewLegend,
   type OverviewRow,
-} from "@/routes/home/lib/overview"
-import { TrackBar, TrackEnds } from "@/routes/home/components/overview-track"
+} from "@/lib/overview"
+import { TrackBar, TrackEnds } from "@/components/overview-track"
 import { StatusPill } from "@/components/goal-status-pill"
 import { IconButton } from "@/components/ui/icon-button"
 

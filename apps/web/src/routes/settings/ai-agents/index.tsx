@@ -6,7 +6,7 @@ import { useLanguage } from "@/hooks/use-language"
 import { useToast } from "@/hooks/use-toast"
 import { ApiTokenList } from "@/routes/settings/ai-agents/components/api-token-list"
 import { ConnectAgentDialog } from "@/routes/settings/ai-agents/components/connect-agent-dialog"
-import { BackLink } from "@/routes/settings/components/back-link"
+import { BackLink } from "@/components/back-link"
 import { CopyButton } from "@/routes/settings/components/copy-button"
 
 /** Settings subscreen with everything an AI agent needs to read the user's data: the MCP URL, the API tokens and the setup guide. */

@@ -45,8 +45,7 @@ import { cn } from "@/lib/utils"
 import { daysBetween } from "@domain/date"
 import { WayLine } from "@/routes/goal/components/way-line"
 import { WeightAmount } from "@/routes/goal/components/weight-amount"
-import { useSettled } from "@/routes/goal/hooks/use-settled"
-import { startReferenceLabel } from "@/routes/goal/lib/goal-preview"
+import { startReferenceLabel } from "@/routes/goal/lib/goal-labels"
 import {
   BAND_BOTTOM_ID,
   BAND_TOP_ID,
@@ -64,10 +63,8 @@ const PAD = 8
 const FALLBACK_WIDTH = 640
 /** The least width that fits the start beside the current weight and the target, and a fourth date. */
 const ROOMY_WIDTH = 460
-/** How long the form rests before the chart follows it: a pace of "0.50" passes through "0.05", ten times as long. */
-const SETTLE_MS = 350
 
-/** Wide screens' goal summary: the weight so far and the way to the target, redrawn as the form changes. */
+/** Wide screens' goal summary: the weight so far and the way to the target, redrawn as `draft` changes. */
 export function GoalChart({
   currentWeightKg,
   draft,
@@ -75,7 +72,7 @@ export function GoalChart({
 }: {
   /** Today's start reference: the 7-day average, or the latest weight. */
   currentWeightKg: number | null
-  /** Memoized by the caller, so only a change in the form moves the chart. */
+  /** Memoized by the caller, so only a change in the goal moves the chart. */
   draft: GoalDraft
   today: string
 }) {
@@ -85,18 +82,17 @@ export function GoalChart({
   const hostRef = useRef<HTMLDivElement | null>(null)
   const width = useElementWidth(hostRef, FALLBACK_WIDTH)
   const loadedFade = useLoadedFade(query.isPending)
-  const settled = useSettled(draft, SETTLE_MS)
   const records = query.data?.points
   const projection = useMemo(
     () =>
       getGoalProjection({
         currentWeightKg,
-        draft: settled,
+        draft,
         records: records ?? [],
         today,
         units,
       }),
-    [currentWeightKg, records, settled, today, units],
+    [currentWeightKg, draft, records, today, units],
   )
   const { deadline, remainingKg, status, toleranceKg } = projection
   const show = (kg: number | null) =>
@@ -106,20 +102,20 @@ export function GoalChart({
   const statusLabel = status && GOAL_STATUS_LABEL_KEY[status]
   const isRoomy = width > ROOMY_WIDTH
   const hasStart =
-    isRoomy && settled.type !== "maintain" && settled.startDate < today
+    isRoomy && draft.type !== "maintain" && draft.startDate < today
 
   return (
     <Card aria-label={t("goal.preview.label")} className="py-4" role="group">
       <div className="flex items-start justify-between gap-4">
         {hasStart ? (
           <WeightAmount
-            label={startReferenceLabel(language, settled.startDate, today, t)}
+            label={startReferenceLabel(language, draft.startDate, today, t)}
             unit={units.weight}
-            value={show(settled.startWeightKg)}
+            value={show(draft.startWeightKg)}
           />
         ) : null}
         {hasStart &&
-        settled.startWeightKg !== null &&
+        draft.startWeightKg !== null &&
         currentWeightKg !== null ? (
           <WayLine kind="walked" />
         ) : null}
@@ -144,8 +140,8 @@ export function GoalChart({
           unit={units.weight}
           value={show(currentWeightKg)}
         />
-        {settled.type !== "maintain" &&
-        settled.goal !== null &&
+        {draft.type !== "maintain" &&
+        draft.goal !== null &&
         currentWeightKg !== null ? (
           <WayLine kind="left" />
         ) : null}
@@ -163,7 +159,7 @@ export function GoalChart({
                 : t("goal.preview.target")
           }
           unit={units.weight}
-          value={show(settled.goal?.targetWeightKg ?? null)}
+          value={show(draft.goal?.targetWeightKg ?? null)}
         />
       </div>
 

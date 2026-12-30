@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   emptyGoalForm,
+  getGoalDraft,
   goalToForm,
   type GoalFormState,
 } from "../../apps/web/src/routes/goal/lib/goal-draft"
@@ -9,7 +10,6 @@ import {
   BAND_BOTTOM_ID,
   BAND_TOP_ID,
   DRAFT_GOAL_ID,
-  getGoalDraft,
   getGoalProjection,
   TODAY_KEY,
 } from "../../apps/web/src/routes/goal/lib/goal-projection"

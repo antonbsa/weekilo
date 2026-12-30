@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast"
 import { enabledMeasurementFields } from "@/lib/measurement-fields"
 import { MetricIcon } from "@/components/metric-icon"
 import { PageTitle } from "@/components/page-title"
-import { BackLink } from "@/routes/settings/components/back-link"
+import { BackLink } from "@/components/back-link"
 import {
   SettingsRowText,
   settingsRowClass,

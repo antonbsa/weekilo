@@ -17,7 +17,7 @@ import { formatDisplayNumber } from "@/lib/number-format"
 import { needsServerAnswer } from "@/lib/profile-queue"
 import { latestWeightKg } from "@/lib/water-amount"
 import { cn } from "@/lib/utils"
-import { BackLink } from "@/routes/settings/components/back-link"
+import { BackLink } from "@/components/back-link"
 import { WaterStopTimeDialog } from "@/routes/settings/water/components/water-stop-time-dialog"
 import { WaterTargetDialog } from "@/routes/settings/water/components/water-target-dialog"
 import {

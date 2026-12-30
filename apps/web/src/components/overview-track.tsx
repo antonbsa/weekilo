@@ -1,7 +1,7 @@
 import { toneFillClass } from "@/components/tone-class"
 import type { GoalTone } from "@/lib/goal-tone"
 import { cn } from "@/lib/utils"
-import type { OverviewRow, OverviewTrack } from "@/routes/home/lib/overview"
+import type { OverviewRow, OverviewTrack } from "@/lib/overview"
 
 export type Status = NonNullable<OverviewRow["status"]>
 

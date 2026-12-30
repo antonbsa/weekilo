@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildOverview } from "../../apps/web/src/routes/home/lib/overview"
+import { buildOverview } from "../../apps/web/src/lib/overview"
 import type { Goal } from "../../contracts/goals"
 import { METRIC_UNITS } from "../../apps/web/src/lib/units"
 
