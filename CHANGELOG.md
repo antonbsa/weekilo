@@ -4,6 +4,8 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-30
+
 ### Added
 
 - Connect Claude.ai, Claude Code, ChatGPT or another MCP app by giving it only your Weekilo MCP address and signing in, with no token to copy. Weekilo first shows who is asking and where the access goes, and you allow or refuse it. A connection ends after 30 days without use, or when you delete your account; personal tokens keep working.
@@ -12,10 +14,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 - Tap Home's water card to see what you logged today, with the container and the time of each, and delete one logged by mistake. Water logged before this update shows without its container.
 - Download JSON, under Settings > Import and export, saves everything you recorded in one file: measurements, goals and water. The CSV stays for spreadsheets.
 - Export your CSV or JSON straight to another app: Export CSV and Export JSON open your device's share menu, so you can save the file to Google Drive or send it to another app. They appear where the browser can share that kind of file.
+- Import JSON brings that file back, into the same account or another one. Before writing, it shows which days it adds or replaces and which goals and water it ignores; your current goal never changes, and importing the same file twice adds nothing.
 - See your active goal and your previous ones on the goal page, which opens from Settings or with a tap on Home's goal card, also offline. Each previous goal opens with its result, its weight chart and how its other targets ended.
 - Delete a previous goal from its page, such as one set by mistake. Its line leaves Trends and your measurements stay.
 - Start a new goal from the goal page and the current one stays in your history, even with the same targets. The app asks before ending it.
-- Import JSON brings that file back, into the same account or another one. Before writing, it shows which days it adds or replaces and which goals and water it ignores; your current goal never changes, and importing the same file twice adds nothing.
 
 ### Changed
 
@@ -296,7 +298,8 @@ Its production deploy failed at startup; the changes below shipped with 0.3.1.
 - Installable as a PWA, refreshing its data when reopened.
 - A new app icon and a not-found page.
 
-[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/antonbsa/weekilo/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/antonbsa/weekilo/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/antonbsa/weekilo/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/antonbsa/weekilo/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/antonbsa/weekilo/compare/v0.9.0...v0.10.0
