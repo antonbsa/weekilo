@@ -65,13 +65,13 @@ jobs:
 
   # The suite is CPU-bound at 2 workers per runner, so it scales by splitting tests across runners.
   e2e:
-    name: E2E tests (shard ${{ matrix.shard }}/2)
+    name: E2E tests (shard ${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     # Ships browsers and their OS packages, which `playwright install-deps` otherwise apt-installs on every run (10-100s).
     container:
@@ -86,7 +86,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: E2E tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       # A flaky test passes on its retry, so the run is green and only the report has the trace of what went wrong.
       - name: Upload Playwright report
