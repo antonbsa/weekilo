@@ -104,7 +104,7 @@ export function DataScreen() {
         role="region"
       >
         <ExportRow format="csv" />
-        <ExportRow format="json" note={t("settings.data.exportJsonNote")} />
+        <ExportRow format="json" note={t("settings.data.downloadJsonNote")} />
         <div className="flex items-center">
           <SettingsRow
             disabled={!online || isPreviewing || isImporting}

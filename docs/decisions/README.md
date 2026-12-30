@@ -55,9 +55,10 @@ supersedes: ["0022"] # relations are optional: supersedes, superseded-by, amends
 - [0072 — Weekly Goal Summary via Web Push](0072-weekly-goal-summary-via-web-push.md) · Accepted · amends 0050, 0054, 0064
 - [0073 — Count Event Metrics in Days](0073-count-event-metrics-in-days.md) · Accepted · amends 0030, 0053, 0058
 - [0082 — List Today's Water Logs by Container](0082-list-todays-water-logs-by-container.md) · Accepted · amends 0064
-- [0083 — Export and Import the Account's Data as JSON](0083-export-and-import-the-account-data-as-json.md) · Accepted · amends 0064, 0071
+- [0083 — Export and Import the Account's Data as JSON](0083-export-and-import-the-account-data-as-json.md) · Accepted · amends 0064, 0071 · amended by 0089
 - [0084 — Say Whether a Save Adjusts the Goal or Starts Another](0084-say-whether-a-save-adjusts-the-goal-or-starts-another.md) · Accepted · amends 0054 · amended by 0087
 - [0087 — Show the Active and Past Goals on Their Own Pages](0087-show-the-active-and-past-goals-on-their-own-pages.md) · Accepted · amends 0030, 0054, 0081, 0084
+- [0089 — Share Exports Through the Share Sheet](0089-share-exports-through-the-share-sheet.md) · Accepted · amends 0083
 
 ### Platform
 

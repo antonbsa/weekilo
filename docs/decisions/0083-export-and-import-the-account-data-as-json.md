@@ -2,6 +2,7 @@
 status: Accepted
 area: product
 amends: ["0064", "0071"]
+amended-by: ["0089"]
 ---
 
 # 0083 — Export and Import the Account's Data as JSON
