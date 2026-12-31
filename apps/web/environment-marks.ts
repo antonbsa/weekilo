@@ -80,19 +80,18 @@ async function buildAssets({ color, name }: Environment) {
   ])
 }
 
-/** Out of flow and blind to taps, so screens lay out and respond as in production; 14px fits the empty space above every screen's first line. */
+const STRIP_HEIGHT = "14px"
+
 const stripStyle = (color: string) =>
   [
-    "position:fixed",
-    "inset:env(safe-area-inset-top,0px) 0 auto",
-    "z-index:2147483647",
-    "pointer-events:none",
-    "height:14px",
+    "margin-top:env(safe-area-inset-top,0px)",
+    `height:${STRIP_HEIGHT}`,
     `background:${color}`,
     `color:${TILE_COLOR}`,
     "font:700 10px/14px system-ui,sans-serif",
     "letter-spacing:.08em",
     "text-align:center",
+    "user-select: none",
   ].join(";")
 
 /** Gives the dev server and the preview build their own icon, name and top strip, so neither is mistaken for production. */
@@ -141,6 +140,12 @@ export function environmentMarks(): Plugin {
           .replace("<title>Weekilo<", `<title>${name}<`)
           .replace('title" content="Weekilo"', `title" content="${name}"`),
         tags: [
+          {
+            // Full-height screens subtract this, so the strip takes its own room (`tokens.css`).
+            children: `:root{--environment-strip-height:calc(${STRIP_HEIGHT} + env(safe-area-inset-top,0px))}`,
+            injectTo: "head",
+            tag: "style",
+          },
           {
             attrs: {
               "aria-hidden": "true",

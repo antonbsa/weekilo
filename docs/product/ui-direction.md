@@ -300,7 +300,7 @@ A symbol with no letters, so it survives a rename: a line of daily readings (one
 
 Sources live in `apps/web/icons/`: `symbol.svg` (the mark on a 256 grid), `app-icon.svg` (rounded tile, `purpose: any`) and `app-icon-full.svg` (full-bleed tile with the mark inside the maskable safe circle, used for `apple-touch-icon.png` and `icon-maskable-512.png`, since iOS paints transparent pixels black and maskable icons must be opaque). `apps/web/public/icon.svg` is the favicon and `favicon.ico` (16/32/48) its fallback. After changing a source, re-render the PNGs and the ICO at the sizes listed in `manifest.webmanifest` and `index.html`.
 
-The dev server and the preview build are marked so neither is mistaken for production: the symbol is orange in dev and purple in preview on the same dark tile, the app is named Weekilo Dev or Weekilo Preview, and a 14px strip in that color labels the top of every screen. The strip lies over the page without moving it or taking taps, so keep the first 14px of a screen empty. `apps/web/environment-marks.ts` renders all of it from the sources above; production serves the committed files.
+The dev server and the preview build are marked so neither is mistaken for production: the symbol is orange in dev and purple in preview on the same dark tile, the app is named Weekilo Dev or Weekilo Preview, and a 14px strip in that color labels the top of every screen. The strip takes its own 14px above the page and covers nothing: full-height screens subtract `--environment-strip-height`, and on a page that scrolls as a whole the strip scrolls away with it. `apps/web/environment-marks.ts` renders all of it from the sources above; production serves the committed files.
 
 ### Toasts
 
