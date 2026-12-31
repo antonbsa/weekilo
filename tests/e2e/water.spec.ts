@@ -233,6 +233,23 @@ test("logs of a container in the same minute share a row, which deletes one at a
   expect(server.logs).toHaveLength(2)
 })
 
+test("on a wide screen the list closes from its corner, with no Done", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+
+  server.logs = sameSizeLogs
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto("/")
+  await openLogs(page)
+
+  await expect(logList(page).getByRole("button", { name: "Done" })).toHaveCount(
+    0,
+  )
+  await logList(page).getByRole("button", { name: "Close" }).click()
+  await expect(logList(page)).toHaveCount(0)
+})
+
 test("a tap anywhere on the card but its row of actions opens the list", async ({
   page,
 }) => {

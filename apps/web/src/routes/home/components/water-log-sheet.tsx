@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash"
+import { X } from "@phosphor-icons/react/dist/csr/X"
 
 import { Button } from "@/components/busy-button"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
@@ -14,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { useIsWideScreen } from "@/hooks/use-is-wide-screen"
 import { useLanguage } from "@/hooks/use-language"
 import { useDeleteWaterLog } from "@/hooks/use-water"
 import { formatClockTime } from "@/lib/date-format"
@@ -32,6 +34,7 @@ type WaterLogSheetProps = {
 /** Today's Water logs, latest first, stacked by minute; each row's button deletes one log. */
 export function WaterLogSheet({ logs, totalMl, trigger }: WaterLogSheetProps) {
   const { language, t } = useLanguage()
+  const isWide = useIsWideScreen()
   const [selected, setSelected] = useState<DeviceWaterLog | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
   // Its error shows in the sheet, which covers the toasts.
@@ -48,11 +51,24 @@ export function WaterLogSheet({ logs, totalMl, trigger }: WaterLogSheetProps) {
     <Sheet onOpenChange={() => deleteLog.reset()} wide="dialog">
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent aria-describedby={undefined}>
-        <div className="flex items-baseline justify-between gap-3">
-          <SheetTitle>{t("water.logsTitle")}</SheetTitle>
-          <span className="shrink-0 text-base font-semibold tabular-nums">
-            {formatDisplayNumber(language, totalMl)} ml
-          </span>
+        <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+            <SheetTitle>{t("water.logsTitle")}</SheetTitle>
+            <span className="shrink-0 text-base font-semibold tabular-nums">
+              {formatDisplayNumber(language, totalMl)} ml
+            </span>
+          </div>
+          {isWide ? (
+            // The negative margins keep the title row's height and line the icon up with the rows' trash.
+            <SheetClose asChild>
+              <IconButton
+                aria-label={t("common.close")}
+                className="-my-2 -mr-3"
+              >
+                <X aria-hidden="true" />
+              </IconButton>
+            </SheetClose>
+          ) : null}
         </div>
         {deleteLog.error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -110,13 +126,15 @@ export function WaterLogSheet({ logs, totalMl, trigger }: WaterLogSheetProps) {
             </ul>
           </SheetBody>
         )}
-        <SheetFooter>
-          <SheetClose asChild>
-            <Button type="button" variant="secondary">
-              {t("common.done")}
-            </Button>
-          </SheetClose>
-        </SheetFooter>
+        {isWide ? null : (
+          <SheetFooter>
+            <SheetClose asChild>
+              <Button type="button" variant="secondary">
+                {t("common.done")}
+              </Button>
+            </SheetClose>
+          </SheetFooter>
+        )}
         <ConfirmationDialog
           confirmLabel={t("common.delete")}
           confirmingLabel={t("common.deleting")}
