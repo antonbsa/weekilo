@@ -4,6 +4,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The screen's height below the dev and preview strip, which only those builds have. */
+@utility h-screen-below-strip {
+  height: calc(100dvh - var(--environment-strip-height, 0px));
+}
+
+@utility min-h-screen-below-strip {
+  min-height: calc(100dvh - var(--environment-strip-height, 0px));
+}
+
 /* Bottom padding that clears the iOS home indicator. */
 @utility pb-sheet {
   padding-bottom: calc(var(--spacing-4) + env(safe-area-inset-bottom, 0px));
@@ -202,7 +211,7 @@
   #root {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    height: calc(100dvh - var(--environment-strip-height, 0px));
     min-height: 0;
   }
 
@@ -279,7 +288,7 @@
     & #root {
       display: block;
       height: auto;
-      min-height: 100dvh;
+      min-height: calc(100dvh - var(--environment-strip-height, 0px));
     }
   }
 }

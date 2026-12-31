@@ -60,6 +60,7 @@ describe("environment marks", () => {
 
     expect(html).toContain("<title>Weekilo</title>")
     expect(html).not.toContain("data-environment-strip")
+    expect(html).not.toContain("--environment-strip-height")
 
     for (const file of MARKED_FILES) {
       expect((await read(file)).equals(await publicFile(file)), file).toBe(true)
@@ -75,6 +76,8 @@ describe("environment marks", () => {
       'name="apple-mobile-web-app-title" content="Weekilo Preview"',
     )
     expect(html).toContain("PREVIEW · TEST APP")
+    expect(html).toContain("--environment-strip-height:")
+    expect(html).not.toContain("position:fixed")
     expect(JSON.parse(String(await read("manifest.webmanifest")))).toEqual({
       ...JSON.parse(String(await publicFile("manifest.webmanifest"))),
       name: "Weekilo Preview",

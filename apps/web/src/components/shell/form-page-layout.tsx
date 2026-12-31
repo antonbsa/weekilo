@@ -12,14 +12,14 @@ export function FormPageLayout() {
   return (
     <div className={cn(isWide && "flex items-start")}>
       {isWide ? (
-        <div className="sticky top-0 flex h-dvh flex-none">
+        <div className="sticky top-0 flex h-screen-below-strip flex-none">
           <Sidebar onActiveItemClick={scrollDocumentToTop} />
         </div>
       ) : null}
       {/* The sidebar sits beside this so crossing the width limit keeps the screen mounted, with its unsaved edits. */}
       <div
         className={cn(
-          "relative min-h-dvh bg-background text-foreground",
+          "relative min-h-screen-below-strip bg-background text-foreground",
           isWide
             ? "ml-4 max-w-content min-w-0 flex-1"
             : "mx-auto w-full max-w-form",
