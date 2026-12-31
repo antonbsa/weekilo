@@ -889,6 +889,7 @@
   "water.logsOpen": "see today's logs",
   "water.logsEmpty": "Nothing logged today.",
   "water.unnamedLog": "Other amount",
+  "water.logTimes": "×{times}",
   "water.deleteLog": "Delete {name}, {ml} ml, {time}",
   "water.deleteTitle": "Delete this log?",
   "water.amountRange": "Enter {min} to {max} ml.",

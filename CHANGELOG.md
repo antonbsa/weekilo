@@ -4,6 +4,10 @@ All notable changes to Weekilo are listed here, newest release first, following 
 
 ## [Unreleased]
 
+### Changed
+
+- Today's water list shows drinks of the same container and amount logged in the same minute as one row marked ×2, ×3 and so on. Deleting from that row removes one drink.
+
 ## [0.13.0] - 2026-12-30
 
 ### Added
