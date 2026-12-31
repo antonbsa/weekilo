@@ -207,6 +207,49 @@ test("the card opens today's logs, which tell containers of the same size apart"
   ])
 })
 
+test("logs of a container in the same minute share a row, which deletes one at a time", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+  const glass = { amountMl: 250, containerName: "Glass", loggedAt: at(9, 40) }
+
+  server.logs = ["a", "b", "c"].map((id) => ({ ...glass, id }))
+  await page.goto("/")
+  await openLogs(page)
+
+  const rows = logList(page).getByRole("listitem")
+
+  await expect(rows).toHaveText(["Glass×309:40750 ml"])
+
+  await rows
+    .getByRole("button", { name: "Delete Glass, 250 ml, 09:40" })
+    .click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click()
+
+  await expect(rows).toHaveText(["Glass×209:40500 ml"])
+  expect(server.logs).toHaveLength(2)
+})
+
+test("on a wide screen the list closes from its corner, with no Done", async ({
+  page,
+}) => {
+  const server = await mockApi(page)
+
+  server.logs = sameSizeLogs
+  await page.setViewportSize({ height: 720, width: 1280 })
+  await page.goto("/")
+  await openLogs(page)
+
+  await expect(logList(page).getByRole("button", { name: "Done" })).toHaveCount(
+    0,
+  )
+  await logList(page).getByRole("button", { name: "Close" }).click()
+  await expect(logList(page)).toHaveCount(0)
+})
+
 test("a tap anywhere on the card but its row of actions opens the list", async ({
   page,
 }) => {

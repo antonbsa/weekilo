@@ -225,6 +225,8 @@ test("today's list has the drinks still waiting, and deletes them offline", asyn
     await expect(page.getByRole("alertdialog")).toHaveCount(0)
   }
 
+  // Both drinks fall in one minute, so the list stacks them.
+  await page.clock.setFixedTime(new Date())
   await openOnline(page)
   await addBottle(page)
   await expect.poll(() => server.logs.length).toBe(1)
@@ -234,9 +236,9 @@ test("today's list has the drinks still waiting, and deletes them offline", asyn
   await expect(card(page)).toContainText(total("1,000"))
 
   await page.getByRole("button", { name: /see today's logs$/ }).click()
-  await expect(list.getByRole("listitem")).toHaveCount(2)
+  await expect(list.getByRole("listitem")).toContainText(["×2"])
   await deleteFirst()
-  await expect(list.getByRole("listitem")).toHaveCount(1)
+  await expect(list.getByRole("listitem")).not.toContainText(["×2"])
   await deleteFirst()
   await expect(list).toContainText("Nothing logged today.")
   await list.getByRole("button", { name: "Done" }).click()

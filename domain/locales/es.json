@@ -889,6 +889,7 @@
   "water.logsOpen": "ver los registros de hoy",
   "water.logsEmpty": "Nada registrado hoy.",
   "water.unnamedLog": "Otra cantidad",
+  "water.logTimes": "×{times}",
   "water.deleteLog": "Eliminar {name}, {ml} ml, {time}",
   "water.deleteTitle": "¿Eliminar este registro?",
   "water.amountRange": "Introduce de {min} a {max} ml.",

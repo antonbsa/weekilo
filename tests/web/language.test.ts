@@ -72,6 +72,7 @@ describe("Spanish catalog", () => {
     "week.day.sat",
     "overview.target.reach",
     "water.container",
+    "water.logTimes",
   ])
 
   it("translates every key instead of mirroring English", () => {
